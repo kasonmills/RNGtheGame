@@ -303,7 +303,7 @@ namespace GameLogic.Tests
             // Assert
             Assert.Equal(2, stats.ItemsBought);
             Assert.Equal(175, stats.TotalValueBought);
-            Assert.Equal(175, stats.TotalGoldSpent);
+            Assert.Equal(0, stats.TotalGoldSpent); // The gold is counted from GoldSpent, not here (2026-12-01)
         }
 
         [Fact]
@@ -335,7 +335,7 @@ namespace GameLogic.Tests
             // Assert
             Assert.Equal(2, stats.ItemsSold);
             Assert.Equal(55, stats.TotalValueSold);
-            Assert.Equal(55, stats.TotalGoldEarned);
+            Assert.Equal(0, stats.TotalGoldEarned); // The gold is counted from GoldEarned, not here (2026-12-01)
         }
 
         #endregion
@@ -443,9 +443,10 @@ namespace GameLogic.Tests
             // Arrange
             var stats = new StatisticsTracker();
 
-            // Act
-            stats.RecordConsumableUse("Healing Potion");
-            stats.RecordConsumableUse("Health Potion");
+            // Act - counted by type, not by the name (2026-12-01): the names are changing to sweets
+            stats.RecordConsumableUse("Honey Drop", GameLogic.Items.ConsumableType.HealthPotion);
+            stats.RecordConsumableUse("Healing Draught", GameLogic.Items.ConsumableType.HealingPotion);
+            stats.RecordConsumableUse("Health Potion"); // No type given - not counted as healing
 
             // Assert
             Assert.Equal(2, stats.HealingPotionsUsed);
@@ -457,9 +458,9 @@ namespace GameLogic.Tests
             // Arrange
             var stats = new StatisticsTracker();
 
-            // Act
-            stats.RecordConsumableUse("Revival Potion");
-            stats.RecordConsumableUse("Revive Potion");
+            // Act - counted by type, not by the name (2026-12-01)
+            stats.RecordConsumableUse("Revival Potion", GameLogic.Items.ConsumableType.RevivePotion);
+            stats.RecordConsumableUse("Greater Revival Potion", GameLogic.Items.ConsumableType.RevivePotion);
 
             // Assert
             Assert.Equal(2, stats.RevivalPotionsUsed);

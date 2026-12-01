@@ -40,6 +40,12 @@ namespace GameLogic.Combat
         /// </summary>
         public bool ComponentsAreFree { get; init; }
 
+        /// <summary>
+        /// The fight counts toward the statistics (battles, streaks, kills, damage...). The army
+        /// camp's waves are sparring and don't (decided 2026-12-01) - only its best wave is kept.
+        /// </summary>
+        public bool CountsForStatistics { get; init; } = true;
+
         /// <summary>A normal fight.</summary>
         public static FightRules Normal => new FightRules();
 
@@ -55,7 +61,8 @@ namespace GameLogic.Combat
             PayRewards = false,
             ReviveOnWin = false,
             FixedLineup = true,
-            ComponentsAreFree = true
+            ComponentsAreFree = true,
+            CountsForStatistics = false
         };
     }
 }

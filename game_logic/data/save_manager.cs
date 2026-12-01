@@ -830,6 +830,11 @@ namespace GameLogic.Data
             saveData.BossAttemptsCount = stats.BossAttempts;
             saveData.BossDefeatsDict = new System.Collections.Generic.Dictionary<string, int>(stats.BossDefeats);
             saveData.ArmyCampBestWave = stats.ArmyCampBestWave;
+            saveData.ArmyCampBestSoldiers = stats.ArmyCampBestSoldiers;
+            saveData.ArmyCampAttempts = stats.ArmyCampAttempts;
+            saveData.ArmyCampTotalWaves = stats.ArmyCampTotalWaves;
+            saveData.ArmyCampTotalSoldiers = stats.ArmyCampTotalSoldiers;
+            saveData.ArmyCampMilestonesClaimed = new System.Collections.Generic.List<string>(stats.ArmyCampMilestonesClaimed);
 
             // Economic statistics
             saveData.TotalGoldEarned = stats.TotalGoldEarned;
@@ -911,6 +916,12 @@ namespace GameLogic.Data
             if (saveData.BossDefeatsDict != null)
                 stats.BossDefeats = new System.Collections.Generic.Dictionary<string, int>(saveData.BossDefeatsDict);
             stats.ArmyCampBestWave = saveData.ArmyCampBestWave;
+            stats.ArmyCampBestSoldiers = saveData.ArmyCampBestSoldiers;
+            stats.ArmyCampAttempts = saveData.ArmyCampAttempts;
+            stats.ArmyCampTotalWaves = saveData.ArmyCampTotalWaves;
+            stats.ArmyCampTotalSoldiers = saveData.ArmyCampTotalSoldiers;
+            if (saveData.ArmyCampMilestonesClaimed != null)
+                stats.ArmyCampMilestonesClaimed = new System.Collections.Generic.List<string>(saveData.ArmyCampMilestonesClaimed);
 
             // Economic statistics
             stats.TotalGoldEarned = saveData.TotalGoldEarned;

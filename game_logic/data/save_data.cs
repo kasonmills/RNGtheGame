@@ -198,6 +198,12 @@ namespace GameLogic.Data
         public Dictionary<string, int> KillsByEnemyType { get; set; }
         public int BossesDefeatedCount { get; set; }
         public int ArmyCampBestWave { get; set; }   // Most army camp waves beaten in one attempt (2026-11-25)
+        // Army camp totals and high scores for the milestone prizes (2026-12-01) - old saves load as 0 / empty
+        public int ArmyCampBestSoldiers { get; set; }
+        public int ArmyCampAttempts { get; set; }
+        public int ArmyCampTotalWaves { get; set; }
+        public int ArmyCampTotalSoldiers { get; set; }
+        public List<string> ArmyCampMilestonesClaimed { get; set; }
         public int BossAttemptsCount { get; set; }
         public Dictionary<string, int> BossDefeatsDict { get; set; }
         public long TotalGoldEarned { get; set; }

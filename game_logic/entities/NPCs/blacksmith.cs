@@ -12,6 +12,11 @@ namespace GameLogic.Entities.NPCs
     /// </summary>
     public class Blacksmith : NPCBase
     {
+        // A finished upgrade (statistics, 2026-12-01). GameManager listens while this
+        // blacksmith is open (OpenBlacksmith/CloseBlacksmith).
+        public event Action<Weapon> WeaponUpgraded;
+        public event Action<Armor> ArmorUpgraded;
+
         // Blacksmith specialization
         public int SkillLevel { get; set; }  // Higher skill = better prices/services
         public bool CanUpgradeLegendary { get; set; }  // Some blacksmiths can't work with legendary items
@@ -294,7 +299,7 @@ namespace GameLogic.Entities.NPCs
             // call (the typed Y/N and the one-second pause were taken out 2026-11-10)
 
             // Perform upgrade
-            player.Gold -= cost;
+            player.SpendGold(cost);
 
             GameLog.Write("*CLANG* *CLANG* *CLANG*");
             Speak("Let me work my magic...");
@@ -302,6 +307,7 @@ namespace GameLogic.Entities.NPCs
             weapon.CompleteUpgrade();
 
             Speak($"Done! Your {weapon.Name} is now +{weapon.Level}!");
+            WeaponUpgraded?.Invoke(weapon);
             return true;
         }
 
@@ -337,7 +343,7 @@ namespace GameLogic.Entities.NPCs
             // call (the typed Y/N and the one-second pause were taken out 2026-11-10)
 
             // Perform upgrade
-            player.Gold -= cost;
+            player.SpendGold(cost);
 
             GameLog.Write("*CLANG* *CLANG* *CLANG*");
             Speak("Let me work my magic...");
@@ -345,6 +351,7 @@ namespace GameLogic.Entities.NPCs
             armor.CompleteUpgrade();
 
             Speak($"Done! Your {armor.Name} is now +{armor.Level}!");
+            ArmorUpgraded?.Invoke(armor);
             return true;
         }
 

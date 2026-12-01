@@ -10,6 +10,10 @@ namespace GameLogic.Quests
     /// </summary>
     public class QuestManager
     {
+        // A quest changed state - accepted, completed or claimed (statistics, 2026-12-01; the
+        // quest rework uses it too). The quest id and its new state.
+        public event Action<string, QuestState> QuestStateChanged;
+
         // Quest Storage
         private Dictionary<string, Quest> _allQuests;
         private string _activeQuestId;  // Currently focused quest
@@ -76,6 +80,7 @@ namespace GameLogic.Quests
             if (quest != null && quest.State == QuestState.Available)
             {
                 quest.Accept();
+                QuestStateChanged?.Invoke(quest.QuestId, QuestState.Accepted);
 
                 // Set as active quest if no active quest
                 if (string.IsNullOrEmpty(_activeQuestId))
@@ -97,6 +102,7 @@ namespace GameLogic.Quests
             if (quest != null && quest.CanComplete())
             {
                 quest.Complete();
+                QuestStateChanged?.Invoke(quest.QuestId, QuestState.Completed);
                 return true;
             }
             return false;
@@ -111,6 +117,7 @@ namespace GameLogic.Quests
             if (quest != null && quest.State == QuestState.Completed)
             {
                 quest.ClaimRewards();
+                QuestStateChanged?.Invoke(quest.QuestId, QuestState.Claimed);
 
                 // Clear active quest if this was it
                 if (_activeQuestId == questId)
@@ -205,6 +212,7 @@ namespace GameLogic.Quests
                 if (quest.CanComplete() && quest.State != QuestState.Completed && quest.State != QuestState.Claimed)
                 {
                     quest.Complete();
+                    QuestStateChanged?.Invoke(quest.QuestId, QuestState.Completed);
                 }
             }
         }

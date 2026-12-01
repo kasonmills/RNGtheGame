@@ -21,6 +21,11 @@ namespace GameLogic.Entities.NPCs
     /// </summary>
     public class ShopKeeper : NPCBase
     {
+        // A finished sale or purchase (statistics, 2026-12-01) - the item and its price.
+        // GameManager listens while this shop is open (OpenShop/CloseShop).
+        public event Action<Item, int> ItemBought;
+        public event Action<Item, int> ItemSold;
+
         // Static list to track all shops for combat encounter updates
         private static List<ShopKeeper> _allShops = new List<ShopKeeper>();
 
@@ -305,11 +310,12 @@ namespace GameLogic.Entities.NPCs
             }
 
             // Complete the transaction
-            player.Gold -= price;
+            player.SpendGold(price);
             ShopInventory.Remove(item);
 
             GameLog.Write($"Purchased {item.GetDisplayName()} for {price} gold! Gold remaining: {player.Gold}");
             Speak("Pleasure doing business with you!");
+            ItemBought?.Invoke(item, price);
             return true;
         }
 
@@ -419,7 +425,7 @@ namespace GameLogic.Entities.NPCs
             int sellPrice = CalculateSellPrice(item, _rng);
 
             // Complete the transaction
-            player.Gold += sellPrice;
+            player.AddGold(sellPrice);
             player.Inventory.RemoveItem(item);
 
             // Add to shop inventory (optional - shops could have infinite gold)
@@ -427,6 +433,7 @@ namespace GameLogic.Entities.NPCs
 
             GameLog.Write($"Sold {item.GetDisplayName()} for {sellPrice} gold! Gold: {player.Gold}");
             Speak("Thank you! I'll find a good home for this.");
+            ItemSold?.Invoke(item, sellPrice);
             return true;
         }
 

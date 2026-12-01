@@ -200,9 +200,10 @@ namespace GameLogic.Core
             var systems = _gameStartup.InitializeSystems();
             _rngManager = systems.RngManager;
             _gameSettings = systems.GameSettings;
-            _statistics = systems.Statistics;
+            // (statistics set below, once the combat manager exists to listen to)
             _mapManager = systems.MapManager;
             _combatManager = systems.CombatManager;
+            SetStatistics(systems.Statistics);
 
             SetDayNight(new DayNightCycle());
             StateChanged += OnStateChangedForClock;
@@ -223,6 +224,75 @@ namespace GameLogic.Core
         }
 
         private void OnDayPhaseChanged(DayPhase phase) => DayPhaseChanged?.Invoke(phase);
+
+        // ------------------------------------------------------------------
+        // Game events and statistics (2026-12-01)
+        // ------------------------------------------------------------------
+
+        /// <summary>
+        /// The one stream of non-combat game events (gold, XP, level-ups, equipping, shops, the
+        /// blacksmith, quests, saving and loading). Never replaced, so a listener subscribes
+        /// once. Fights have their own stream (CombatManager.CombatEventOccurred).
+        /// </summary>
+        public GameEvents Events => _gameEvents;
+        private readonly GameEvents _gameEvents = new GameEvents();
+
+        /// <summary>Swap in a statistics tracker, moving the listening over from the old one.</summary>
+        private void SetStatistics(StatisticsTracker statistics)
+        {
+            _statistics?.Disconnect();
+            _statistics = statistics ?? new StatisticsTracker();
+            _statistics.Connect(_combatManager, _gameEvents);
+        }
+
+        /// <summary>Swap in the player, moving the listening over from the old one.</summary>
+        private void SetPlayer(Player player)
+        {
+            if (_player != null)
+            {
+                _player.GoldChanged -= OnPlayerGoldChanged;
+                _player.ExperienceGained -= OnPlayerExperienceGained;
+                _player.LeveledUp -= OnPlayerLeveledUp;
+                _player.WeaponEquipped -= OnPlayerWeaponEquipped;
+                _player.ArmorEquipped -= OnPlayerArmorEquipped;
+            }
+            _player = player;
+            if (_player != null)
+            {
+                _player.GoldChanged += OnPlayerGoldChanged;
+                _player.ExperienceGained += OnPlayerExperienceGained;
+                _player.LeveledUp += OnPlayerLeveledUp;
+                _player.WeaponEquipped += OnPlayerWeaponEquipped;
+                _player.ArmorEquipped += OnPlayerArmorEquipped;
+            }
+        }
+
+        /// <summary>Swap in the quest manager, moving the listening over from the old one.</summary>
+        private void SetQuestManager(QuestManager questManager)
+        {
+            if (_questManager != null) _questManager.QuestStateChanged -= OnQuestStateChanged;
+            _questManager = questManager;
+            if (_questManager != null) _questManager.QuestStateChanged += OnQuestStateChanged;
+        }
+
+        private void OnPlayerGoldChanged(int change) =>
+            _gameEvents.Raise(change >= 0 ? GameEventType.GoldEarned : GameEventType.GoldSpent, amount: Math.Abs(change));
+        private void OnPlayerExperienceGained(int xp) => _gameEvents.Raise(GameEventType.ExperienceGained, amount: xp);
+        private void OnPlayerLeveledUp(int level) => _gameEvents.Raise(GameEventType.LeveledUp, level: level);
+        private void OnPlayerWeaponEquipped(Items.Weapon weapon) => _gameEvents.Raise(GameEventType.WeaponEquipped, level: weapon.Level, item: weapon);
+        private void OnPlayerArmorEquipped(Items.Armor armor) => _gameEvents.Raise(GameEventType.ArmorEquipped, level: armor.Level, item: armor);
+
+        private void OnQuestStateChanged(string questId, QuestState state)
+        {
+            var type = state switch
+            {
+                QuestState.Accepted => GameEventType.QuestAccepted,
+                QuestState.Completed => GameEventType.QuestCompleted,
+                QuestState.Claimed => GameEventType.QuestClaimed,
+                _ => (GameEventType?)null
+            };
+            if (type.HasValue) _gameEvents.Raise(type.Value, name: questId);
+        }
 
         /// <summary>
         /// Real time passing. The clock only runs while the player is in the world (Playing):
@@ -312,9 +382,9 @@ namespace GameLogic.Core
 
             var result = _gameStartup.CreateNewGame(playerName, difficulty, ability, startingWeapon, _rngManager, _mapManager, _gameSettings);
 
-            _player = result.Player;
+            SetPlayer(result.Player);
             _bossManager = result.BossManager;
-            _questManager = result.QuestManager;
+            SetQuestManager(result.QuestManager);
             _questGiver = result.QuestGiver;
             _combatManager.Difficulty = difficulty; // Harder difficulties lower the party's hit chance
 
@@ -432,12 +502,12 @@ namespace GameLogic.Core
             {
                 ResetPlaythrough(loadedMap);
 
-                _player = result.Player;
+                SetPlayer(result.Player);
                 _gameSettings = result.GameSettings;
                 _combatManager.Difficulty = _gameSettings.Difficulty; // Harder difficulties lower the party's hit chance
-                _statistics = result.Statistics;
+                SetStatistics(result.Statistics);
                 _bossManager = result.BossManager;
-                _questManager = result.QuestManager;
+                SetQuestManager(result.QuestManager);
                 _questGiver = result.QuestGiver;
                 _gameCompleted = result.GameCompleted;
                 // A save can only be made after the tutorial, so a loaded game never goes back
@@ -448,6 +518,7 @@ namespace GameLogic.Core
                 _partyManager.FixFormation(_player); // Old saves have no slots - place everyone
                 SetDayNight(result.DayNight);
                 _currentSaveSlot = saveSlotName;
+                _gameEvents.Raise(GameEventType.GameLoaded);
 
                 ChangeState(GameState.Playing);
                 _isRunning = true;
@@ -477,13 +548,13 @@ namespace GameLogic.Core
             _combatManager.AbandonCombat();
 
             // The playthrough itself - set again by the new game or the load
-            _player = null;
+            SetPlayer(null);
             _bossManager = null;
-            _questManager = null;
+            SetQuestManager(null);
             _questGiver = null;
 
             _partyManager = new Entities.NPCs.Companions.PartyManager();
-            _statistics = new StatisticsTracker();
+            SetStatistics(new StatisticsTracker());
             _tutorialManager = new TutorialManager();
             _mapManager = map ?? new MapManager();
             _activeOverworldEnemies = new List<World.OverworldEnemySpawn>();
@@ -813,7 +884,7 @@ namespace GameLogic.Core
             var lootTable = Progression.LootTableTemplates.CreateChestLoot();
             var loot = lootGenerator.GenerateLoot(lootTable, _player.Level);
 
-            _player.Gold += loot.Gold;
+            _player.AddGold(loot.Gold);
 
             foreach (var item in loot.Items.ToList())
             {
@@ -842,12 +913,54 @@ namespace GameLogic.Core
         /// <summary>
         /// The shopkeeper whose shop is open (null when no shop is open).
         /// </summary>
-        public ShopKeeper CurrentShop { get; private set; }
+        public ShopKeeper CurrentShop
+        {
+            get => _currentShop;
+            private set
+            {
+                // Listen to the open shop only (statistics, 2026-12-01)
+                if (_currentShop != null)
+                {
+                    _currentShop.ItemBought -= OnShopItemBought;
+                    _currentShop.ItemSold -= OnShopItemSold;
+                }
+                _currentShop = value;
+                if (_currentShop != null)
+                {
+                    _currentShop.ItemBought += OnShopItemBought;
+                    _currentShop.ItemSold += OnShopItemSold;
+                }
+            }
+        }
+        private ShopKeeper _currentShop;
 
         /// <summary>
         /// The blacksmith whose screen is open (null when it isn't open).
         /// </summary>
-        public Blacksmith CurrentBlacksmith { get; private set; }
+        public Blacksmith CurrentBlacksmith
+        {
+            get => _currentBlacksmith;
+            private set
+            {
+                if (_currentBlacksmith != null)
+                {
+                    _currentBlacksmith.WeaponUpgraded -= OnWeaponUpgraded;
+                    _currentBlacksmith.ArmorUpgraded -= OnArmorUpgraded;
+                }
+                _currentBlacksmith = value;
+                if (_currentBlacksmith != null)
+                {
+                    _currentBlacksmith.WeaponUpgraded += OnWeaponUpgraded;
+                    _currentBlacksmith.ArmorUpgraded += OnArmorUpgraded;
+                }
+            }
+        }
+        private Blacksmith _currentBlacksmith;
+
+        private void OnShopItemBought(Items.Item item, int price) => _gameEvents.Raise(GameEventType.ItemBought, amount: price, item: item);
+        private void OnShopItemSold(Items.Item item, int price) => _gameEvents.Raise(GameEventType.ItemSold, amount: price, item: item);
+        private void OnWeaponUpgraded(Items.Weapon weapon) => _gameEvents.Raise(GameEventType.WeaponUpgraded, level: weapon.Level, item: weapon);
+        private void OnArmorUpgraded(Items.Armor armor) => _gameEvents.Raise(GameEventType.ArmorUpgraded, level: armor.Level, item: armor);
 
         /// <summary>
         /// The NPC being talked to (null when no conversation is open).
@@ -953,6 +1066,7 @@ namespace GameLogic.Core
             }
 
             CurrentDialogueNpc = npc;
+            _gameEvents.Raise(GameEventType.NpcTalkedTo, name: npc.Name);
             return true;
         }
 
@@ -983,6 +1097,7 @@ namespace GameLogic.Core
             }
 
             CurrentShop = shop;
+            _gameEvents.Raise(GameEventType.ShopVisited);
             return true;
         }
 
@@ -1048,7 +1163,7 @@ namespace GameLogic.Core
                 return false;
             }
 
-            _player.Gold += reward.Gold;
+            _player.AddGold(reward.Gold);
             _player.AddExperience(reward.Experience);
             foreach (var item in reward.Items)
             {
@@ -1184,7 +1299,7 @@ namespace GameLogic.Core
             _statistics.UpdatePlayTime(_player.PlayTime);
             _statistics.UpdateCurrentGold(_player.Gold);
             _statistics.UpdateCurrentLevel(_player.Level);
-            _statistics.RecordGameSave();
+            _gameEvents.Raise(GameEventType.GameSaved);
 
             bool saved = Data.SaveManager.SaveGame(_player, saveSlotName, out string error, _bossManager, _mapManager, _questManager, _gameSettings, _statistics, _gameCompleted, _partyManager, _dayNight);
             LastSaveError = error;

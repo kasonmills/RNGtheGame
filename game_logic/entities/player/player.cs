@@ -10,8 +10,37 @@ namespace GameLogic.Entities.Player
     {
         // Player-specific Attributes (Name, Level, Health, MaxHealth inherited from Entity)
         public int Experience { get; set; }
+
+        /// <summary>
+        /// The player's gold. Setting it directly raises nothing (loading a save, test setup);
+        /// gold earned or spent in play goes through AddGold/SpendGold, which raise GoldChanged.
+        /// </summary>
         public int Gold { get; set; }
         public TimeSpan PlayTime { get; set; }
+
+        // Things that happen to the player (statistics, 2026-12-01). GameManager forwards them
+        // into the one GameEvents stream.
+        public event Action<int> GoldChanged;           // + gained / - spent
+        public event Action<int> ExperienceGained;      // XP gained
+        public event Action<int> LeveledUp;             // The new level
+        public event Action<Weapon> WeaponEquipped;
+        public event Action<Armor> ArmorEquipped;
+
+        /// <summary>Gold earned in play (a fight, loot, a quest, a sale...).</summary>
+        public void AddGold(int amount)
+        {
+            if (amount <= 0) return;
+            Gold += amount;
+            GoldChanged?.Invoke(amount);
+        }
+
+        /// <summary>Gold paid in play (a shop, the blacksmith...). The caller checks the player can afford it.</summary>
+        public void SpendGold(int amount)
+        {
+            if (amount <= 0) return;
+            Gold -= amount;
+            GoldChanged?.Invoke(-amount);
+        }
 
         // Player Class (permanent choice made at character creation)
         public PlayerClass Class { get; set; }
@@ -176,6 +205,7 @@ namespace GameLogic.Entities.Player
         {
             Experience += exp;
             GameLog.Write($"{Name} gained {exp} experience!");
+            if (exp > 0) ExperienceGained?.Invoke(exp);
 
             while (Level < MaxLevel && Experience >= ExperienceToLevelUp())
             {
@@ -202,6 +232,7 @@ namespace GameLogic.Entities.Player
             }
 
             GameLog.Write($"{Name} leveled up to level {Level}!");
+            LeveledUp?.Invoke(Level);
         }
 
         // Calculate XP needed for next level
@@ -248,12 +279,14 @@ namespace GameLogic.Entities.Player
         {
             EquippedWeapon = weapon;
             GameLog.Write($"{Name} equipped {weapon.Name}.");
+            WeaponEquipped?.Invoke(weapon);
         }
 
         // Equip armor
         public void EquipArmor(Armor armor)
         {
             EquippedArmor = armor;
+            ArmorEquipped?.Invoke(armor);
 
             // Show class compatibility warnings/bonuses
             double speedPenalty = PlayerClassInfo.GetArmorSpeedPenalty(Class, armor.Type);

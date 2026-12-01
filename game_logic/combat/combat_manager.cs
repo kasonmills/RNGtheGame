@@ -2967,7 +2967,7 @@ namespace GameLogic.Combat
             // camp's waves (the fallen stay down).
             if (_rules.ReviveOnWin) ReviveTheFallen();
 
-            _player.Gold += totalGold;
+            _player.AddGold(totalGold);
             Log($"You gained {totalGold} gold!");
 
             if (allLootItems.Count > 0)

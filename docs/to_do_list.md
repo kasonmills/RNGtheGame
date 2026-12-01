@@ -19,7 +19,7 @@
 ### Build order (decided 2026-12-01)
 Build in this order so nothing built early needs reworking later. Blocked (⛔) items wait for what blocks them.
 1. ~~**Cleanup that later work sits on**~~ - done 2026-12-01 (`event_system.cs` deleted, `CombatAction` enum renamed, duplicate effects merged, dead leftovers removed, duplicate save code and champion keys deleted, weapon masteries merged - see `done.md`).
-2. **🔴 Statistics events** - gear XP, ability XP triggers and quest progress all listen to them.
+2. ~~**🔴 Statistics events**~~ - built 2026-12-01, needs testing (section 3, Game systems). Gear XP, ability XP triggers and quest progress will listen to the same events (`GameEvents` and the fights).
 3. **Item data:** catalog trim (with staves and wands going dormant) + whole-catalog loot + loot picks the rolled rarity; player classes out of the MVP; healing sweets; component data and drop amounts; pre-rolled weapon upgrades; stacking respects XP; weapon screens show the real damage.
 4. **Combat core:** one combat decision-maker; one heal path (for Hellfire's heal block and the passive healing bonus); the Demon Prince's 6 conditions and the Imp's.
 5. **XP, levels and abilities:** XP script → player curve and companions on it → base rewards and random XP → ability XP, rescale, party-wide abilities → the 5 new abilities → gear XP and the ability half of XP sharing.
@@ -158,10 +158,6 @@ _The per-boss level target is decided (2026-11-19 - table in `done.md`): party l
 - [ ] **Move quest text into data the Godot screens can show** (the console prints became `GameLog` messages 2026-11-10; quest screens still need the text as data).
 
 ### Game systems
-- [ ] 🔴 **Statistics are recorded as things happen** - have systems raise events and the tracker listen. The same events feed quests.
-  - **Design (decided 2026-12-01):** the tracker listens to `CombatManager` (`CombatEventOccurred` + `CombatFinished`) directly. Everything else: each owner raises its own small event (`Player.GoldChanged`, `Player.LeveledUp`, shop bought/sold, blacksmith upgraded, item equipped, item used outside combat, game loaded), and `GameManager` forwards them into **one `GameEvents` stream** (`GameEventOccurred`, typed like `CombatEvent`) that the tracker - and the Phase 8 quests - subscribe to once. All gold changes go through `Player.GoldChanged`, so nothing is counted twice (a sale no longer adds to gold earned on its own).
-  - **Rules (decided 2026-12-01):** the **whole party** counts (crits, damage dealt, kills by the player or any companion); **army camp waves don't count** toward battles, streaks or kills (sparring - only the best wave is kept); the **tutorial Skarn fight counts** (a battle and boss #1).
-  - **Fixes with it:** kills and boss defeats keyed by `TypeName`, not the random name; healing/revival potions counted by `ConsumableType`, not by words in the name (the sweets rename would break that); `RecordGameLoad` called on load.
 - [ ] **Settings:** remove `ColoredText` and `UseEmojis` (code, save, tests). Hide the RNG-algorithm and auto-save settings in the MVP. Add a "setting changed" signal. Wire each kept setting. **Split global and per-save** (decided 2026-11-24):
   - **Global** (in their own settings file next to the saves, also used on the title screen): audio volume, text speed, display options (turn order, combat log, damage numbers, enemy stats) and confirmations.
   - **Per save:** difficulty (locked at creation) and any gameplay setting.
@@ -245,6 +241,7 @@ _All the companion mechanics are settled (2026-11-19 - see `done.md`), and Fiery
 
 ### World and systems
 - [ ] **A name for "Kingdom B"** (the enemy kingdom). Its soldiers and archers show as "Name the Kingdom B Soldier" until then (`enemy_roster.md`).
+- [ ] **Army camp milestone prizes** (tracking built 2026-12-01 - the rules are decided: both single-attempt milestones like "reach wave 10" and lifetime ones like "defeat 100 soldiers", each paid once per save). Still to design: the milestone list (which wave counts and soldier totals) and what each one gives. Then build the check at the end of an attempt with `StatisticsTracker.ClaimArmyCampMilestone`, and show them on the payout screen. These come on top of the normal pot.
 
 ### Godot
 - [ ] **Combat scene layout** and a coordinate grid (x/y) for placing things on screen.
@@ -253,6 +250,16 @@ _All the companion mechanics are settled (2026-11-19 - see `done.md`), and Fiery
 ---
 
 # 3. Built, needs testing
+
+### Game systems
+- [ ] 🔴 **Statistics recorded as things happen** (built 2026-12-01 - design and rules decided the same day):
+  - **How:** `StatisticsTracker.Connect(combat, events)` listens to the fights (`CombatEventOccurred`, `CombatFinished`) and to the new `GameEvents` stream (`systems/game_events.cs`, `GameManager.Events`). `GameManager` forwards into it: the player's `GoldChanged`/`ExperienceGained`/`LeveledUp`/`WeaponEquipped`/`ArmorEquipped`, the open shop's `ItemBought`/`ItemSold`, the open blacksmith's `WeaponUpgraded`/`ArmorUpgraded`, `QuestManager.QuestStateChanged`, opening a shop or a dialogue, saving and loading. New game and load swap in the new player, quest manager and tracker and move the listening over (`SetPlayer`/`SetQuestManager`/`SetStatistics`).
+  - **Gold:** every gold change in play goes through `Player.AddGold`/`SpendGold` (fight rewards, loot, quest rewards, shop, blacksmith, the army camp payout). Setting `Gold` directly (loading, tests) raises nothing. A purchase or sale no longer adds to the gold totals itself, so nothing is counted twice.
+  - **Rules:** the whole party counts; army camp waves don't (`FightRules.CountsForStatistics`, false for `ArmyCampWave`); the tutorial counts. Kills and boss defeats come from the fight's `DefeatedEnemies` when it's won, so a revived Cyclops isn't counted twice; regular enemies by `TypeName`, bosses by name. Potions counted by `ConsumableType`.
+  - **Not covered yet:** items used outside a fight (no "use" front door until the party menu); the starting weapon's equip (it happens before the game is listening); quests listening to `GameEvents` (Phase 8).
+  - **Check in play:** win, lose and flee a fight and look at the statistics screen; buy and sell at a shop (gold spent/earned once each); level up; save and load (games saved/loaded); an army camp attempt changes only the best wave.
+  - **Tests:** new `StatisticsWiringTests`. `StatisticsTrackerTests` changed in 4 places: a purchase/sale no longer adds to the gold totals (2 tests), and healing/revival potions are counted by type (2 tests).
+  - **Army camp scores (added 2026-12-01):** each attempt counts its soldiers defeated (lost and surrendered waves included - every soldier down when a wave ends) and reports it on the payout (`ArmyCampResult.SoldiersDefeated`, `NewBestSoldiers`). The tracker keeps the high scores (best waves, best soldiers in one attempt), the lifetime totals (attempts, waves, soldiers) and the list of milestones already rewarded (`ClaimArmyCampMilestone(id)` - false if already given), all saved; old saves load as 0. Still kept out of the battle statistics. New tests in `ArmyCampTests`.
 
 ### Companions
 - [ ] **Chance** - the tutorial gives you Chance; his hits land anywhere from his level to 100 (crits can go higher); the bottom rises as he levels; no extra level bonus on top.

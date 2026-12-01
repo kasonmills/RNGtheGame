@@ -33,6 +33,9 @@ namespace GameLogic.Combat
         /// <summary>Prize items that didn't fit in the bag.</summary>
         public List<Item> ItemsLeftBehind { get; } = new List<Item>();
         public bool NewBestWave { get; set; }
+        /// <summary>Soldiers defeated this attempt, lost and surrendered waves included (2026-12-01).</summary>
+        public int SoldiersDefeated { get; set; }
+        public bool NewBestSoldiers { get; set; }
     }
 
     /// <summary>
@@ -69,6 +72,12 @@ namespace GameLogic.Combat
         public int CurrentWave { get; private set; }
 
         public int WavesBeaten { get; private set; }
+
+        /// <summary>Soldiers defeated so far this attempt, in every wave - won, lost or surrendered (2026-12-01).</summary>
+        public int SoldiersDefeated { get; private set; }
+
+        // The soldiers of the wave being fought, to count who is down when it ends
+        private List<EnemyBase> _waveSoldiers = new List<EnemyBase>();
 
         /// <summary>The lineup's level when the attempt began - wave 1's soldiers are this level.</summary>
         public int StartLevel { get; private set; }
@@ -160,6 +169,7 @@ namespace GameLogic.Combat
             PotExperience = 0;
             PotGold = 0;
             WavesBeaten = 0;
+            SoldiersDefeated = 0;
             CurrentWave = 1;
             LastResult = null;
 
@@ -196,6 +206,7 @@ namespace GameLogic.Combat
             var soldiers = Enumerable.Range(0, SoldiersInWave(CurrentWave))
                 .Select(_ => (EnemyBase)new ArmySoldier(level))
                 .ToList();
+            _waveSoldiers = soldiers;
 
             _combat.CombatFinished -= OnWaveFinished;
             _combat.CombatFinished += OnWaveFinished;
@@ -205,6 +216,9 @@ namespace GameLogic.Combat
         private void OnWaveFinished(CombatResult result)
         {
             _combat.CombatFinished -= OnWaveFinished;
+
+            // Every soldier down at the end of the wave counts, whatever the outcome
+            SoldiersDefeated += _waveSoldiers.Count(soldier => !soldier.IsAlive());
 
             bool won = result.Outcome == CombatOutcome.Won || result.Outcome == CombatOutcome.OpponentFled;
             if (won)
@@ -279,7 +293,7 @@ namespace GameLogic.Combat
                 companion.GainExperience(result.ExperienceGained);
             }
 
-            _player.Gold += result.GoldGained;
+            _player.AddGold(result.GoldGained);
 
             foreach (var item in items)
             {
@@ -294,7 +308,9 @@ namespace GameLogic.Combat
                 member.ActiveEffects.Clear();
             }
 
-            result.NewBestWave = Statistics?.RecordArmyCampAttempt(WavesBeaten) ?? false;
+            result.SoldiersDefeated = SoldiersDefeated;
+            result.NewBestSoldiers = Statistics != null && SoldiersDefeated > Statistics.ArmyCampBestSoldiers;
+            result.NewBestWave = Statistics?.RecordArmyCampAttempt(WavesBeaten, SoldiersDefeated) ?? false;
 
             State = ArmyCampState.Finished;
             LastResult = result;

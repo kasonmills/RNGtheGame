@@ -145,9 +145,10 @@ RNGtheGame/
 │   │   ├── RNG_manager.cs               # All randomness (seeded, reproducible)
 │   │   ├── difficulty_scaler.cs
 │   │   ├── day_night_cycle.cs           # Day/night: 10-minute phases, the after-pause roll, night enemies
+│   │   ├── game_events.cs               # The one stream of non-combat game events (statistics now, quests later)
 │   │   ├── game_log.cs                  # One channel for text messages (fed into the combat log during a fight)
 │   │   ├── game_settings.cs
-│   │   └── statistics_tracker.cs
+│   │   └── statistics_tracker.cs        # Listens to the fights and GameEvents (Connect)
 │   │
 │   └── data/
 │       ├── save_data.cs                 # Save file structure (JSON)
@@ -205,6 +206,7 @@ RNGtheGame/
 │   ├── FormationTests.cs                # Formation slots, rows, Reposition, the 2:1 targeting
 │   ├── GameSettingsTests.cs
 │   ├── StatisticsTrackerTests.cs
+│   ├── StatisticsWiringTests.cs
 │   ├── BossStatsTests.cs
 │   ├── BossVisibilityTests.cs
 │   ├── CyclopsBrothersTests.cs

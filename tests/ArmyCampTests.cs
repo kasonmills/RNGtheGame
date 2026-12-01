@@ -209,5 +209,80 @@ namespace GameLogic.Tests
         }
 
         #endregion
+
+        #region Scores, totals and milestones (2026-12-01)
+
+        [Fact]
+        public void Attempt_CountsSoldiersDefeated_AndAddsToTheTotalsAndHighScores()
+        {
+            var rng = new RNGManager(seed: 42);
+            var combat = new CombatManager(rng);
+            var player = StrongPlayer();
+            var camp = new ArmyCampChallenge(combat, rng) { Statistics = new StatisticsTracker() };
+
+            Assert.True(camp.Start(player, new List<CompanionBase>(), out _));
+            WinTheWave(combat, player);   // Wave 1: 1 soldier
+            Assert.Equal(1, camp.SoldiersDefeated);
+            Assert.True(camp.NextWave());
+            WinTheWave(combat, player);   // Wave 2: 2 soldiers
+            Assert.True(camp.Leave());
+
+            Assert.Equal(2, camp.LastResult.WavesBeaten);
+            Assert.Equal(3, camp.LastResult.SoldiersDefeated);
+            Assert.True(camp.LastResult.NewBestSoldiers);
+            Assert.Equal(1, camp.Statistics.ArmyCampAttempts);
+            Assert.Equal(2, camp.Statistics.ArmyCampTotalWaves);
+            Assert.Equal(3, camp.Statistics.ArmyCampTotalSoldiers);
+            Assert.Equal(3, camp.Statistics.ArmyCampBestSoldiers);
+            Assert.Equal(0, camp.Statistics.TotalBattlesFought); // Sparring - not a battle
+        }
+
+        [Fact]
+        public void RecordArmyCampAttempt_KeepsTheBest_AndAddsUpTheTotals()
+        {
+            var stats = new StatisticsTracker();
+
+            Assert.True(stats.RecordArmyCampAttempt(5, 15));
+            Assert.False(stats.RecordArmyCampAttempt(3, 6));  // Not a new best wave
+
+            Assert.Equal(5, stats.ArmyCampBestWave);
+            Assert.Equal(15, stats.ArmyCampBestSoldiers);
+            Assert.Equal(2, stats.ArmyCampAttempts);
+            Assert.Equal(8, stats.ArmyCampTotalWaves);
+            Assert.Equal(21, stats.ArmyCampTotalSoldiers);
+        }
+
+        [Fact]
+        public void Milestone_IsClaimedOnlyOnce()
+        {
+            var stats = new StatisticsTracker();
+
+            Assert.False(stats.IsArmyCampMilestoneClaimed("wave_10"));
+            Assert.True(stats.ClaimArmyCampMilestone("wave_10"));
+            Assert.False(stats.ClaimArmyCampMilestone("wave_10")); // Already given
+            Assert.True(stats.IsArmyCampMilestoneClaimed("wave_10"));
+            Assert.True(stats.ClaimArmyCampMilestone("soldiers_100")); // A different one still pays
+        }
+
+        [Fact]
+        public void ArmyCampScores_SurviveSaveAndLoad()
+        {
+            var stats = new StatisticsTracker();
+            stats.RecordArmyCampAttempt(7, 20);
+            stats.ClaimArmyCampMilestone("wave_5");
+            var saveData = new GameLogic.Data.SaveData();
+
+            GameLogic.Data.SaveManager.SaveStatisticsToSaveData(saveData, stats);
+            var loaded = GameLogic.Data.SaveManager.LoadStatisticsFromSaveData(saveData);
+
+            Assert.Equal(7, loaded.ArmyCampBestWave);
+            Assert.Equal(20, loaded.ArmyCampBestSoldiers);
+            Assert.Equal(1, loaded.ArmyCampAttempts);
+            Assert.Equal(7, loaded.ArmyCampTotalWaves);
+            Assert.Equal(20, loaded.ArmyCampTotalSoldiers);
+            Assert.True(loaded.IsArmyCampMilestoneClaimed("wave_5"));
+        }
+
+        #endregion
     }
 }
