@@ -25,17 +25,9 @@ namespace GameLogic.World
         }
 
         /// <summary>
-        /// Generate the map for a new game
+        /// Build the fixed map for a new game (also used when loading - the layout never changes)
         /// </summary>
         public void GenerateNewMap()
-        {
-            GenerateMapFromSeed(FixedMapId);
-        }
-
-        /// <summary>
-        /// Generate the map (for save/load compatibility - the layout is fixed regardless of seed)
-        /// </summary>
-        public void GenerateMapFromSeed(int seed)
         {
             _mapSeed = FixedMapId;
             _nodes.Clear();

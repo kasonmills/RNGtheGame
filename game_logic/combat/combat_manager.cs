@@ -396,7 +396,7 @@ namespace GameLogic.Combat
             foreach (var combatant in _allCombatants)
             {
                 combatant.ResetSpeedModifier();
-                combatant.LastAction = Entities.CombatAction.None;
+                combatant.LastAction = SpeedActionKind.None;
                 combatant.ActiveEffects.RemoveAll(effect => effect is SkipTurnEffect);
             }
 
@@ -1226,7 +1226,7 @@ namespace GameLogic.Combat
             CurrentTurnNumber = turnNumber;
             if (turnNumber <= 1)
             {
-                entity.LastAction = Entities.CombatAction.None;
+                entity.LastAction = SpeedActionKind.None;
             }
 
             Log($"\n{entity.Name} loses their turn!");
@@ -1349,7 +1349,7 @@ namespace GameLogic.Combat
             _enemies.Add(enemy);
             _allCombatants.Add(enemy);
             enemy.ResetSpeedModifier();
-            enemy.LastAction = Entities.CombatAction.None;
+            enemy.LastAction = SpeedActionKind.None;
             enemy.ActiveEffects.RemoveAll(effect => effect is SkipTurnEffect);
 
             Log(summoner != null
@@ -1505,23 +1505,23 @@ namespace GameLogic.Combat
 
                 switch (entity.LastAction)
                 {
-                    case Entities.CombatAction.Attack:
+                    case SpeedActionKind.Attack:
                         // Attacking makes you slower next round (-1 to -3)
                         modifier = -_rngManager.Roll(1, 3);
                         break;
 
-                    case Entities.CombatAction.Defend:
+                    case SpeedActionKind.Defend:
                         // Defending makes you faster next round (+1 to +3)
                         modifier = _rngManager.Roll(1, 3);
                         break;
 
-                    case Entities.CombatAction.UseAbility:
-                    case Entities.CombatAction.UseItem:
+                    case SpeedActionKind.UseAbility:
+                    case SpeedActionKind.UseItem:
                         // Abilities/items have variable effect (-1 to +1)
                         modifier = _rngManager.Roll(-1, 1);
                         break;
 
-                    case Entities.CombatAction.None:
+                    case SpeedActionKind.None:
                         // No action taken (fled or failed to act)
                         modifier = 0;
                         break;
@@ -1805,7 +1805,7 @@ namespace GameLogic.Combat
 
         /// <summary>
         /// An enemy's plain attack - carrying its on-hit status effect if this hit rolled one
-        /// (a wolf's bleed, a spider's poison - EnemyBase.RollOnHitEffect). The effect only
+        /// (a coyote's bleed, a spider's poison - EnemyBase.RollOnHitEffect). The effect only
         /// lands if the attack does.
         /// </summary>
         private CombatAction EnemyAttack(Enemy enemy, Entity target)
@@ -2049,14 +2049,14 @@ namespace GameLogic.Combat
                     break;
                 case ActionType.Surrender:
                     // No roll - the fight ends at once (CheckForCombatEnd)
-                    action.Actor.LastAction = Entities.CombatAction.None;
+                    action.Actor.LastAction = SpeedActionKind.None;
                     _partySurrendered = true;
                     Log($"\n{action.Actor.Name} surrenders - the party gives up the fight.");
                     break;
                 case ActionType.None:
                     // No offensive action this turn (e.g. a boss holding a grapple) -
                     // any narration was already logged by whatever decided this action.
-                    action.Actor.LastAction = Entities.CombatAction.None;
+                    action.Actor.LastAction = SpeedActionKind.None;
                     break;
             }
         }
@@ -2072,7 +2072,7 @@ namespace GameLogic.Combat
             var target = action.Target;
 
             // Track action for speed modifier calculation
-            attacker.LastAction = Entities.CombatAction.Attack;
+            attacker.LastAction = SpeedActionKind.Attack;
 
             if (target == null || IsOutOfFight(target))
             {
@@ -2271,7 +2271,7 @@ namespace GameLogic.Combat
         /// </summary>
         private void ProcessInflict(CombatAction action)
         {
-            action.Actor.LastAction = Entities.CombatAction.UseAbility;
+            action.Actor.LastAction = SpeedActionKind.UseAbility;
 
             var target = action.Target;
             if (action.AppliesEffect == null || target == null || IsOutOfFight(target))
@@ -2289,7 +2289,7 @@ namespace GameLogic.Combat
         /// </summary>
         private void ProcessSummon(CombatAction action)
         {
-            action.Actor.LastAction = Entities.CombatAction.UseAbility;
+            action.Actor.LastAction = SpeedActionKind.UseAbility;
 
             int joined = 0;
             foreach (var enemy in action.SummonedEnemies ?? new List<Enemy>())
@@ -2309,7 +2309,7 @@ namespace GameLogic.Combat
         private void ProcessAbility(CombatAction action)
         {
             // Track action for speed modifier calculation
-            action.Actor.LastAction = Entities.CombatAction.UseAbility;
+            action.Actor.LastAction = SpeedActionKind.UseAbility;
 
             if (action.Ability == null)
             {
@@ -2380,7 +2380,7 @@ namespace GameLogic.Combat
                 Log($"\n{shooter.Name} is out of {boltName} - he throws an axe instead!");
                 attack.DamageMultiplier = SpecialShotAbility.AxeDamageShare;
                 ProcessAttack(attack);
-                shooter.LastAction = Entities.CombatAction.UseAbility;
+                shooter.LastAction = SpeedActionKind.UseAbility;
                 return;
             }
 
@@ -2397,13 +2397,13 @@ namespace GameLogic.Combat
                     attack.AppliesEffect = new PinnedEffect(SpecialShotAbility.PinDuration, SpecialShotAbility.PinSpeedReduction);
                     break;
                 case Items.BoltType.Fire:
-                    attack.AppliesEffect = new BurnEffect(shot.BurnPotency, SpecialShotAbility.BurnDuration);
+                    attack.AppliesEffect = new BurnEffect(SpecialShotAbility.BurnDuration, shot.BurnPotency);
                     break;
                 // Ice and Acid: effects not designed yet - they hit like an ordinary bolt
             }
 
             ProcessAttack(attack);
-            shooter.LastAction = Entities.CombatAction.UseAbility;
+            shooter.LastAction = SpeedActionKind.UseAbility;
             shot.GainCombatExperience();
         }
 
@@ -2432,7 +2432,7 @@ namespace GameLogic.Combat
         private void ProcessItem(CombatAction action)
         {
             // Track action for speed modifier calculation
-            action.Actor.LastAction = Entities.CombatAction.UseItem;
+            action.Actor.LastAction = SpeedActionKind.UseItem;
 
             if (action.Item is not Items.Consumable consumable)
             {
@@ -2460,7 +2460,7 @@ namespace GameLogic.Combat
                     // next round's speeds. Whatever they did before falling no longer counts.
                     int speedPenalty = _rngManager.Roll(2, 4);
                     _pendingRevivePenalties[target] = speedPenalty;
-                    target.LastAction = Entities.CombatAction.None;
+                    target.LastAction = SpeedActionKind.None;
                     Log($"{target.Name} is disoriented from revival! Speed -{speedPenalty} next round.");
                 }
             }
@@ -2484,7 +2484,7 @@ namespace GameLogic.Combat
             Log($"\n{action.Actor.Name} takes a defensive stance!");
 
             // Track action for speed modifier calculation
-            action.Actor.LastAction = Entities.CombatAction.Defend;
+            action.Actor.LastAction = SpeedActionKind.Defend;
 
             _defendingEntities.Add(action.Actor);
             Raise(CombatEventType.DefendStarted, action.Actor);
@@ -2509,7 +2509,7 @@ namespace GameLogic.Combat
         private void ProcessReposition(CombatAction action)
         {
             var mover = action.Actor;
-            mover.LastAction = Entities.CombatAction.None;
+            mover.LastAction = SpeedActionKind.None;
 
             int from = GetSlot(mover);
             var partner = GetPartyMemberInSlot(action.TargetSlot);
@@ -2530,7 +2530,7 @@ namespace GameLogic.Combat
         private void ProcessFlee(CombatAction action)
         {
             var actor = action.Actor;
-            actor.LastAction = Entities.CombatAction.None;
+            actor.LastAction = SpeedActionKind.None;
 
             if (actor is Enemy enemy)
             {

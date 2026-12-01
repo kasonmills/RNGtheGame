@@ -18,7 +18,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
     {
         public const string Goblins = "Goblins";
         public const string Bandits = "Bandits";
-        public const string Wolves = "Wolves";
+        public const string Coyotes = "Coyotes";
         public const string Slimes = "Slimes";
         public const string Bugs = "Bugs";
         public const string Fungusoars = "Fungusoars";
@@ -64,15 +64,15 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
             FleeBelowHealth = 0.40
         };
 
-        public static readonly EnemyProfile Wolf = new EnemyProfile
+        public static readonly EnemyProfile Coyote = new EnemyProfile
         {
-            Name = "Wolf", Family = Wolves,
+            Name = "Coyote", Family = Coyotes,
             Description = "A hungry pack hunter",
             Health = 0.8, Damage = 0.9, Defense = 0.5, SpeedBonus = 4,
             Accuracy = 80, CritChance = 10, XPWeight = 0.9, Aggression = 60,
             Behavior = EnemyBehavior.Aggressive, Targeting = EnemyTargetPattern.MostWounded,
             FleeBelowHealth = 0.20,
-            OnHitEffectChance = 15, OnHitEffect = level => new BleedEffect(Math.Max(1, DotDamage(level) / 2), 3)
+            OnHitEffectChance = 15, OnHitEffect = level => new BleedEffect(3, Math.Max(1, DotDamage(level) / 2))
         };
 
         public static readonly EnemyProfile Slime = new EnemyProfile
@@ -140,7 +140,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
             FleeBelowHealth = 0.25, FleeAttemptChance = 100, BackRow = true,
             // A weaker Burning for now - Hexed and Weakened join when the Demon Prince's new
             // conditions are built
-            OnHitEffectChance = 20, OnHitEffect = level => new BurnEffect(Math.Max(1, DotDamage(level) / 2), 2)
+            OnHitEffectChance = 20, OnHitEffect = level => new BurnEffect(2, Math.Max(1, DotDamage(level) / 2))
         };
 
         public static readonly EnemyProfile Deserter = new EnemyProfile
@@ -202,7 +202,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
             Accuracy = 85, CritChance = 20, XPWeight = 5.0, Aggression = 80,
             Behavior = EnemyBehavior.Tactical, Targeting = EnemyTargetPattern.BiggestThreat,
             FleeBelowHealth = 0,
-            OnHitEffectChance = 30, OnHitEffect = level => new BurnEffect(DotDamage(level), 3) // Fire breath
+            OnHitEffectChance = 30, OnHitEffect = level => new BurnEffect(3, DotDamage(level)) // Fire breath
         };
     }
 }

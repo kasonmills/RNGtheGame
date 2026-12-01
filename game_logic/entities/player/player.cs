@@ -98,26 +98,22 @@ namespace GameLogic.Entities.Player
                     return new Abilities.ExecutionerAbility();
                 case "Iron Will":
                     return new Abilities.IronWillAbility();
-                // Weapon Mastery Abilities
-                case "Sword Mastery":
-                    return new Abilities.WeaponMasteries.SwordMasteryAbility();
-                case "Axe Mastery":
-                    return new Abilities.WeaponMasteries.AxeMasteryAbility();
-                case "Mace Mastery":
-                    return new Abilities.WeaponMasteries.MaceMasteryAbility();
-                case "Dagger Mastery":
-                    return new Abilities.WeaponMasteries.DaggerMasteryAbility();
-                case "Spear Mastery":
-                    return new Abilities.WeaponMasteries.SpearMasteryAbility();
-                case "Staff Mastery":
-                    return new Abilities.WeaponMasteries.StaffMasteryAbility();
-                case "Bow Mastery":
-                    return new Abilities.WeaponMasteries.BowMasteryAbility();
-                case "Crossbow Mastery":
-                    return new Abilities.WeaponMasteries.CrossbowMasteryAbility();
-                case "Wand Mastery":
-                    return new Abilities.WeaponMasteries.WandMasteryAbility();
+                // Weapon family masteries
+                case "Blades Mastery":
+                    return new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Blades);
+                case "Heavy Mastery":
+                    return new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Heavy);
+                case "Ranged Mastery":
+                    return new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Ranged);
+                case "Arcane Mastery":
+                    return new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Arcane);
                 default:
+                    // Saves from before the merge (2026-12-01) hold a single-weapon mastery
+                    // ("Sword Mastery" ...) - it becomes its family's mastery, keeping its level and XP.
+                    var oldMasteryFamily = Abilities.WeaponMasteries.WeaponMasteryAbility.GetFamilyForOldMasteryName(abilityName);
+                    if (oldMasteryFamily.HasValue)
+                        return new Abilities.WeaponMasteries.WeaponMasteryAbility(oldMasteryFamily.Value);
+
                     GameLog.Write($"Warning: Unknown ability '{abilityName}'. No ability loaded.");
                     return null;
             }
@@ -139,16 +135,11 @@ namespace GameLogic.Entities.Player
                 new Abilities.SwiftTacticsAbility(),        // Passive ability - companion speed buff
                 new Abilities.ExecutionerAbility(),         // Passive ability - crit mechanics (Legendary)
                 new Abilities.IronWillAbility(),            // Passive ability - status effect cleanse (Rare - was Epic)
-                // Weapon Mastery Abilities
-                new Abilities.WeaponMasteries.SwordMasteryAbility(),    // Passive - sword bonuses
-                new Abilities.WeaponMasteries.AxeMasteryAbility(),      // Passive - axe bonuses
-                new Abilities.WeaponMasteries.MaceMasteryAbility(),     // Passive - mace bonuses
-                new Abilities.WeaponMasteries.DaggerMasteryAbility(),   // Passive - dagger bonuses
-                new Abilities.WeaponMasteries.SpearMasteryAbility(),    // Passive - spear bonuses
-                new Abilities.WeaponMasteries.StaffMasteryAbility(),    // Passive - staff bonuses
-                new Abilities.WeaponMasteries.BowMasteryAbility(),      // Passive - bow bonuses
-                new Abilities.WeaponMasteries.CrossbowMasteryAbility(), // Passive - crossbow bonuses
-                new Abilities.WeaponMasteries.WandMasteryAbility()      // Passive - wand bonuses
+                // Weapon family masteries (passive - bonuses with that family's weapons)
+                new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Blades),  // Sword, dagger
+                new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Heavy),   // Axe, mace, spear
+                new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Ranged),  // Bow, crossbow
+                new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Arcane)   // Staff, wand
             };
         }
 
@@ -360,17 +351,6 @@ namespace GameLogic.Entities.Player
             }
 
             return baseAccuracy * totalMultiplier;
-        }
-
-        /// <summary>
-        /// Implementation of abstract Execute method from Entity
-        /// For player, this could be used for executing player actions or abilities
-        /// </summary>
-        public override void Execute(Entity target = null)
-        {
-            // Placeholder implementation
-            // Can be used later for player abilities or special actions
-            GameLog.Write($"{Name} performs an action!");
         }
     }
 }

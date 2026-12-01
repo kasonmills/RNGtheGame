@@ -33,7 +33,7 @@ RNGtheGame/
 │   │   │   │   ├── enemy_names.cs       # Each family's name list ("Grik the Goblin")
 │   │   │   │   ├── goblin.cs
 │   │   │   │   ├── bandit.cs
-│   │   │   │   ├── wolf.cs
+│   │   │   │   ├── coyote.cs
 │   │   │   │   ├── slime.cs
 │   │   │   │   ├── big_slime.cs         # Splits into 2 Slimes when beaten
 │   │   │   │   ├── spider.cs
@@ -97,8 +97,8 @@ RNGtheGame/
 │   │   │   ├── critical_strike.cs
 │   │   │   ├── defence_boost.cs
 │   │   │   └── healing_ability.cs
-│   │   ├── weapon_masteries/            # One file per weapon type (axe, bow, crossbow, dagger,
-│   │   │                                # mace, spear, staff, sword, wand)
+│   │   ├── weapon_masteries/
+│   │   │   └── weapon_mastery_ability.cs  # The 4 family masteries: Blades, Heavy, Ranged, Arcane
 │   │   └── enemy_abilities/
 │   │       ├── centipede_poison_effect.cs  # The Centipede's stacking poison
 │   │       ├── grapple.cs
@@ -145,7 +145,6 @@ RNGtheGame/
 │   │   ├── RNG_manager.cs               # All randomness (seeded, reproducible)
 │   │   ├── difficulty_scaler.cs
 │   │   ├── day_night_cycle.cs           # Day/night: 10-minute phases, the after-pause roll, night enemies
-│   │   ├── event_system.cs
 │   │   ├── game_log.cs                  # One channel for text messages (fed into the combat log during a fight)
 │   │   ├── game_settings.cs
 │   │   └── statistics_tracker.cs

@@ -374,7 +374,7 @@ namespace GameLogic.Combat
                     baseAccuracy = (int)(baseAccuracy + (baseAccuracy * accuracyBonus));
                 }
                 // Weapon Mastery abilities provide accuracy bonus when wielding correct weapon
-                else if (IsWeaponMasteryAbility(player.SelectedAbility, out var weaponMastery))
+                else if (player.SelectedAbility is WeaponMasteryAbility weaponMastery)
                 {
                     if (weaponMastery.IsWieldingCorrectWeapon(player))
                     {
@@ -425,7 +425,7 @@ namespace GameLogic.Combat
             }
 
             // Apply Weapon Mastery crit chance bonus
-            if (player.SelectedAbility != null && IsWeaponMasteryAbility(player.SelectedAbility, out var weaponMastery))
+            if (player.SelectedAbility is WeaponMasteryAbility weaponMastery)
             {
                 if (weaponMastery.IsWieldingCorrectWeapon(player))
                 {
@@ -463,7 +463,7 @@ namespace GameLogic.Combat
                 damageMultiplier += passiveBonus / 100.0;
             }
             // Weapon Mastery: Provides damage bonus when wielding correct weapon
-            else if (IsWeaponMasteryAbility(player.SelectedAbility, out var weaponMastery))
+            else if (player.SelectedAbility is WeaponMasteryAbility weaponMastery)
             {
                 if (weaponMastery.IsWieldingCorrectWeapon(player))
                 {
@@ -604,27 +604,6 @@ namespace GameLogic.Combat
             // Can't heal above max health
             int maxPossibleHealing = target.MaxHealth - target.Health;
             return Math.Min(actualHealing, maxPossibleHealing);
-        }
-
-        /// <summary>
-        /// Helper method to check if an ability is a weapon mastery ability
-        /// Returns true if it's a mastery ability, with the ability cast to the base interface
-        /// </summary>
-        private bool IsWeaponMasteryAbility(Ability ability, out dynamic weaponMastery)
-        {
-            weaponMastery = null;
-
-            if (ability is SwordMasteryAbility sword) { weaponMastery = sword; return true; }
-            if (ability is AxeMasteryAbility axe) { weaponMastery = axe; return true; }
-            if (ability is MaceMasteryAbility mace) { weaponMastery = mace; return true; }
-            if (ability is DaggerMasteryAbility dagger) { weaponMastery = dagger; return true; }
-            if (ability is SpearMasteryAbility spear) { weaponMastery = spear; return true; }
-            if (ability is StaffMasteryAbility staff) { weaponMastery = staff; return true; }
-            if (ability is BowMasteryAbility bow) { weaponMastery = bow; return true; }
-            if (ability is CrossbowMasteryAbility crossbow) { weaponMastery = crossbow; return true; }
-            if (ability is WandMasteryAbility wand) { weaponMastery = wand; return true; }
-
-            return false;
         }
     }
 

@@ -1,11 +1,6 @@
 using GameLogic.Combat;
 using GameLogic.Entities;
 using GameLogic.Systems;
-// This file's namespace (GameLogic.Entities.Enemies.Bosses) nests under GameLogic.Entities,
-// whose CombatAction enum wins enclosing-namespace lookup over both a plain `using
-// GameLogic.Combat;` and even a `using CombatAction = ...` alias -- enclosing-namespace
-// members beat using directives entirely. So every CombatAction below must be fully
-// qualified as GameLogic.Combat.CombatAction, not just imported.
 
 namespace GameLogic.Entities.Enemies.Bosses
 {
@@ -26,7 +21,7 @@ namespace GameLogic.Entities.Enemies.Bosses
         /// the generic Behavior-based AI (CombatManager.DetermineEnemyAction's existing
         /// switch) instead. `message`, if non-null, is logged before the action resolves.
         /// </summary>
-        GameLogic.Combat.CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message);
+        CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message);
     }
 
     /// <summary>
@@ -119,7 +114,7 @@ namespace GameLogic.Entities.Enemies.Bosses
         /// for CombatManager to resolve (an attack, a Defend...). Either way the changes are
         /// reported as combat events. `message`, if non-null, is logged first.
         /// </summary>
-        GameLogic.Combat.CombatAction TakeEndOfRoundTurn(BossEnemy self, BossReactionContext context, out string message);
+        CombatAction TakeEndOfRoundTurn(BossEnemy self, BossReactionContext context, out string message);
     }
 
     /// <summary>
@@ -247,7 +242,7 @@ namespace GameLogic.Entities.Enemies.Bosses
             _chargeTarget = null;
         }
 
-        public GameLogic.Combat.CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
+        public CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
         {
             // Turn 2 of a charge: unleash the stoop attack.
             if (_isCharging)
@@ -256,7 +251,7 @@ namespace GameLogic.Entities.Enemies.Bosses
                 var chargeTarget = _chargeTarget;
                 _chargeTarget = null;
                 message = $"{self.Name} slams down in a devastating stoop attack!";
-                return new GameLogic.Combat.CombatAction(ActionType.Attack, self, chargeTarget) { DamageMultiplier = 2.5 };
+                return new CombatAction(ActionType.Attack, self, chargeTarget) { DamageMultiplier = 2.5 };
             }
 
             // Holding an active grapple - no attack of its own while it lasts.
@@ -273,7 +268,7 @@ namespace GameLogic.Entities.Enemies.Bosses
                 {
                     message = $"{self.Name} tightens its grip, holding {holdTarget.Name} fast!";
                 }
-                return GameLogic.Combat.CombatAction.None(self);
+                return CombatAction.None(self);
             }
 
             float healthPercent = (float)self.Health / self.MaxHealth;
@@ -294,7 +289,7 @@ namespace GameLogic.Entities.Enemies.Bosses
                 _isCharging = true;
                 _chargeTarget = target;
                 message = $"{self.Name} rears back, wings flaring - it's about to dive!";
-                return GameLogic.Combat.CombatAction.None(self);
+                return CombatAction.None(self);
             }
 
             // Remaining chance: fall back to a normal attack via the generic AI.
@@ -302,7 +297,7 @@ namespace GameLogic.Entities.Enemies.Bosses
             return null;
         }
 
-        private GameLogic.Combat.CombatAction StartGrapple(BossEnemy self, Entity target, RNGManager rng, out string message)
+        private CombatAction StartGrapple(BossEnemy self, Entity target, RNGManager rng, out string message)
         {
             int duration = rng.Roll(1, 3);
             _grappleTurnsRemaining = duration - 1; // this turn is the hit itself
@@ -310,7 +305,7 @@ namespace GameLogic.Entities.Enemies.Bosses
             message = $"{self.Name} seizes {target.Name} in a crushing grapple!";
 
             var slow = new Abilities.EnemyAbilities.GrappledEffect(duration, speedReduction: 6);
-            return new GameLogic.Combat.CombatAction(ActionType.Attack, self, target) { AppliesEffect = slow };
+            return new CombatAction(ActionType.Attack, self, target) { AppliesEffect = slow };
         }
     }
 
@@ -378,7 +373,7 @@ namespace GameLogic.Entities.Enemies.Bosses
         /// <summary>Whether the cooldown is over on this turn.</summary>
         public bool CooldownOver(int turn) => turn - _raisedOnTurn >= ShieldCooldownTurns;
 
-        public GameLogic.Combat.CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
+        public CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
         {
             _turn++;
 
@@ -387,7 +382,7 @@ namespace GameLogic.Entities.Enemies.Bosses
             {
                 _raisedOnTurn = _turn;
                 message = $"{self.Name} raises his shield again!";
-                return GameLogic.Combat.CombatAction.Inflict(self, self, new Abilities.ShieldEffect(_shieldHealth));
+                return CombatAction.Inflict(self, self, new Abilities.ShieldEffect(_shieldHealth));
             }
 
             // Shield up, cooldown not over, or the roll failed: a normal attack via the generic AI
@@ -475,10 +470,10 @@ namespace GameLogic.Entities.Enemies.Bosses
             return opponent.HasEffect<Abilities.EnemyAbilities.PoisonedEffect>() ? PoisonedWeight : UnpoisonedWeight;
         }
 
-        public GameLogic.Combat.CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
+        public CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
         {
             message = null;
-            var bite = new GameLogic.Combat.CombatAction(ActionType.Attack, self, target);
+            var bite = new CombatAction(ActionType.Attack, self, target);
 
             var (chanceMin, chanceMax) = GetPoisonChanceBand(_difficulty);
             int chance = rng.Roll(chanceMin, chanceMax);
@@ -515,7 +510,7 @@ namespace GameLogic.Entities.Enemies.Bosses
         {
         }
 
-        public GameLogic.Combat.CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
+        public CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
         {
             message = null;
             return null; // The normal boss AI
@@ -555,7 +550,7 @@ namespace GameLogic.Entities.Enemies.Bosses
             return FallenBrother(self, context) != null;
         }
 
-        public GameLogic.Combat.CombatAction TakeEndOfRoundTurn(BossEnemy self, BossReactionContext context, out string message)
+        public CombatAction TakeEndOfRoundTurn(BossEnemy self, BossReactionContext context, out string message)
         {
             var brother = FallenBrother(self, context);
             if (brother == null)
@@ -596,8 +591,8 @@ namespace GameLogic.Entities.Enemies.Bosses
                     var (min, max, duration) = Abilities.EnemyAbilities.PoisonAttack.GetPoisonStatsForLevel(level);
                     return new Abilities.EnemyAbilities.PoisonedEffect(duration, min, max);
                 }),
-                ("Burning", level => new Abilities.BurnEffect(potency: DotDamage(level), duration: 3)),
-                ("Bleeding", level => new Abilities.BleedEffect(potency: DotDamage(level), duration: 3)),
+                ("Burning", level => new Abilities.BurnEffect(duration: 3, potency: DotDamage(level))),
+                ("Bleeding", level => new Abilities.BleedEffect(duration: 3, potency: DotDamage(level))),
                 ("Grappled", level => new Abilities.EnemyAbilities.GrappledEffect(duration: 2, speedReduction: SlowAmount(level))),
                 ("Pinned", level => new NPCs.Companions.PinnedEffect(duration: 2, speedReduction: SlowAmount(level))),
             };
@@ -616,12 +611,12 @@ namespace GameLogic.Entities.Enemies.Bosses
         {
         }
 
-        public GameLogic.Combat.CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
+        public CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
         {
             var (_, build) = ConditionPool[rng.Roll(0, ConditionPool.Count - 1)];
             message = null;
 
-            return new GameLogic.Combat.CombatAction(ActionType.Attack, self, target)
+            return new CombatAction(ActionType.Attack, self, target)
             {
                 AppliesEffect = build(self.Level),
                 EffectEvenWithoutDamage = true
@@ -652,7 +647,7 @@ namespace GameLogic.Entities.Enemies.Bosses
         {
         }
 
-        public GameLogic.Combat.CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
+        public CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
         {
             message = null;
             return null; // The normal boss AI
@@ -704,7 +699,7 @@ namespace GameLogic.Entities.Enemies.Bosses
             return CountDraglings(context) < RefillTo;
         }
 
-        public GameLogic.Combat.CombatAction TakeEndOfRoundTurn(BossEnemy self, BossReactionContext context, out string message)
+        public CombatAction TakeEndOfRoundTurn(BossEnemy self, BossReactionContext context, out string message)
         {
             int spawned = Spawn(self, context, RefillTo - CountDraglings(context));
             message = spawned > 0
@@ -747,7 +742,7 @@ namespace GameLogic.Entities.Enemies.Bosses
             return null;
         }
 
-        public GameLogic.Combat.CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
+        public CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
         {
             message = null;
             return null; // The normal boss AI
@@ -859,7 +854,7 @@ namespace GameLogic.Entities.Enemies.Bosses
 
         // ---- Her turn ----
 
-        public GameLogic.Combat.CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
+        public CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
         {
             var (attackWeight, skipWeight, guardWeight) = GetActionWeights(self);
             if (GuardsAlive()) guardWeight = 0;
@@ -878,7 +873,7 @@ namespace GameLogic.Entities.Enemies.Bosses
                     _guards.Add(guard);
                 }
                 message = $"{self.Name} calls for her guards!";
-                return GameLogic.Combat.CombatAction.Summon(self, called);
+                return CombatAction.Summon(self, called);
             }
 
             _actedOnThisRound.Add(target);
@@ -887,11 +882,11 @@ namespace GameLogic.Entities.Enemies.Bosses
             if (roll > attackWeight && !target.HasEffect<Abilities.SkipTurnEffect>())
             {
                 message = $"{self.Name} fixes {target.Name} with a cold stare - {target.Name} can't move!";
-                return GameLogic.Combat.CombatAction.Inflict(self, target, new Abilities.SkipTurnEffect());
+                return CombatAction.Inflict(self, target, new Abilities.SkipTurnEffect());
             }
 
             message = null;
-            return new GameLogic.Combat.CombatAction(ActionType.Attack, self, target);
+            return new CombatAction(ActionType.Attack, self, target);
         }
     }
 }

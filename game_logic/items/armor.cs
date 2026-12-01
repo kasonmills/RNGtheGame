@@ -199,24 +199,6 @@ namespace GameLogic.Items
         }
 
         /// <summary>
-        /// Legacy method - kept for backwards compatibility
-        /// Use CompleteUpgrade() instead for the new system
-        /// </summary>
-        [Obsolete("Use GainExperience() and CompleteUpgrade() instead")]
-        public bool LevelUp()
-        {
-            if (Level >= MaxLevel)
-            {
-                return false;
-            }
-
-            Level++;
-            UpdateStatsForLevel();
-            GameLog.Write($"{Name} leveled up to +{Level}!");
-            return true;
-        }
-
-        /// <summary>
         /// Update armor stats based on current level
         /// Scales defense with level
         /// </summary>

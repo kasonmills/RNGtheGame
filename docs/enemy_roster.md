@@ -4,7 +4,7 @@
 
 **Decided so far (2026-11-23)**
 - **Goblin, Bandit and Dragon stay.** The Dragon becomes a rare late-game enemy found only in one or two mountain areas, never a random 5% roll.
-- **Families:** goblins, bandits, wolves, slimes (with wild draglings), bugs, **Fungusoars** (mushroom dinosaurs), imps, the player's own army (deserters on the routes, sparring soldiers at the army camp), Kingdom B's army, castle guards and the dragon.
+- **Families:** goblins, bandits, coyotes (wolves until 2026-12-01), slimes (with wild draglings), bugs, **Fungusoars** (mushroom dinosaurs), imps, the player's own army (deserters on the routes, sparring soldiers at the army camp), Kingdom B's army, castle guards and the dragon.
 - **One enemy per family, two for the big families** - 15 in all.
 - **Castle Guards** are one enemy: a regular enemy in and around the palace, and the Princess's summon.
 - **Army soldiers:** loyal soldiers are never random encounters. The player fights them as sparring opponents at the army camp, and as **deserters** (hostile, roaming the routes).
@@ -39,7 +39,7 @@ Why: at level 1 the player does about 10 a hit (Rusty Sword 3-7, x2), so a stand
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | **Goblin** | Goblins | 1-12 | 1-4 | 0.7 | 0.8 | 0.5 | +2 | 75% | 5% | 0.7 |
 | 2 | **Bandit** | Bandits | all game | 1-3 | 1.0 | 1.0 | 1.0 | +3 | 80% | 25% | 1.2 |
-| 3 | **Wolf** | Wolves | 1-20 | 2-5 | 0.8 | 0.9 | 0.5 | +4 | 80% | 10% | 0.9 |
+| 3 | **Coyote** | Coyotes | 1-20 | 2-5 | 0.8 | 0.9 | 0.5 | +4 | 80% | 10% | 0.9 |
 | 4 | **Slime** | Slimes | 5-25 | 2-5 | 1.4 | 0.6 | 0.5 | -3 | 70% | 0% | 0.8 |
 | 5 | **Big Slime** | Slimes | 15-35 | 1 in a slime group | 2.5 | 0.9 | 0.75 | -4 | 70% | 0% | 1.8 |
 | 6 | **Wild Dragling** | Slimes | 20-30 | in slime groups | as built | as built | as built | as built | 70% | 5% | 0.7 |
@@ -61,7 +61,7 @@ Level bands are the player levels where each enemy shows up, set with the fixed 
 |---|---|---|---|
 | Goblin | 18 HP, 2-5 | 98 HP, 10-20 | - |
 | Bandit | 26 HP, 2-6 | 140 HP, 12-25 | 260 HP, 22-45 |
-| Wolf | 21 HP, 2-5 | 112 HP, 11-22 | - |
+| Coyote | 21 HP, 2-5 | 112 HP, 11-22 | - |
 | Slime | 36 HP, 1-4 | 196 HP, 7-15 | - |
 | Big Slime | - | 350 HP, 11-22 | 650 HP, 20-40 (at 35: about 570 HP) |
 | Spider | 21 HP, 2-5 | 112 HP, 11-22 | - |
@@ -86,7 +86,7 @@ The AI patterns are the ones decided for companions (2026-11-19): **Random, Most
 |---|---|---|---|
 | Goblin | Cowardly: tries below 25% HP | Random | - |
 | Bandit | May try below 40% HP | Most wounded | High crit (sneak attacks) |
-| Wolf | May try below 20% HP | Most wounded | 15% chance a bite causes Bleeding |
+| Coyote | May try below 20% HP | Most wounded | 15% chance a bite causes Bleeding |
 | Slime | Never (mindless) | Random | 20% chance a hit slows (-2 speed, 2 turns) |
 | Big Slime | Never | Random | Splits into 2 Slimes when beaten (a summon - limited by the 8-enemy cap, the new Slimes join next round) |
 | Wild Dragling | May try below 30% HP | Random | Fast and weak. The Slime Dragon's spawns never flee (decided 2026-11-23) |
@@ -113,7 +113,7 @@ Each area has a day and a night spawn list (decided 2026-11-23). Night enemies g
 
 | Mostly day | Both | Mostly night |
 |---|---|---|
-| Goblins, slimes, deserters, Kingdom B army | Bandits, bugs, Fungusoars, castle guards | Wolves, imps, the Dragon |
+| Goblins, slimes, deserters, Kingdom B army | Bandits, bugs, Fungusoars, castle guards | Coyotes, imps, the Dragon |
 
 ---
 
@@ -128,7 +128,7 @@ At least 8 per family, so an 8-enemy fight never repeats one. Shown as "Name the
 | Own army (deserters, army soldiers) | Tom, Bob, Will, Ned, Hugh, Martha, Greta, Ivy, Bram, Cole |
 | Kingdom B army | Anselm, Dorek, Valka, Ilsa, Torvin, Mira, Brannoc, Zelde, Kasimir, Oda |
 | Castle guards | Gerald, Percy, Edmund, Agnes, Mabel, Oswin, Cedric, Winifred, Rupert, Hilda |
-| Wolves | Fang, Ash, Grey, Howl, Shade, Thorn, Rill, Snarl, Ember, Frost |
+| Coyotes | Fang, Ash, Grey, Howl, Shade, Thorn, Rill, Snarl, Ember, Frost |
 | Slimes (and draglings) | Gloop, Blorp, Wobble, Squish, Jiggle, Ooze, Plop, Goober, Burble, Splat |
 | Bugs | Skitter, Click, Nibbles, Chitter, Itsy, Crunch, Buzz, Dot, Pincer, Lacy |
 | Fungusoars | Rex, Morel, Truffle, Porcini, Enoki, Shiitake, Puffball, Chanterelle, Button, Toadstool |

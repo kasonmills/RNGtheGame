@@ -265,20 +265,6 @@ namespace GameLogic.Entities.Enemies.Bosses
         }
 
         /// <summary>
-        /// Override DecideAction to use boss-specific AI
-        /// Bosses use their unique mechanics strategically
-        /// </summary>
-        public override EnemyAction DecideAction()
-        {
-            // Boss AI is more sophisticated
-            // Uses abilities more frequently
-            // TODO: Implement mechanic-specific AI when combat integration happens
-
-            // For now, bosses attack aggressively
-            return EnemyAction.Attack;
-        }
-
-        /// <summary>
         /// Mark boss as defeated
         /// </summary>
         public void MarkDefeated()

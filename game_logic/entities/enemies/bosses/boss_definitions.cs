@@ -175,15 +175,6 @@ namespace GameLogic.Entities.Enemies.Bosses
             };
         }
 
-        /// <summary>
-        /// Get a specific boss by ID
-        /// </summary>
-        public static BossEnemy GetBoss(string bossId)
-        {
-            var bosses = GetAllBosses();
-            return bosses.Find(b => b.BossId == bossId);
-        }
-
         // Commented out 2026-11-11: it lists every boss by name, which breaks the rule that only
         // the next boss's information is shown (nothing called it). Use BossManager.GetBossList().
         // /// <summary>

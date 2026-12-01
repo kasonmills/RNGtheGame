@@ -72,7 +72,7 @@ namespace GameLogic.Tests
         [Fact]
         public void Skarn_InTheBossList_UsesHisSheetRow()
         {
-            var skarn = BossDefinitions.GetBoss(BossStatSheet.Skarn);
+            var skarn = BossDefinitions.GetAllBosses().FirstOrDefault(b => b.BossId == BossStatSheet.Skarn);
 
             Assert.NotNull(skarn);
             Assert.True(skarn.HasFixedLevel);

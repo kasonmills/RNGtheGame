@@ -64,9 +64,9 @@ namespace GameLogic.Tests
         }
 
         [Fact]
-        public void Wolf_Slime_Spider_Level1()
+        public void Coyote_Slime_Spider_Level1()
         {
-            AssertStats(new Wolf(1), 21, 2, 5);
+            AssertStats(new Coyote(1), 21, 2, 5);
             AssertStats(new Slime(1), 36, 1, 4);
             AssertStats(new Spider(1), 21, 2, 5);
         }
@@ -149,7 +149,7 @@ namespace GameLogic.Tests
             int bleeds = 0;
             for (int i = 0; i < 1000; i++)
             {
-                if (new Wolf(10).RollOnHitEffect(rng) != null) bleeds++;
+                if (new Coyote(10).RollOnHitEffect(rng) != null) bleeds++;
             }
 
             Assert.InRange(bleeds, 100, 200); // About 15%
@@ -209,7 +209,7 @@ namespace GameLogic.Tests
         [Theory]
         [InlineData(EnemyRoster.Goblins)]
         [InlineData(EnemyRoster.Bandits)]
-        [InlineData(EnemyRoster.Wolves)]
+        [InlineData(EnemyRoster.Coyotes)]
         [InlineData(EnemyRoster.Slimes)]
         [InlineData(EnemyRoster.Bugs)]
         [InlineData(EnemyRoster.Fungusoars)]

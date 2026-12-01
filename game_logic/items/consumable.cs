@@ -259,16 +259,16 @@ namespace GameLogic.Items
                     // Higher power = stronger buff, 3 turn duration
                     if (EffectPower <= 5)
                     {
-                        target.AddEffect(new Abilities.StrengthBoostEffect(EffectPower, 3));
+                        target.AddEffect(new Abilities.StrengthBoostEffect(3, EffectPower));
                     }
                     else if (EffectPower <= 10)
                     {
-                        target.AddEffect(new Abilities.ResistanceEffect(EffectPower / 2, 3));
+                        target.AddEffect(new Abilities.ResistanceEffect(3, EffectPower / 2));
                     }
                     else
                     {
                         // Strong potions give regeneration
-                        target.AddEffect(new Abilities.RegenerationEffect(EffectPower / 3, 3));
+                        target.AddEffect(new Abilities.RegenerationEffect(3, EffectPower / 3));
                     }
                     break;
 

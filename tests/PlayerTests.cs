@@ -485,17 +485,6 @@ namespace GameLogic.Tests
         #region Entity Methods Tests
 
         [Fact]
-        public void Execute_DoesNotThrow()
-        {
-            // Arrange
-            var player = CreateTestPlayer();
-
-            // Act & Assert
-            var exception = Record.Exception(() => player.Execute());
-            Assert.Null(exception);
-        }
-
-        [Fact]
         public void HasEffect_NoEffects_ReturnsFalse()
         {
             // Arrange

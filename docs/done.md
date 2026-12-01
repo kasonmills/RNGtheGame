@@ -14,6 +14,16 @@ What is finished. The other half of `to_do_list.md`: that file is what is still 
 
 ## Decisions resolved
 
+### Staves and wands parked until after the MVP (new decision)
+- **Moved here**: 2026-12-01
+- ✅ **Decided 2026-12-01**: magic needs only components, not a weapon, so staves and wands have no job in the MVP. They go **dormant** (kept, not deleted - they may come back in another role after the MVP). Follow-ups:
+  - every Staff and Wand item dormant, so 42 weapons are in play instead of 54 (`catalog_trim.md`)
+  - **Fiery** starts with the **Stiletto**, **Felicity** with the **Wooden Club**
+  - the **Hunting Spear** replaces the Wooden Staff as the 4th starter weapon
+  - the **Arcane Mastery** (staff + wand) goes dormant like Leadership
+  - Fiery and Felicity get a **"prefers the back row"** flag for placement only, so their melee weapons don't put them in the front row; their plain swings from the back still take the 70% cut
+- **Still to build**: with the catalog trim (`to_do_list.md` section 1, "Apply the catalog trim", and build order Phase 3); listed under "Parked until after the MVP".
+
 ### Fixed map - who draws it, shape and backtracking (section 2, Story and world)
 - **Moved here**: 2026-11-24
 - ✅ **Decided 2026-11-24**:
@@ -415,6 +425,51 @@ What is finished. The other half of `to_do_list.md`: that file is what is still 
 - **Follow-up still in `to_do_list.md`**: written in the "Combat code pass" under `game_logic/combat/`, not built or tested yet.
 
 ## Code Cleanup
+
+### Weapon masteries merged into 4 families
+- **Moved here**: 2026-12-01
+- ✅ **Done (2026-12-01)** The 9 single-weapon mastery files were replaced by one class, `WeaponMasteryAbility` (`abilities/weapon_masteries/weapon_mastery_ability.cs`), built with a `WeaponFamily`: **Blades** (sword, dagger), **Heavy** (axe, mace, spear), **Ranged** (bow, crossbow), **Arcane** (staff, wand). Names "Blades Mastery" / "Heavy Mastery" / "Ranged Mastery" / "Arcane Mastery" (my default). Numbers unchanged (+1→40% accuracy, +1→70% damage, +1→25% crit, Rare) - they get rescaled with "Rescale every ability for the level-40 cap". The `\\n` typo in the info text is fixed.
+  - Character creation offers the 4 family masteries instead of 9.
+  - `DamageCalculator` checks `is WeaponMasteryAbility` instead of the 9-way `dynamic` helper (removed).
+  - **Old saves:** a saved "Sword Mastery" etc. loads as its family's mastery with the same level and XP (`WeaponMasteryAbility.GetFamilyForOldMasteryName`, used in `Player.CreateAbilityFromName`).
+  - No tests referenced the masteries.
+
+### Champion boss key items deleted
+- **Moved here**: 2026-12-01
+- ✅ **Done (2026-12-01)** The 15 "champion boss key" quest items (Eternal Flame Key ... Eternal Hourglass Key, "counts toward the Final Gate") were deleted from `ItemDatabase.GetQuestItem` (108 lines). They were left over from the removed key/Final Gate system, nothing referenced them, and they weren't in `GetAllQuestItems`. No test or behaviour change.
+
+### Duplicate save code in `QuestSerializationHelper` deleted
+- **Moved here**: 2026-12-01
+- ✅ **Done (2026-12-01)** The copies of `LoadSettingsFromSaveData`, `SaveStatisticsToSaveData` and `LoadStatisticsFromSaveData` in `QuestSerializationHelper` (197 lines, `data/save_manager.cs`) were deleted. Nothing called them - every caller uses the `SaveManager` versions - and they had gone stale (no army camp best wave). The class keeps its real job: `SerializeQuests` and `ReconstructQuests`. No test or behaviour change.
+
+### Dead leftovers removed
+- **Moved here**: 2026-12-01
+- ✅ **Done (2026-12-01)** Removed:
+  - **The whole `Entity.Execute()` chain** - the abstract method and its placeholder versions in `Player`, `EnemyBase`, `NPCBase` and `CompanionBase`. Combat never called any of them (it runs on `CombatAction`). With it went the only callers of the enemies' `DecideAction()` and `BossEnemy.DecideAction()` (removed, with the `EnemyAction` enum) and of `NPCBase.AttackTarget()` (removed, with its 3 private helpers). The Phase 4 decision-maker returns a `CombatAction` instead. Boss mechanics' own `DecideAction` is unrelated and stays.
+  - `BossEncounter.GetAvailableBosses()` and the commented-out console `DisplayBossSelectionMenu` that used it.
+  - The `[Obsolete] LevelUp()` on `Weapon` and `Armor` (the real path is `GainExperience()` + `CompleteUpgrade()`).
+  - `BossDefinitions.GetBoss()` (test-only; `BossManager.GetBoss()` is the real one and stays).
+  - `MapManager.GenerateMapFromSeed()` - folded into `GenerateNewMap()`; the saved `MapSeed` stays so old saves load.
+  - `ShowCombatStatus` was already gone.
+- **Tests:** `PlayerTests.Execute_DoesNotThrow` deleted (its method is gone); `BossStatsTests.Skarn_InTheBossList_UsesHisSheetRow` now finds Skarn through `GetAllBosses()`, same expected numbers. No behaviour change.
+
+### Duplicate effects merged, one constructor order for every effect
+- **Moved here**: 2026-12-01
+- ✅ **Done (2026-12-01)** Felicity's own `RegenerationEffect` and the Rogue's `BleedingEffect` were deleted; both now use the shared ones in `abilities/consumable_effects.cs`. The shared Regeneration got her description and "+X HP, N turns" display, and `BleedEffect` a display that shows stacks. Felicity's heal is unchanged; the (dormant, post-MVP) Rogue's bleed now multiplies by stacks like everyone else's.
+- ✅ **One constructor order (decided 2026-12-01):** every effect - player, enemy, companion or boss - takes duration first, then potency, then any extra numbers. The named `AbilityEffect` base constructor and the 6 effects in `consumable_effects.cs` (Strength Boost, Resistance, Regeneration, Haste, Burn, Bleed) were switched from (potency, duration), and their callers swapped to match (Boon's fire bolt, the Demon Prince's pool, the coyote/imp/dragon on-hit effects, the buff potion). No behaviour change.
+
+### Wolves renamed to coyotes (decided 2026-12-01)
+- **Moved here**: 2026-12-01
+- ✅ **Done (2026-12-01)** `Wolf` is now `Coyote` (`enemy_types/coyote.cs`, `EnemyRoster.Coyote`, family `Coyotes`). Name only - the stats, bleed, group size, night lean and name list are unchanged. `EnemyRosterTests` updated to the new names (same numbers); `enemy_roster.md` and the to-do list updated.
+
+### The two `CombatAction` types - the enum renamed
+- **Moved here**: 2026-12-01
+- ✅ **Done (2026-12-01)** The enum in `entities/entity.cs` (None/Attack/Defend/UseAbility/UseItem - only used for `Entity.LastAction` and the between-round speed changes in `CombatManager.CalculateSpeedModifiers`) is now `SpeedActionKind`. The class `GameLogic.Combat.CombatAction` keeps its name. `combat_manager.cs` uses `SpeedActionKind.X` instead of `Entities.CombatAction.X`, and `boss_mechanic.cs` no longer needs the long-hand `GameLogic.Combat.CombatAction` (its explaining comment was removed). No behaviour change and no test changes. A few tests, `tutorial_manager.cs` and the Godot `CombatSceneController.cs` still write the class long-hand - harmless, tidy them when next touched.
+
+### `event_system.cs` reviewed and deleted
+- **Moved here**: 2026-12-01
+- ✅ **Done (2026-12-01)** `game_logic/systems/event_system.cs` (552 lines) was deleted. It was an early random-world-event idea (encounters, merchants, treasure, weather) from before the Godot work, used by nothing, tests included. It had no publish/subscribe, so it couldn't become a central event handler, and its parts are covered by the overworld spawns, chests/loot and the day/night clock. Removed from the README tree too.
+- **Follow-up still in `to_do_list.md`**: game events use the existing `event Action<T>` pattern - the statistics tracker listens to them in build order Phase 2, and the quest rework (Phase 8) uses the same events.
 
 ### Backend test rework
 - **Moved here**: 2026-11-05

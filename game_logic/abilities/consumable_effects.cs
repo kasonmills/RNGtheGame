@@ -11,7 +11,7 @@ namespace GameLogic.Abilities
     {
         private int _damageBonus;
 
-        public StrengthBoostEffect(int potency, int duration) : base("Strength Boost", potency, duration)
+        public StrengthBoostEffect(int duration, int potency) : base("Strength Boost", duration, potency)
         {
             Type = EffectType.Buff;
             CanStack = false;
@@ -46,7 +46,7 @@ namespace GameLogic.Abilities
     {
         private int _damageReduction;
 
-        public ResistanceEffect(int potency, int duration) : base("Resistance", potency, duration)
+        public ResistanceEffect(int duration, int potency) : base("Resistance", duration, potency)
         {
             Type = EffectType.Buff;
             CanStack = false;
@@ -79,8 +79,9 @@ namespace GameLogic.Abilities
     /// </summary>
     public class RegenerationEffect : AbilityEffect
     {
-        public RegenerationEffect(int potency, int duration) : base("Regeneration", potency, duration)
+        public RegenerationEffect(int duration, int potency) : base("Regeneration", duration, potency)
         {
+            Description = $"Healing {potency} HP per turn";
             Type = EffectType.HealOverTime;
             CanStack = false;
         }
@@ -88,6 +89,11 @@ namespace GameLogic.Abilities
         public override void OnApplied(Entity target)
         {
             GameLog.Write($"{target.Name} begins regenerating health!");
+        }
+
+        public override string GetDisplayInfo()
+        {
+            return $"{Name} (+{Potency} HP, {Duration} turns)";
         }
 
         public override void ApplyEffect(Entity target, RNGManager rng)
@@ -107,7 +113,7 @@ namespace GameLogic.Abilities
     /// </summary>
     public class HasteEffect : AbilityEffect
     {
-        public HasteEffect(int potency, int duration) : base("Haste", potency, duration)
+        public HasteEffect(int duration, int potency) : base("Haste", duration, potency)
         {
             Type = EffectType.Buff;
             CanStack = false;
@@ -137,7 +143,7 @@ namespace GameLogic.Abilities
         private int _minDamage;
         private int _maxDamage;
 
-        public BurnEffect(int potency, int duration) : base("Burning", potency, duration)
+        public BurnEffect(int duration, int potency) : base("Burning", duration, potency)
         {
             Type = EffectType.DamageOverTime;
             CanStack = true;
@@ -168,10 +174,17 @@ namespace GameLogic.Abilities
     /// </summary>
     public class BleedEffect : AbilityEffect
     {
-        public BleedEffect(int potency, int duration) : base("Bleeding", potency, duration)
+        public BleedEffect(int duration, int potency) : base("Bleeding", duration, potency)
         {
+            Description = $"Taking {potency} damage per turn";
             Type = EffectType.DamageOverTime;
             CanStack = true;
+        }
+
+        public override string GetDisplayInfo()
+        {
+            string stackInfo = StackCount > 1 ? $" x{StackCount}" : "";
+            return $"{Name}{stackInfo} ({Potency} dmg, {Duration} turns)";
         }
 
         public override void OnApplied(Entity target)

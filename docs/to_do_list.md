@@ -16,6 +16,19 @@
 
 # 1. Ready to build
 
+### Build order (decided 2026-12-01)
+Build in this order so nothing built early needs reworking later. Blocked (⛔) items wait for what blocks them.
+1. ~~**Cleanup that later work sits on**~~ - done 2026-12-01 (`event_system.cs` deleted, `CombatAction` enum renamed, duplicate effects merged, dead leftovers removed, duplicate save code and champion keys deleted, weapon masteries merged - see `done.md`).
+2. **🔴 Statistics events** - gear XP, ability XP triggers and quest progress all listen to them.
+3. **Item data:** catalog trim (with staves and wands going dormant) + whole-catalog loot + loot picks the rolled rarity; player classes out of the MVP; healing sweets; component data and drop amounts; pre-rolled weapon upgrades; stacking respects XP; weapon screens show the real damage.
+4. **Combat core:** one combat decision-maker; one heal path (for Hellfire's heal block and the passive healing bonus); the Demon Prince's 6 conditions and the Imp's.
+5. **XP, levels and abilities:** XP script → player curve and companions on it → base rewards and random XP → ability XP, rescale, party-wide abilities → the 5 new abilities → gear XP and the ability half of XP sharing.
+6. **Magic:** spells and components, Mage Blast, known spells, scrolls and spell NPCs, Combat Elixir as a spell, the formation/army camp spell hooks, `RollWithLuck` for spells; permanent stat potions.
+7. **Companions:** control toggle save, recruitment, gear rules, Boon, Chance's human form, Fluke, Fiery, Risk's leave hook.
+8. **Quests:** Main/Side, locked state, item reward saving, NPC unlock quests, apprentice and enchanting, Ranger fold, quest text as data, the Princess transition; then rewrite `QuestManagerTests`.
+
+**Anytime:** the settings split, gender selection, and the tutorial pass (Chance's revive, potion step timing, Skarn's Thick Hide).
+
 ### Bosses - strength
 Nothing left here - the hand-set boss stats are built (section 3). Boss rewards are with the XP rework ("Enemy XP and gold values become the guaranteed base reward", Combat).
 
@@ -56,6 +69,7 @@ Nothing left here - the hand-set boss stats are built (section 3). Boss rewards 
 ### Tutorial
 - [ ] **Chance revives the player once** (decided 2026-11-23): the first time the player goes down in the Skarn fight, Chance revives them (with a short line) and the fight goes on. A second fall loses, and the tutorial is replayed (today any loss goes to Game Over).
 - [ ] **The potion step comes after Skarn's first hit on the player** (decided 2026-11-23), so using the potion has a visible effect.
+- [ ] **Skarn's Thick Hide** (decided 2026-12-01): any damage above 20 in one hit is halved (rounded by chance), so Chance's big rolls are blunted (100 → 60) while the player's hits (about 4-18 at level 1) pass untouched. The log says "the blow glances off Skarn's thick hide". Same rule on every difficulty. Flat or % defense was rejected - flat hurts the player's small hits more, and % keeps Chance's share. Changes the Skarn fight, so check `BossStatsTests` and any tutorial tests. Build it in one tutorial pass with the two items above.
 
 ### XP, levels and abilities
 _The per-boss level target is decided (2026-11-19 - table in `done.md`): party levels 1 / 5 / 10 / 15 / 20 / 25 / 30 at bosses #1-#8, 35-38 at the final boss, about 8-12 regular fights between bosses._
@@ -79,6 +93,7 @@ _The per-boss level target is decided (2026-11-19 - table in `done.md`): party l
   - remove the `TODO: was Epic` markers: Evasion, Iron Will, Precision Training and Swift Tactics stay Rare; the Greater Revival Potion becomes Legendary; the 4 promoted armor sets become Legendary
   - add Royal Guard Mail (new signature Uncommon chainmail, about 30 defense) as Risk's starting armor
   - raise Boon's Crossbow to Uncommon-level damage: 10-20, keeping its 95% accuracy and 5% crit (decided 2026-11-24)
+  - **staves and wands go dormant** (decided 2026-12-01 - magic needs only components, not a weapon; parked for after the MVP): every Staff and Wand item dormant (42 weapons stay, not 54); Fiery starts with the **Stiletto** and Felicity with the **Wooden Club** instead of their staves; the **Hunting Spear** replaces the Wooden Staff as the 4th starter weapon (it hits harder than the other starters - retune if needed); the **Arcane Mastery** comes out of `GetAvailableAbilities` (kept dormant, like Leadership - an old save holding it, or a Staff/Wand Mastery, still loads); and a "prefers the back row" flag for Fiery and Felicity, used only for placement (`Formation.FirstFreeSlot` / `PartyManager`) - their plain swings from the back still take the 70% melee cut. `WeaponType.Staff`/`Wand` stay in the enum. ⚠️ Tests: `FormationTests` use the mage as the back-row staff user (the multiplier check, `Arrange`, recruit placement, `FightWithMage`) - rewrite them against the flag and a ranged weapon.
 - [ ] **Random loot reaches the whole catalog** - `GetAllWeapons()`/`GetAllArmor()` miss most items. ⛔ Do it with the catalog trim, and build the lists from the item definitions so they can't drift.
 - [ ] **Mage Blast - the free, very weak spell** (decided 2026-11-19): no components, never misses, low damage (about half a basic weapon hit at the same level), can't crit, no cooldown. Its name or description must make clear it is weak because it uses none. Fiery and Fluke always have it; the player only gets it once the magic component seller is unlocked (their side quest completed).
 - [ ] **Every spell needs components**, all drawn from the one shared pouch. Each spell needs 3 unique components, none shared with another spell (decided 2026-11-20 - recipes in `spell_list.md`). Some spells also need a 4th from a named group ("any bug"), and the player picks which one is spent (a pick prompt handed back for Godot; on auto, spend whichever one the party has most of). The 4th doesn't change the effect. Spells scale with the caster's level and don't level up themselves. Only the big spells have cooldowns (placeholders: Doom 4 turns, Rekindle 5, Chain Lightning 2, Poison Cloud 2 - updated 2026-11-24). **Rekindle** (added 2026-11-24) revives a fallen ally at 25% max HP with the revival potion's speed penalty - reuse the revive path from `UseRevivePotion`. The spell list is final (2026-11-24): 11 spells plus Mage Blast. Spells aimed at enemies roll to hit with the caster's accuracy (one roll per enemy, components spent even on a miss); heals and buffs on allies always land. Damage spells can crit with the caster's crit chance. A spell without its components is greyed out, and the menu lists what's missing. All decided 2026-11-20.
@@ -100,7 +115,6 @@ _The per-boss level target is decided (2026-11-19 - table in `done.md`): party l
 - [ ] **Chests and the ground keep items the player couldn't carry**, so they can come back for them. ⛔ Needs map objects.
 - [ ] Inventory stacking ignores XP (two copies with different XP merge into one).
 - [ ] **Dropped weapons come with pre-rolled upgrades** (decided 2026-11-19): a weapon created at level N gets N-1 upgrades on random paths. Armor keeps `UpdateStatsForLevel`.
-- [ ] Delete the 15 leftover "champion boss key" quest items in `item_database.cs`.
 
 ### Quests
 - [ ] **Wire quest progress for the new NPC unlock quests**, once those exist (section 1 Quests, "NPC unlock quests" below) - boss quests are done (section 3).
@@ -145,6 +159,9 @@ _The per-boss level target is decided (2026-11-19 - table in `done.md`): party l
 
 ### Game systems
 - [ ] 🔴 **Statistics are recorded as things happen** - have systems raise events and the tracker listen. The same events feed quests.
+  - **Design (decided 2026-12-01):** the tracker listens to `CombatManager` (`CombatEventOccurred` + `CombatFinished`) directly. Everything else: each owner raises its own small event (`Player.GoldChanged`, `Player.LeveledUp`, shop bought/sold, blacksmith upgraded, item equipped, item used outside combat, game loaded), and `GameManager` forwards them into **one `GameEvents` stream** (`GameEventOccurred`, typed like `CombatEvent`) that the tracker - and the Phase 8 quests - subscribe to once. All gold changes go through `Player.GoldChanged`, so nothing is counted twice (a sale no longer adds to gold earned on its own).
+  - **Rules (decided 2026-12-01):** the **whole party** counts (crits, damage dealt, kills by the player or any companion); **army camp waves don't count** toward battles, streaks or kills (sparring - only the best wave is kept); the **tutorial Skarn fight counts** (a battle and boss #1).
+  - **Fixes with it:** kills and boss defeats keyed by `TypeName`, not the random name; healing/revival potions counted by `ConsumableType`, not by words in the name (the sweets rename would break that); `RecordGameLoad` called on load.
 - [ ] **Settings:** remove `ColoredText` and `UseEmojis` (code, save, tests). Hide the RNG-algorithm and auto-save settings in the MVP. Add a "setting changed" signal. Wire each kept setting. **Split global and per-save** (decided 2026-11-24):
   - **Global** (in their own settings file next to the saves, also used on the title screen): audio volume, text speed, display options (turn order, combat log, damage numbers, enemy stats) and confirmations.
   - **Per save:** difficulty (locked at creation) and any gameplay setting.
@@ -165,18 +182,12 @@ _The per-boss level target is decided (2026-11-19 - table in `done.md`): party l
   - **Free spells:** `FightRules.ComponentsAreFree` is set for the waves, but nothing reads it yet. The spell build must check it, including the "greyed out without components" check. Casters still only cast spells they know; cooldowns, the to-hit roll and Fiery's wild magic work as normal.
   - **Godot:** a lineup picker before the attempt, the between-waves screen (pot, Next wave, Leave), Surrender in place of the Flee button, and the payout screen.
 - [ ] **Per-area enemy spawn lists**, replacing the fixed 70% Goblin / 25% Bandit / 5% Dragon roll. The Dragon only appears in one or two mountain areas; loyal army soldiers are never random encounters (only deserters are). ⛔ Needs the map (the roster is final in `enemy_roster.md`, with a day/night lean per family).
-- [ ] **Encounter-size roll** (max 8 enemies per fight, decided 2026-11-23): each enemy has a group range (in `enemy_roster.md`, e.g. wolves 2-5, Dragon always 1). The maximum goes up by 1 every 10 player levels, and by +1 on Difficult / +2 on Unfair. The touched enemy's family fills the group, and about 1 in 4 fights adds one or two others from the area's spawn list. The group ranges are final (roster reviewed 2026-11-24). ⛔ The mixing needs the spawn lists.
+- [ ] **Encounter-size roll** (max 8 enemies per fight, decided 2026-11-23): each enemy has a group range (in `enemy_roster.md`, e.g. coyotes 2-5, Dragon always 1). The maximum goes up by 1 every 10 player levels, and by +1 on Difficult / +2 on Unfair. The touched enemy's family fills the group, and about 1 in 4 fights adds one or two others from the area's spawn list. The group ranges are final (roster reviewed 2026-11-24). ⛔ The mixing needs the spawn lists.
 
 ### Code cleanup
-- [ ] Delete the duplicate settings/statistics save code in `QuestSerializationHelper` (about 190 lines).
 - [ ] **Keep `turn_manager.cs` and `TurnManagerTests`** (decided 2026-11-05). Combat runs its own turn queue today, but the class may be reworked to fit the new combat engine and the 8-slot rounds instead. Check that when the turn-order code is next touched.
-- [ ] Rename one of the two `CombatAction` types.
-- [ ] **Merge the 9 weapon-mastery files into 4 family masteries** in one class (decided 2026-11-19): Blades (sword, dagger), Heavy (axe, mace, spear), Ranged (bow, crossbow), Arcane (staff, wand). Fix the `\\n` typo in their text. Old saves with a single-weapon mastery need mapping to its family.
-- [ ] Merge the duplicate effects (Regeneration twice, Bleed/Bleeding).
-- [ ] Remove dead leftovers: `GetAvailableBosses` (`DisplayBossSelectionMenu` is commented out already), `GenerateMapFromSeed`, `ShowCombatStatus`, the enemies' unused `DecideAction()`, `BossEnemy.DecideAction()`, `BossDefinitions.GetBoss()`, `[Obsolete] LevelUp()` on weapon/armor, the unused `NPC_base.AttackTarget()`.
 - [ ] `quest_manager.cs` `SetQuestState()` uses reflection on a public property.
 - [ ] Check the build for a flood of nullable warnings in `game_logic`. If there is one, switch the check off or clean up folder by folder.
-- [ ] Decide `event_system.cs`: delete it, or make it the one central non-combat event handler (needs an in-depth review first).
 
 ### Godot frontend
 - [ ] **Combat scene receives its fight from `GameManager`** instead of building its own, and goes through the tutorial check during the tutorial.
@@ -298,14 +309,14 @@ _All the companion mechanics are settled (2026-11-19 - see `done.md`), and Fiery
   - **Check in play:** Skarn on Unfair (Hard numbers); a new Normal game starts at 120 HP; a companion recruited on Unfair joins at 80%; save, load and level up keep the %.
   - **Tests:** updated `DifficultyScalerTests`, `BossStatsTests`, `LibrarianMonkTests` and `LevelingSystemTests` to the new numbers; new `DifficultyPartyTests` (party side), plus enemy-bonus, accuracy-cap, defense and tutorial-cap tests.
 - [ ] **The regular enemies rebalanced** (built 2026-11-24 from `enemy_roster.md`). Every regular enemy is `StandardEnemy` times its `EnemyProfile` (`EnemyRoster`): health 20 + 6/level, damage (2 + level/2)-(5 + level), defense level/4, speed 10 + level/4, 75% accuracy, 5% crit. Health and damage round to nearest, defense rounds down.
-  - **New:** Wolf, Slime, Big Slime, Spider, Giant Beetle, Fungusoar, Imp, Deserter, Army Soldier (the roster's "Deserter / Army Soldier" row, split because only the deserter flees), Kingdom B Soldier, Kingdom B Archer. **Retuned:** Goblin, Bandit, Dragon (keeps the Boss type for boss loot; it isn't a boss fight), Castle Guard (damage up to the standard). The Dragling keeps its built stats.
+  - **New:** Coyote (was Wolf, renamed 2026-12-01), Slime, Big Slime, Spider, Giant Beetle, Fungusoar, Imp, Deserter, Army Soldier (the roster's "Deserter / Army Soldier" row, split because only the deserter flees), Kingdom B Soldier, Kingdom B Archer. **Retuned:** Goblin, Bandit, Dragon (keeps the Boss type for boss loot; it isn't a boss fight), Castle Guard (damage up to the standard). The Dragling keeps its built stats.
   - **Flee lines:** below its `FleeBelowHealth` an enemy tries to flee - goblins and imps every turn, the rest 30% of their turns (`FleeAttemptChance`) - then `FleeChance` decides. Never in a boss fight. Wild draglings can now flee (below 30%); the Slime Dragon's can't. The old per-class `DecideAction` flee code (never used by combat) is gone.
   - **Targeting:** each enemy follows its pattern 70% of the time, otherwise random (`CombatManager.SelectEnemyTarget`): Random, Most wounded, Weakest defense (least armor), Last attacker, Biggest threat (most damage done this fight). With no answer yet (nobody has hit it) the pick is random. Bosses keep Most wounded, so they behave as before.
-  - **Hit effects** (`EnemyBase.RollOnHitEffect`, rolled when it attacks, lands only on a hit): wolf Bleeding 15%, slime Slowed (-2 speed, 2 turns - new `SlowedEffect`) 20%, spider poison 20%, Fungusoar Spore Roar poison 25%, imp weak Burning 20%, Dragon fire breath Burning 30%. Strengths are my defaults (the poison formula, and half or all of its middle for burn/bleed).
+  - **Hit effects** (`EnemyBase.RollOnHitEffect`, rolled when it attacks, lands only on a hit): coyote Bleeding 15%, slime Slowed (-2 speed, 2 turns - new `SlowedEffect`) 20%, spider poison 20%, Fungusoar Spore Roar poison 25%, imp weak Burning 20%, Dragon fire breath Burning 30%. Strengths are my defaults (the poison formula, and half or all of its middle for burn/bleed).
   - **Big Slime split:** when beaten it brings in 2 Slimes at its level (`GetSpawnsOnDefeat`), like a summon (8-enemy cap, they act next round). All slimes share the "Slime" diminishing-rewards group.
   - **Behaviour:** deserters and both Kingdom B soldiers are `Defensive` (defend more when wounded); the Dragon is `Tactical`; the rest `Aggressive` or `Balanced`.
   - **Not in the fights yet:** the new enemies don't spawn until the per-area spawn lists exist (the overworld still rolls Goblin / Bandit / Dragon). Leftovers are in section 1 ("Enemy roster leftovers").
-  - **Check in play:** a level-1 Goblin has 18 HP and runs when low; wolves make you bleed; a Big Slime's split; a beetle shrugging off normal hits.
+  - **Check in play:** a level-1 Goblin has 18 HP and runs when low; coyotes make you bleed; a Big Slime's split; a beetle shrugging off normal hits.
   - **Tests:** the 2 Goblin tests in `DifficultyScalerTests` use the new Goblin (18 HP); new `EnemyRosterTests` (the sheet's worked numbers, flee lines, targeting, the split in a fight).
 - [ ] **Random names for regular enemies** (built 2026-11-25 from the lists in `enemy_roster.md`). Every regular enemy gets a name from its family's list when a fight starts, and so does every enemy that joins mid-fight (split slimes, draglings, the Princess's guards). It shows as "Grik the Goblin" (`EnemyBase.SetGivenName`; `TypeName` keeps "Goblin", `GivenName` "Grik"). No name repeats in one fight; if a family's list runs out (only possible with many joiners), a name not worn by a standing enemy is reused. Bosses keep their own names. The lists are in `EnemyNames`.
   - Names use their own random numbers (`CombatManager.NameRng`), so naming never changes a fight's rolls.
@@ -564,3 +575,4 @@ _All the companion mechanics are settled (2026-11-19 - see `done.md`), and Fiery
 - Several RNG algorithms at once (the empty Mersenne Twister/Xorshift placeholders stay).
 - The old 19 job-board side quests and the job board.
 - The Rogue companion.
+- Staves and wands (every Staff and Wand item) and the Arcane Mastery - magic uses components, not a weapon, but they may come back in another role (decided 2026-12-01).

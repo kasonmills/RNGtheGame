@@ -314,23 +314,6 @@ namespace GameLogic.Items
         }
 
         /// <summary>
-        /// Legacy method - kept for backwards compatibility
-        /// Use GainExperience() and CompleteUpgrade(path, rng) instead for the new system
-        /// </summary>
-        [Obsolete("Use GainExperience() and CompleteUpgrade(path, rng) instead")]
-        public bool LevelUp()
-        {
-            if (Level >= MaxLevel)
-            {
-                return false;
-            }
-
-            Level++;
-            GameLog.Write($"{Name} leveled up to +{Level}! (Use CompleteUpgrade with path choice for stat increases)");
-            return true;
-        }
-
-        /// <summary>
         /// Check if weapon can level up
         /// </summary>
         public bool CanLevelUp()

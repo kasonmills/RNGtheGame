@@ -182,50 +182,5 @@ namespace GameLogic.World
         //     Console.WriteLine("═══════════════════════════════════════════════════");
         //     Console.WriteLine();
         // }
-
-        /// <summary>
-        /// Display list of available bosses for selection
-        /// </summary>
-        /// <param name="bossManager">The boss manager</param>
-        /// <returns>List of all bosses</returns>
-        public static List<BossEnemy> GetAvailableBosses(BossManager bossManager)
-        {
-            return bossManager.AllBosses.Values.ToList();
-        }
-
-        // Console-only screen, commented out 2026-11-10 (no console output - nothing calls it; the Godot screen replaces it). Kept for reference:
-        // /// <summary>
-        // /// Display boss selection menu
-        // /// </summary>
-        // /// <param name="bossManager">The boss manager</param>
-        // /// <param name="showDefeated">Whether to show defeated bosses differently</param>
-        // public static void DisplayBossSelectionMenu(BossManager bossManager, bool showDefeated = true)
-        // {
-        //     var bosses = GetAvailableBosses(bossManager);
-        //
-        //     Console.WriteLine("\n═══ BOSSES ═══");
-        //     Console.WriteLine($"Bosses Defeated: {bossManager.BossesDefeated}/{bossManager.TotalBosses}");
-        //     Console.WriteLine();
-        //
-        //     int index = 1;
-        //     foreach (var boss in bosses)
-        //     {
-        //         bool isDefeated = bossManager.IsBossDefeated(boss.BossId);
-        //         bool isUnlocked = bossManager.IsBossUnlocked(boss.BossId);
-        //         string defeatedMark = isDefeated ? " [✓ DEFEATED]" : (isUnlocked ? " [NEW]" : " [🔒 LOCKED]");
-        //         string repeatCount = isDefeated && boss.TimesDefeated > 0 ? $" (x{boss.TimesDefeated})" : "";
-        //
-        //         Console.WriteLine($"[{index}] {boss.Name}{defeatedMark}{repeatCount}");
-        //         Console.WriteLine($"    Level {boss.Level} | {boss.MechanicType}");
-        //
-        //         if (isDefeated && showDefeated)
-        //         {
-        //             Console.WriteLine($"    ⚠️  Repeat fight - Boss will be {(1 + boss.TimesDefeated * 0.5):P0} stronger!");
-        //         }
-        //
-        //         Console.WriteLine();
-        //         index++;
-        //     }
-        // }
     }
 }

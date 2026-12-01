@@ -24,7 +24,7 @@ namespace GameLogic.Entities
         public double CritMultiplier { get; set; } = 1.5;  // Damage multiplier on a critical hit - change only for attackers with a reason to differ
 
         // Action Tracking
-        public CombatAction LastAction { get; set; }  // Track what entity did last turn
+        public SpeedActionKind LastAction { get; set; }  // Track what entity did last turn
 
         // The party formation slot (0-1 front, 2-3 back; -1 = none yet) - set through
         // PartyManager, saved, copied by each fight (GameLogic.Combat.Formation). Unused by enemies.
@@ -40,7 +40,7 @@ namespace GameLogic.Entities
         {
             ActiveEffects = new List<AbilityEffect>();
             SpeedModifier = 0;
-            LastAction = CombatAction.None;
+            LastAction = SpeedActionKind.None;
         }
 
         /// <summary>
@@ -326,17 +326,12 @@ namespace GameLogic.Entities
                 GameLog.Write($"{effect.Name} was cured from {Name}!");
             }
         }
-
-        /// <summary>
-        /// Abstract method for entity-specific behavior
-        /// </summary>
-        public abstract void Execute(Entity target = null);
     }
 
     /// <summary>
     /// Types of combat actions that affect speed modifier for next round
     /// </summary>
-    public enum CombatAction
+    public enum SpeedActionKind
     {
         None,           // No action taken yet
         Attack,         // Basic attack (reduces speed next round: -1 to -3)

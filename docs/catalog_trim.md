@@ -5,7 +5,7 @@
 **Armor defense is a % reduction** (decided 2026-11-24): each hit is cut by defense / (defense + 100), so the defense numbers below stay as they are. Plate 25 = 20%, 30 = 23%, Legendary plate 103 = 51%. The total with Defend, Defense Boost and Bulwark is capped at 75%. Items not on this list stay in `item_database.cs` but dormant (no drops, no shop stock), so they can come back later.
 
 **The shape** (decided 2026-11-19 - see `done.md`, "Catalog trim"):
-- **Weapons:** all 9 types stay, 6 each = **54**: 2 Common, 2 Uncommon, 1 Rare, 1 Legendary per type. Boon's Crossbow is a signature item on top of that (not a drop).
+- **Weapons:** 9 types, 6 each = **54** - but **Staff and Wand are dormant for the MVP (decided 2026-12-01), so 42 are in play**: 2 Common, 2 Uncommon, 1 Rare, 1 Legendary per type. Boon's Crossbow is a signature item on top of that (not a drop).
 - **Armor:** 4 weight types, 6 each = **24**: 2 Common, 2 Uncommon, 1 Rare, 1 Legendary per type. Robe and Shield go dormant. Speed cost (placeholders): Cloth 0%, Leather -5%, Chainmail -10%, Plate -20%.
 
 **How I picked**
@@ -17,7 +17,7 @@
 
 ---
 
-## Weapons (54)
+## Weapons (54 - 42 in the MVP, Staff and Wand dormant)
 
 Stats are at level 1: damage, crit %, accuracy %.
 
@@ -35,7 +35,7 @@ Stats are at level 1: damage, crit %, accuracy %.
 | Rarity | Item | Damage | Crit | Acc |
 |---|---|---|---|---|
 | Common | Rusty Dagger 🔒 (starting weapon) | 2-5 | 15 | 80 |
-| Common | Stiletto | 3-6 | 17 | 82 |
+| Common | Stiletto 🔒 (Fiery, from 2026-12-01) | 3-6 | 17 | 82 |
 | Uncommon | Kris | 5-9 | 22 | 83 |
 | Uncommon | Main Gauche | 6-11 | 21 | 86 |
 | Rare | Fang of the Serpent | 10-19 | 29 | 86 |
@@ -54,7 +54,7 @@ Stats are at level 1: damage, crit %, accuracy %.
 ### Mace (Heavy)
 | Rarity | Item | Damage | Crit | Acc |
 |---|---|---|---|---|
-| Common | Wooden Club | 6-12 | 15 | 62 |
+| Common | Wooden Club 🔒 (Felicity, from 2026-12-01) | 6-12 | 15 | 62 |
 | Common | Flanged Mace | 8-13 | 16 | 61 |
 | Uncommon | Spiked Mace | 10-18 | 20 | 58 |
 | Uncommon | Maul | 13-21 | 20 | 56 |
@@ -64,7 +64,7 @@ Stats are at level 1: damage, crit %, accuracy %.
 ### Spear (Heavy)
 | Rarity | Item | Damage | Crit | Acc |
 |---|---|---|---|---|
-| Common | Hunting Spear | 5-11 | 16 | 85 |
+| Common | Hunting Spear 🔒 (starting weapon, from 2026-12-01) | 5-11 | 16 | 85 |
 | Common | Pike | 6-12 | 17 | 86 |
 | Uncommon | War Spear | 8-16 | 18 | 88 |
 | Uncommon | Naginata | 10-18 | 20 | 89 |
@@ -94,17 +94,17 @@ Stats are at level 1: damage, crit %, accuracy %.
 
 Boon's Crossbow is 6-12 in the code today. It goes to 10-20 (the Heavy Crossbow's damage), keeping its signature 95% accuracy (decided 2026-11-24).
 
-### Staff (Arcane)
+### Staff (Arcane) - DORMANT for the MVP (2026-12-01)
 | Rarity | Item | Damage | Crit | Acc |
 |---|---|---|---|---|
-| Common | Wooden Staff 🔒 (starting weapon, Fiery) | 2-6 | 3 | 85 |
-| Common | Quarterstaff 🔒 (Felicity) | 4-8 | 5 | 87 |
+| Common | Wooden Staff (the starting weapon and Fiery's until 2026-12-01) | 2-6 | 3 | 85 |
+| Common | Quarterstaff (Felicity's until 2026-12-01) | 4-8 | 5 | 87 |
 | Uncommon | Battle Staff | 6-14 | 7 | 90 |
 | Uncommon | Moonstone Staff | 8-16 | 8 | 93 |
 | Rare | Stormcaller Staff | 12-26 | 11 | 95 |
 | Legendary | Cosmos Staff | 27-54 | 21 | 100 |
 
-### Wand (Arcane)
+### Wand (Arcane) - DORMANT for the MVP (2026-12-01)
 | Rarity | Item | Damage | Crit | Acc |
 |---|---|---|---|---|
 | Common | Apprentice Wand | 4-7 | 8 | 82 |
@@ -168,6 +168,6 @@ Royal Guard Mail is new (decided 2026-11-19): Risk's signature starting armor, r
 ## Notes
 
 - **Names left out on purpose** (tied to other franchises): Elder Wand and Deathstick (Harry Potter), Frostmourne's Grip (Warcraft), Jarnbjorn and Stormbreaker Sword (Marvel), Hellsing, Staff of the Magi and Dragon Lance (D&D). Mjolnir was skipped too, as it's now strongly tied to Marvel. Names from mythology and history (Excalibur, Gae Bolg, Failnaught, Ragnarok) are fine. Some cut items with these names could come back under new names.
-- **Starting weapon choice:** the four starting weapons (sword, bow, dagger, staff) are all weak Commons, as they should be. No starting axe, mace, spear, crossbow or wand - unchanged.
+- **Starting weapon choice:** sword, bow, dagger and - since 2026-12-01, replacing the staff - the Hunting Spear. The first three are weak Commons; the Hunting Spear (5-11) hits harder, so retune it if it stands out. No starting axe, mace, crossbow or wand.
 - **The Rogue** (post-MVP) uses Rusty Dagger and Worn Leather Armor, which both stay.
 - **Plate's two Commons (25 and 30)** out-defend every Uncommon Cloth and Leather set. That's the speed trade working as intended, but worth checking in play.

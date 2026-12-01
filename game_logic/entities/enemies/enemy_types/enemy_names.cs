@@ -18,7 +18,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
             [EnemyRoster.OwnArmy] = new[] { "Tom", "Bob", "Will", "Ned", "Hugh", "Martha", "Greta", "Ivy", "Bram", "Cole" },
             [EnemyRoster.KingdomB] = new[] { "Anselm", "Dorek", "Valka", "Ilsa", "Torvin", "Mira", "Brannoc", "Zelde", "Kasimir", "Oda" },
             [EnemyRoster.CastleGuards] = new[] { "Gerald", "Percy", "Edmund", "Agnes", "Mabel", "Oswin", "Cedric", "Winifred", "Rupert", "Hilda" },
-            [EnemyRoster.Wolves] = new[] { "Fang", "Ash", "Grey", "Howl", "Shade", "Thorn", "Rill", "Snarl", "Ember", "Frost" },
+            [EnemyRoster.Coyotes] = new[] { "Fang", "Ash", "Grey", "Howl", "Shade", "Thorn", "Rill", "Snarl", "Ember", "Frost" },
             [EnemyRoster.Slimes] = new[] { "Gloop", "Blorp", "Wobble", "Squish", "Jiggle", "Ooze", "Plop", "Goober", "Burble", "Splat" },
             [EnemyRoster.Bugs] = new[] { "Skitter", "Click", "Nibbles", "Chitter", "Itsy", "Crunch", "Buzz", "Dot", "Pincer", "Lacy" },
             [EnemyRoster.Fungusoars] = new[] { "Rex", "Morel", "Truffle", "Porcini", "Enoki", "Shiitake", "Puffball", "Chanterelle", "Button", "Toadstool" },

@@ -125,7 +125,7 @@ namespace GameLogic.Entities.Enemies
         public bool SpawnedOnDefeat { get; set; }
 
         /// <summary>
-        /// A status effect its next attack carries if it lands (a wolf's bleed, a spider's
+        /// A status effect its next attack carries if it lands (a coyote's bleed, a spider's
         /// poison), rolled when it decides to attack. Null = a plain hit. Bosses use their
         /// mechanics instead.
         /// </summary>
@@ -175,17 +175,6 @@ namespace GameLogic.Entities.Enemies
         }
 
         /// <summary>
-        /// Determine AI action during combat
-        /// Can be overridden by specific enemy types for unique behavior
-        /// </summary>
-        public virtual EnemyAction DecideAction()
-        {
-            // Default AI: Always attack
-            // Specific enemies can override for smarter behavior
-            return EnemyAction.Attack;
-        }
-
-        /// <summary>
         /// Get loot drops when defeated
         /// Uses RNG to determine which items from the loot table drop
         /// </summary>
@@ -230,21 +219,6 @@ namespace GameLogic.Entities.Enemies
 
             return drops;
         }
-
-        /// <summary>
-        /// Implementation of abstract Execute method from Entity
-        /// For enemies, this executes their AI action (attack, defend, use ability)
-        /// </summary>
-        public override void Execute(Entity target = null)
-        {
-            // Default implementation - perform basic attack
-            // Specific enemy types can override for more complex behavior
-            var action = DecideAction();
-
-            // This would normally trigger combat logic
-            // For now, placeholder
-            GameLog.Write($"{Name} executes action: {action}");
-        }
     }
 
     /// <summary>
@@ -282,16 +256,5 @@ namespace GameLogic.Entities.Enemies
         WeakestDefense,  // The least armor
         LastAttacker,    // Whoever last hit it
         BiggestThreat    // Whoever has done the most damage this fight
-    }
-
-    /// <summary>
-    /// Possible actions an enemy can take
-    /// </summary>
-    public enum EnemyAction
-    {
-        Attack,
-        Defend,
-        UseAbility,
-        Flee  // Some enemies might flee at low HP
     }
 }

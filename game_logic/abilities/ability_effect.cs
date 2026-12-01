@@ -37,6 +37,9 @@ namespace GameLogic.Abilities
         public bool CanStack { get; protected set; }  // Can multiple instances exist?
         public int StackCount { get; set; }           // How many stacks?
 
+        // One order for every effect (player, enemy, companion or boss): duration first, then
+        // potency, then any extra numbers. Subclass constructors follow the same order.
+
         /// <summary>
         /// Constructor
         /// </summary>
@@ -51,7 +54,7 @@ namespace GameLogic.Abilities
         /// <summary>
         /// Constructor with name
         /// </summary>
-        protected AbilityEffect(string name, int potency, int duration)
+        protected AbilityEffect(string name, int duration, int potency)
         {
             Name = name;
             Duration = duration;

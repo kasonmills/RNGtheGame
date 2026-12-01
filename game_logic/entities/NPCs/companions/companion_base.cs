@@ -426,19 +426,5 @@ namespace GameLogic.Entities.NPCs.Companions
                    $"  {PassiveBonusDescription}\n" +
                    $"╚══════════════════════════════════════╝";
         }
-
-        /// <summary>
-        /// Override Execute to handle companion combat behavior
-        /// </summary>
-        public override void Execute(Entity target = null)
-        {
-            if (!InParty || target == null)
-            {
-                base.Execute(target);
-                return;
-            }
-
-            GameLog.Write($"{Name} is ready to fight!");
-        }
     }
 }

@@ -127,7 +127,7 @@ namespace GameLogic.Entities.NPCs.Companions
             if (rng.Roll(1, 100) <= bleedChance)
             {
                 int bleedDamage = _rogue.Level + 5;
-                var bleedEffect = new BleedingEffect(3, bleedDamage);
+                var bleedEffect = new BleedEffect(3, bleedDamage);
                 target.AddEffect(bleedEffect);
                 GameLog.Write($"🩸 {target.Name} is bleeding! ({bleedDamage} dmg/turn for 3 turns)");
             }
@@ -155,46 +155,6 @@ namespace GameLogic.Entities.NPCs.Companions
         protected override void OnLevelUp()
         {
             GameLog.Write($"{Name} becomes deadlier!");
-        }
-    }
-
-    /// <summary>
-    /// Bleeding status effect - Damage over time from backstab
-    /// </summary>
-    public class BleedingEffect : AbilityEffect
-    {
-        private readonly int _damagePerTurn;
-
-        public BleedingEffect(int duration, int damagePerTurn)
-            : base(duration, damagePerTurn)
-        {
-            _damagePerTurn = damagePerTurn;
-            Name = "Bleeding";
-            Description = $"Taking {damagePerTurn} damage per turn";
-            Type = EffectType.DamageOverTime;
-            CanStack = true;  // Multiple bleeds can stack
-        }
-
-        public override void ApplyEffect(Entity target, RNGManager rng)
-        {
-            target.TakeDamage(_damagePerTurn);
-            GameLog.Write($"  🩸 {Name}: {target.Name} loses {_damagePerTurn} HP from bleeding! ({Duration} turns left)");
-        }
-
-        public override void OnApplied(Entity target)
-        {
-            GameLog.Write($"🩸 {target.Name} is bleeding!");
-        }
-
-        public override void OnExpired(Entity target)
-        {
-            GameLog.Write($"🩸 {target.Name}'s bleeding stops.");
-        }
-
-        public override string GetDisplayInfo()
-        {
-            string stackInfo = StackCount > 1 ? $" x{StackCount}" : "";
-            return $"{Name}{stackInfo} ({_damagePerTurn} dmg, {Duration} turns)";
         }
     }
 }

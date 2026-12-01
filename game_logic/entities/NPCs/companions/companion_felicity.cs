@@ -275,44 +275,4 @@ namespace GameLogic.Entities.NPCs.Companions
                    $"Healing: {MinHealing}-{MaxHealing} HP to each party member";
         }
     }
-
-    /// <summary>
-    /// Regeneration status effect - Healing over time
-    /// </summary>
-    public class RegenerationEffect : AbilityEffect
-    {
-        private readonly int _healingPerTurn;
-
-        public RegenerationEffect(int duration, int healingPerTurn)
-            : base(duration, healingPerTurn)
-        {
-            _healingPerTurn = healingPerTurn;
-            Name = "Regeneration";
-            Description = $"Healing {healingPerTurn} HP per turn";
-            Type = EffectType.Buff;
-            CanStack = false;
-        }
-
-        public override void ApplyEffect(Entity target, RNGManager rng)
-        {
-            target.Heal(_healingPerTurn);
-            GameLog.Write($"  💚 {Name}: {target.Name} regenerates {_healingPerTurn} HP! ({Duration} turns left)");
-            GameLog.Write($"     {target.Name}'s HP: {target.Health}/{target.MaxHealth}");
-        }
-
-        public override void OnApplied(Entity target)
-        {
-            GameLog.Write($"💚 {target.Name} is regenerating health!");
-        }
-
-        public override void OnExpired(Entity target)
-        {
-            GameLog.Write($"💚 {target.Name}'s regeneration fades.");
-        }
-
-        public override string GetDisplayInfo()
-        {
-            return $"{Name} (+{_healingPerTurn} HP, {Duration} turns)";
-        }
-    }
 }
