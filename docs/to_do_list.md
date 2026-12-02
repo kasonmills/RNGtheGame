@@ -21,7 +21,7 @@ Build in this order so nothing built early needs reworking later. Blocked (⛔) 
 1. ~~**Cleanup that later work sits on**~~ - done 2026-12-01 (`event_system.cs` deleted, `CombatAction` enum renamed, duplicate effects merged, dead leftovers removed, duplicate save code and champion keys deleted, weapon masteries merged - see `done.md`).
 2. ~~**🔴 Statistics events**~~ - built 2026-12-01, needs testing (section 3, Game systems). Gear XP, ability XP triggers and quest progress will listen to the same events (`GameEvents` and the fights).
 3. ~~**Item data**~~ - built 2026-12-02, needs testing (section 3, Items and loot): catalog trim (with staves and wands going dormant) + whole-catalog loot + loot picks the rolled rarity; player classes out of the MVP; healing sweets; component data and drop amounts; pre-rolled weapon upgrades; stacking respects XP; weapon screens show the real damage.
-4. **Combat core:** one combat decision-maker; one heal path (for Hellfire's heal block and the passive healing bonus); the Demon Prince's 6 conditions and the Imp's.
+4. ~~**Combat core**~~ - built 2026-12-02, needs testing (section 3, Combat): one combat decision-maker; one heal path (for Hellfire's heal block and the passive healing bonus); the Demon Prince's 6 conditions and the Imp's.
 5. **XP, levels and abilities:** XP script → player curve and companions on it → base rewards and random XP → ability XP, rescale, party-wide abilities → the 5 new abilities → gear XP and the ability half of XP sharing.
 6. **Magic:** spells and components, Mage Blast, known spells, scrolls and spell NPCs, Combat Elixir as a spell, the formation/army camp spell hooks, `RollWithLuck` for spells; permanent stat potions.
 7. **Companions:** control toggle save, recruitment, gear rules, Boon, Chance's human form, Fluke, Fiery, Risk's leave hook.
@@ -33,19 +33,12 @@ Build in this order so nothing built early needs reworking later. Blocked (⛔) 
 Nothing left here - the hand-set boss stats are built (section 3). Boss rewards are with the XP rework ("Enemy XP and gold values become the guaranteed base reward", Combat).
 
 ### Bosses - one by one
-- [ ] **#6 Demon Prince - add his 6 unique conditions** (designed 2026-11-19 - full rules in `done.md`). He is built (2026-11-11, section 3) with the 5 existing conditions. Each new one is one entry in `DemonPrinceMechanic.ConditionPool`, making 11, all equally likely. All of them can be cured.
-  - **Hexed** (-15% hit, 3 turns) and **Weakened** (-25% damage, 3 turns): new stat debuffs.
-  - **Soul Siphon**: damage over time that heals him by what it deals.
-  - **Hellfire**: a burn that blocks all healing on the target while it lasts (needs a "can't be healed" check in every heal path).
-  - **Possessed**: new engine behaviour. The target's next turn is taken over by a normal attack on a random standing ally, never themselves.
-  - **Polymorph**: the target becomes a chicken (Normal 1-2 / Hard 2-3 / Difficult 2-4 / Unfair 3-5 turns). It keeps its HP, but its stats become the chicken's (peck 1-3 + level/4, defense 0, speed 15), and gear does nothing. Only Peck or Defend can be chosen.
 - [ ] **Companion → boss plumbing for Risk** - a leave-party trigger built as a hook a story moment will call (it goes between boss #7 and #8 - decided 2026-11-19), and a way to turn the companion Risk into the Captain boss (built 2026-11-11 as a standalone boss - section 3). On leaving: gear the player equipped on him goes back to the bag; his own Royal Guard armor leaves with him.
 - [ ] **Princess: quest-giver → boss transition.** 🤫 She gives story quests for most of the game, then becomes the final boss (built 2026-11-11 as a standalone boss - section 3). Needs the story quests and the moment she turns. No foreshadowing text anywhere.
 
 ### Companions
 - [ ] **Save the per-companion direct-control toggle** (it is lost on load today).
 - [ ] **Recruitment beyond the tutorial** - a real way to recruit companions. Only Chance can be recruited today. Order (decided 2026-11-19): Chance (tutorial), Fiery the Mage, Boon, Risk, Felicity, Fluke.
-- [ ] **One combat decision-maker for everything the computer controls** (enemies and auto companions), returning the same kind of action the player submits. Targeting is part of it. `enemy_ai.cs` is the obvious home. Patterns (decided 2026-11-19 - assignments in `done.md`): Random, Most wounded, Weakest defense, Last attacker, Biggest threat. Each follows its pattern about 70% of the time, 30% random.
 - [ ] **Companion gear rules** (decided 2026-11-19): companions join with their signature gear at their join level, with pre-rolled upgrades. Everything can be swapped, but moving a signature item off its owner shows a "may not be as effective" warning. Chance can't wear gear in cat form. Risk's block chance gets +0 / +3 / +6 / +10% from his armor's rarity (still capped at 70%).
 - [ ] **Boon's changes** (decided 2026-11-19): Ice bolt (25% freeze = `SkipTurnEffect`), Acid bolt (defense about -30% for 3 turns). The Shop Keeper sells Piercing and Pinning only; Fire, Ice and Acid come from chests and drops. Drop his unwired +10% accuracy passive, with 95% as his ceiling. His crossbow has Uncommon-level damage and upgrades like any weapon.
 - [ ] **Chance: human form and form switching** - comes after the Demon Prince in the story (decided 2026-11-19): in human form he uses a weapon and gear like the player (gear does nothing while he's a cat). After each attack, a fixed 20% chance flips his form for next time. Save his current form.
@@ -54,16 +47,14 @@ Nothing left here - the hand-set boss stats are built (section 3). Boss rewards 
 
 ### Combat
 - [ ] **Enemy roster leftovers** (after the rebalance build, 2026-11-24 - see section 3):
-  - **The Imp's other conditions:** it only burns today. Add Hexed and Weakened (weaker versions) to `EnemyRoster.Imp` when the Demon Prince's new conditions are built.
   - **Component favour:** spiders and beetles drop bug components, and Fungusoars mushroom components, at 2x weight - with "Component drops" (Items, loot and magic).
   - **Base XP and gold:** `StandardEnemy.StandardXPPerLevel` (50) and `StandardGoldPerLevel` (12) are placeholders, times each enemy's XP weight - set them with the XP rework.
 - [ ] **Enemy XP and gold values become the guaranteed base reward**, with a random extra on top. Do this together with XP rework item "Random XP rewards" below. Bosses too: today a boss's fight XP is rolled from its level and its gold from the loot table, so `BossEnemy.XPValue`/`GoldValue` and the scaler's boss reward multipliers (XP x5, gold x3-5) aren't used yet - wire them in here (decided 2026-11-10, left out of the boss stat build 2026-11-11).
 - [ ] **Formation leftovers** (the rows and Reposition are built - section 3, "Formation, rows and Reposition"):
   - **Spells:** spells ignore rows - the spell build must not add the -10 or the melee cut.
-  - **Auto companions and rows:** `enemy_roster.md` says auto companions pick back-row enemies less often. Today they always go for the most wounded enemy, so add the 2:1 weighting with "One combat decision-maker" (Companions).
   - **Godot:** the formation view in the party menu (`PartyManager.SetFormationSlot`), the rows on the combat screen (`CombatManager.GetSlot`/`GetRow`), and the Reposition button (target a party member or an empty slot - `GetValidTargets(actor, ActionType.Reposition)` and `GetFreeSlots()`).
   - **Tutorial text:** Reposition is now one of the actions to try in the Skarn fight; its hint text comes with the tutorial writing.
-- [ ] `DamageCalculator.CalculateHealing()`'s passive healing bonus is never applied. Do it with "Rescale every ability for the level-40 cap" (XP, levels and abilities), since the bonus numbers change there. `Player.Heal` is the likely hook (check for heals that set `Health` directly).
+- [ ] `DamageCalculator.CalculateHealing()`'s passive healing bonus is never applied. Do it with "Rescale every ability for the level-40 cap" (XP, levels and abilities), since the bonus numbers change there. The hook is `Entity.Heal`, the one heal path since 2026-12-02 (revives set `Health` directly and stay outside it).
 
 ### Tutorial
 - [ ] **Chance revives the player once** (decided 2026-11-23): the first time the player goes down in the Skarn fight, Chance revives them (with a short line) and the fight goes on. A second fall loses, and the tutorial is replayed (today any loss goes to Game Over).
@@ -248,6 +239,11 @@ _All the companion mechanics are settled (2026-11-19 - see `done.md`), and Fiery
 - [ ] **XP sharing** - a won fight gives fighters full XP, and downed and benched companions half; a late recruit joins at the player's level minus 1.
 
 ### Combat
+- [ ] **One combat decision-maker** (built 2026-12-02 - `combat/combat_ai.cs`, the empty `enemy_ai.cs` stub deleted). Enemies and companions on auto both go through `CombatAI`, which returns the same `CombatAction` the player submits and does the targeting. The enemies' decisions are unchanged and use the random numbers in the same order. New: auto companions target by their decided patterns (Chance Random, Fiery Last attacker, Boon Biggest threat, Risk Most wounded, Felicity Weakest defense - the Rogue keeps Most wounded), about 70% of the time, random otherwise, and their random picks count front-row enemies twice and back-row ones (archers, imps) once. "Last attacker" and "Biggest threat" now track hits both ways, so they work for companions too. Possessed and the chicken plug in here.
+  - **Check in play:** companions spread their attacks out instead of all hitting the most wounded enemy; Boon goes for whoever hits hardest, Fiery hits back.
+  - **Tests:** new `CombatAITests`. Fights with an auto companion now use more random numbers (its targeting rolls), so seeded fights with companions play out differently - no existing test checks who a companion hits.
+- [ ] **One heal path** (built 2026-12-02). Every heal goes through `Entity.Heal`, which returns what it actually restored and does nothing while an effect blocks healing (`AbilityEffect.BlocksHealing` - Hellfire). The heal messages now show what was really restored. The passive healing bonus goes in here in Phase 5. Revives (potions, the fallen getting up at 1 HP, the Cyclops) set health directly and aren't heals. `Player`'s empty `Heal` override is gone.
+  - **Tests:** `DemonPrinceTests.Hellfire_BlocksEveryHeal_UntilCured`; `PlayerTests` heal tests unchanged.
 - [ ] **Endings** - win, loss, party fled and opponent fled each end correctly; fleeing no longer leads to Game Over; enemies can flee on their own; a mixed ending pays 100% per beaten enemy and 50% per fled one; no fleeing from bosses.
 - [ ] **Defend** lasts until the defender's next turn and halves every hit in that window. (Since 2026-11-24 the halving is done inside `DamageCalculator.CalculateAttack` - `targetDefending` - so it counts towards the 75% cap below.)
 - [ ] **Armor is a % reduction** (built 2026-11-24): a party member's armor cuts each hit by defense / (defense + 100) (`DamageCalculator.GetArmorReduction`). Armor, Defense Boost and Defend multiply together and cut at most 75% (`MaxDamageReduction` - Bulwark joins it when built). The consumables' flat Resistance comes after the %. A piercing bolt skips armor, Defense Boost and Resistance, but Defend still halves it. Enemy defense stays flat, then Defend halves it. A hit always does at least 1. Check in play: Common plate (25) takes about 20% off; full defense + Defend never goes past 75%. Not built yet: the Iron Draught's +2 defense (it adds to the armor number before the %, with the stat potions). Tests: the armor test now expects 18-19 from a 20 hit; new tests for the formula and the cap.
@@ -265,7 +261,7 @@ _All the companion mechanics are settled (2026-11-19 - see `done.md`), and Fiery
     - Back-row enemies (archers, imps) count as ranged, so enemies never get the melee cut.
     - Abilities (Boon's bolts, Power Strike and so on) ignore rows, as spells, heals and items do.
     - The computer never repositions.
-  - **Check in play:** the mage and Felicity start at the back with their staves, so enemies hit them less often.
+  - **Check in play:** the mage and Felicity start at the back (now by `PrefersBackRow` - their staves are dormant), so enemies hit them less often.
   - **Tests:** the new `FormationTests`. No existing test changed. Fights with a back-row member now roll differently, but no existing test has one standing. `ActionType.Reposition` and `CombatEventType.Repositioned` were added at the end of their lists.
 - [ ] **Everyone down at a win gets up at 1 HP** (built 2026-11-24): the player and every downed companion, after the XP is handed out, so a downed companion still gets half.
 - [ ] **Nothing flees in a boss fight** (built 2026-11-24): a Cautious enemy never picks Flee while a boss is in the fight, and `ProcessFlee` refuses any enemy flee there ("stands their ground!", the turn is spent). The party's flee was already refused.
@@ -416,7 +412,15 @@ _All the companion mechanics are settled (2026-11-19 - see `done.md`), and Fiery
   - His low damage (4-8 at level 1 - the sheet) feels balanced against the conditions.
   - He gets a normal boss quest (only the final boss, last in the list, gets the final quest).
   - New tests: `DemonPrinceTests`. No existing test changed.
-- [ ] **#4/#5 Cyclops Brothers - always attack together** (built 2026-11-11). One entry in `BossDefinitions`: "Fast" (placeholder name, speed 9) is the boss, "Slow" (speed 7) is his `PartnerBoss`, and `BossEncounter.StartBossEncounter` brings in both. Each has a `CyclopsBrotherMechanic`. Check:
+- [ ] **#6 Demon Prince - his 6 unique conditions** (built 2026-12-02, designed 2026-11-19 - `Abilities/condition_effects.cs`). His pool has 11, each about 1 in 11. Check in play:
+  - **Hexed**: -15 points of hit chance (80% → 65%), 3 turns. **Weakened**: -25% damage dealt, 3 turns.
+  - **Soul Siphon**: his burn number each turn (10 at level 21) for 3 turns, stacking; he heals by what it actually deals.
+  - **Hellfire**: burns like Burning for 3 turns, and nothing heals the target while it lasts (sweets, regeneration, Healing, Divine Light, resting) - the heal does 0 and the log says why. Revives aren't blocked (they clear every condition). Divine Light now cleanses before it heals, so a cleansed Hellfire lets that heal land.
+  - **Possessed**: on the target's next turn - even the player's - they attack a random standing member of their own side, never themselves; then it ends. With nobody else standing it just fades (my default).
+  - **Polymorph**: a chicken for Normal 1-2 / Hard 2-3 / Difficult 2-4 / Unfair 3-5 turns (rolled when it lands; he reads the difficulty at the start of the fight). Same HP; peck 1-3 + level/4, defense 0, speed 15, gear does nothing (a chicken in the back row takes the melee cut). Only Peck (Attack) or Defend - `ValidateAction` refuses anything else ("a chicken - it can only Peck or Defend"), Surrender aside; a chicken on auto pecks. **My defaults:** the chicken's hit chance 80% and crit 0%.
+  - Every cure (antidote, Iron Will, Divine Light's cleanse) removes all 6, the chicken included.
+  - **The Imp** (enemy roster): its 20% on-hit chance now picks Burning, Hexed (-10 hit, 2 turns) or Weakened (-15% damage, 2 turns) evenly (decided 2026-12-02; `EnemyProfile.OnHitEffectChoices`).
+  - **Tests:** `DemonPrinceTests` - the pool is 11 (was 5) and each about 1 in 11 (was 1 in 5); new tests for each condition, the chicken, Possessed and the Imp.- [ ] **#4/#5 Cyclops Brothers - always attack together** (built 2026-11-11). One entry in `BossDefinitions`: "Fast" (placeholder name, speed 9) is the boss, "Slow" (speed 7) is his `PartnerBoss`, and `BossEncounter.StartBossEncounter` brings in both. Each has a `CyclopsBrotherMechanic`. Check:
   - Only the two of them in the fight. Fast always acts before Slow.
   - Whenever one attacks on his own turn, the other attacks the same target straight after (`AttackJoined`). Defend and abilities aren't joined. Joining doesn't end his Defend or use up his own turn.
   - When one falls, the other enrages (Rage effect at his level - confirmed 2026-11-23) and, in a bonus turn at the end of the round, brings his brother back at 25% health (`Revived`). No limit on revives.

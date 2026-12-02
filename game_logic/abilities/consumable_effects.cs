@@ -98,8 +98,8 @@ namespace GameLogic.Abilities
 
         public override void ApplyEffect(Entity target, RNGManager rng)
         {
-            target.Heal(Potency);
-            GameLog.Write($"{target.Name} regenerated {Potency} HP!");
+            int healed = target.Heal(Potency);
+            if (healed > 0) GameLog.Write($"{target.Name} regenerated {healed} HP!");
         }
 
         public override void OnExpired(Entity target)

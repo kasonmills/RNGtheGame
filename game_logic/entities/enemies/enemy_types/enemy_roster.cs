@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameLogic.Abilities;
 using GameLogic.Abilities.EnemyAbilities;
 
@@ -138,10 +139,22 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
             Accuracy = 80, CritChance = 10, XPWeight = 1.0, Aggression = 50,
             Behavior = EnemyBehavior.Aggressive, Targeting = EnemyTargetPattern.Random,
             FleeBelowHealth = 0.25, FleeAttemptChance = 100, BackRow = true,
-            // A weaker Burning for now - Hexed and Weakened join when the Demon Prince's new
-            // conditions are built
-            OnHitEffectChance = 20, OnHitEffect = level => new BurnEffect(2, Math.Max(1, DotDamage(level) / 2))
+            // A small condition: a weaker Burning, or weaker versions of the Demon Prince's
+            // Hexed and Weakened (-10 hit / -15% damage, 2 turns - decided 2026-12-02), picked evenly
+            OnHitEffectChance = 20,
+            OnHitEffectChoices = new List<Func<int, AbilityEffect>>
+            {
+                level => new BurnEffect(2, Math.Max(1, DotDamage(level) / 2)),
+                level => new HexedEffect(ImpHexTurns, ImpHexHitPenalty),
+                level => new WeakenedEffect(ImpWeakenTurns, ImpWeakenPercent)
+            }
         };
+
+        /// <summary>The Imp's weaker Hexed and Weakened (decided 2026-12-02).</summary>
+        public const int ImpHexHitPenalty = 10;
+        public const int ImpHexTurns = 2;
+        public const int ImpWeakenPercent = 15;
+        public const int ImpWeakenTurns = 2;
 
         public static readonly EnemyProfile Deserter = new EnemyProfile
         {

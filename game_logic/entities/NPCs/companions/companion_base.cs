@@ -51,6 +51,13 @@ namespace GameLogic.Entities.NPCs.Companions
         public virtual bool PrefersBackRow => false;
 
         /// <summary>
+        /// Which enemy this companion goes after on auto (Combat.CombatAI - patterns decided
+        /// 2026-11-19, built 2026-12-02): followed about 70% of the time, random otherwise.
+        /// Most wounded unless a companion says otherwise (the old rule).
+        /// </summary>
+        public virtual EnemyTargetPattern Targeting => EnemyTargetPattern.MostWounded;
+
+        /// <summary>
         /// Constructor for companions
         /// </summary>
         protected CompanionBase(string name, int startingLevel, CompanionAIStyle aiStyle)

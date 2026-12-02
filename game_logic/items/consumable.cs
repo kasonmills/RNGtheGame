@@ -260,8 +260,7 @@ namespace GameLogic.Items
             {
                 case ConsumableType.HealthPotion:
                     // Healing sweets heal a % of the target's max HP (2026-12-02)
-                    int healAmount = GetHealAmount(target);
-                    target.Heal(healAmount);
+                    int healAmount = target.Heal(GetHealAmount(target));
                     GameLog.Write($"{usedText} and restored {healAmount} HP!");
                     break;
 
@@ -285,8 +284,8 @@ namespace GameLogic.Items
                     break;
 
                 case ConsumableType.Food:
-                    target.Heal(EffectPower / 2);
-                    GameLog.Write($"{usedText} and restored {EffectPower / 2} HP!");
+                    int foodHealed = target.Heal(EffectPower / 2);
+                    GameLog.Write($"{usedText} and restored {foodHealed} HP!");
                     break;
 
                 case ConsumableType.Elixir:
@@ -378,8 +377,8 @@ namespace GameLogic.Items
                 case ConsumableType.HealingPotion:
                     GameLog.Write($"{usedText}!");
                     // Healing scales with effect power (which scales with level)
-                    target.Heal(EffectPower);
-                    GameLog.Write($"Restored {EffectPower} HP! (Current: {target.Health}/{target.MaxHealth})");
+                    int potionHealed = target.Heal(EffectPower);
+                    GameLog.Write($"Restored {potionHealed} HP! (Current: {target.Health}/{target.MaxHealth})");
                     break;
 
                 default:

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameLogic.Abilities;
 using GameLogic.Systems;
 
@@ -45,6 +46,12 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
         /// </summary>
         public int OnHitEffectChance { get; init; }
         public Func<int, AbilityEffect> OnHitEffect { get; init; }
+
+        /// <summary>
+        /// Several effects a hit can carry instead of one (the Imp - 2026-12-02): when the
+        /// chance lands, one is picked evenly. Used instead of OnHitEffect when set.
+        /// </summary>
+        public IReadOnlyList<Func<int, AbilityEffect>> OnHitEffectChoices { get; init; }
 
         /// <summary>
         /// Enemies of the same group pay less XP and gold the more of them are beaten in one
@@ -130,8 +137,14 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public override AbilityEffect RollOnHitEffect(RNGManager rng)
         {
-            if (Profile.OnHitEffect == null || Profile.OnHitEffectChance <= 0) return null;
-            return rng.Roll(1, 100) <= Profile.OnHitEffectChance ? Profile.OnHitEffect(Level) : null;
+            var choices = Profile.OnHitEffectChoices;
+            bool hasChoices = choices != null && choices.Count > 0;
+            if ((Profile.OnHitEffect == null && !hasChoices) || Profile.OnHitEffectChance <= 0) return null;
+            if (rng.Roll(1, 100) > Profile.OnHitEffectChance) return null;
+
+            return hasChoices
+                ? choices[rng.Roll(0, choices.Count - 1)](Level)
+                : Profile.OnHitEffect(Level);
         }
 
         public override string GetDescription()

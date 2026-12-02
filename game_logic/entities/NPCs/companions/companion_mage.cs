@@ -12,6 +12,9 @@ namespace GameLogic.Entities.NPCs.Companions
     /// </summary>
     public class CompanionMage : CompanionBase
     {
+        /// <summary>Targets on auto: whoever last hit her (decided 2026-11-19).</summary>
+        public override Enemies.EnemyTargetPattern Targeting => Enemies.EnemyTargetPattern.LastAttacker;
+
         /// <summary>
         /// A caster - placed in the back row when she joins (decided 2026-12-01). Placement
         /// only: her Stiletto still takes the back row's melee cut.

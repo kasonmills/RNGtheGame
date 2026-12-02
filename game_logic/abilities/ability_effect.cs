@@ -33,6 +33,12 @@ namespace GameLogic.Abilities
         // Effect Type
         public EffectType Type { get; protected set; }
 
+        /// <summary>
+        /// True for an effect that stops its target being healed while it lasts (Hellfire -
+        /// 2026-12-02). Entity.Heal, the one heal path, checks it.
+        /// </summary>
+        public virtual bool BlocksHealing => false;
+
         // Stacking behavior
         public bool CanStack { get; protected set; }  // Can multiple instances exist?
         public int StackCount { get; set; }           // How many stacks?

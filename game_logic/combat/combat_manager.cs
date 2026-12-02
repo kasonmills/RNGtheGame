@@ -97,6 +97,7 @@ namespace GameLogic.Combat
         // For the enemies' targeting patterns (EnemyTargetPattern): who last hit each enemy, and
         // how much damage each party member has done this fight
         private readonly Dictionary<Entity, Entity> _lastAttackerOf = new Dictionary<Entity, Entity>();
+        private readonly CombatAI _ai; // Decides for the enemies and the companions on auto
         private readonly Dictionary<Entity, int> _damageDealtBy = new Dictionary<Entity, int>();
 
         // This fight's special rules (FightRules.Normal unless StartCombat was given others)
@@ -232,6 +233,7 @@ namespace GameLogic.Combat
         public CombatManager(RNGManager rngManager)
         {
             _rngManager = rngManager;
+            _ai = new CombatAI(this, rngManager);
             _turnManager = new TurnManager();
             _damageCalculator = new DamageCalculator(rngManager);
             _difficultyScaler = new DifficultyScaler(_damageCalculator.Difficulty);
@@ -251,7 +253,7 @@ namespace GameLogic.Combat
         /// Write a narrative combat-log line for any subscriber (e.g. a Godot combat-log UI).
         /// No console output (the console copy was removed 2026-11-10).
         /// </summary>
-        private void Log(string message)
+        internal void Log(string message)
         {
             CombatMessage?.Invoke(message);
         }
@@ -497,6 +499,14 @@ namespace GameLogic.Combat
             if (action.Actor != CurrentActor)
             {
                 reason = $"It is not {action.Actor.Name}'s turn.";
+                return false;
+            }
+
+            // A chicken (the Demon Prince's Polymorph) can only Peck (attack) or Defend
+            if (action.Actor.HasEffect<PolymorphEffect>()
+                && action.Type != ActionType.Attack && action.Type != ActionType.Defend && action.Type != ActionType.Surrender)
+            {
+                reason = $"{action.Actor.Name} is a chicken - it can only Peck or Defend.";
                 return false;
             }
 
@@ -1190,6 +1200,24 @@ namespace GameLogic.Combat
                 multiTurnMechanic?.OnTurnStarting((BossEnemy)entity, turnNumber);
                 Raise(CombatEventType.TurnStarted, entity);
 
+                // Possessed (the Demon Prince - 2026-12-02): this turn is taken over - a normal
+                // attack on a random standing member of their own side, never themselves -
+                // even for the player. Then the possession ends. With nobody else standing on
+                // their side it just fades and they act as normal.
+                var possession = entity.GetEffect<PossessedEffect>();
+                if (possession != null)
+                {
+                    var forcedAttack = _ai.DecidePossessedAttack(entity);
+                    entity.RemoveEffect(possession);
+                    if (forcedAttack != null)
+                    {
+                        Log($"\n{entity.Name} is possessed and turns on {forcedAttack.Target.Name}!");
+                        RunAction(forcedAttack);
+                        if (FinishTurn(entity)) return;
+                        continue;
+                    }
+                }
+
                 if (entity == _player || _directlyControlled.Contains(entity))
                 {
                     Log($"\n{entity.Name}'s Turn!");
@@ -1475,12 +1503,7 @@ namespace GameLogic.Combat
         {
             Log($"\n{entity.Name}'s Turn!");
 
-            CombatAction action = entity switch
-            {
-                Enemy enemy => DetermineEnemyAction(enemy),
-                CompanionBase companion => DetermineCompanionAction(companion),
-                _ => CombatAction.None(entity)
-            };
+            CombatAction action = _ai.Decide(entity);
 
             RunAction(action);
         }
@@ -1592,323 +1615,26 @@ namespace GameLogic.Combat
         }
 
         // ------------------------------------------------------------------
-        // Computer-controlled decisions
+        // Computer-controlled decisions - CombatAI (combat_ai.cs, moved there 2026-12-02)
         // ------------------------------------------------------------------
 
         /// <summary>
-        /// Decide a computer-controlled companion's action. Companions on auto never flee -
-        /// they fight until the party wins or they go down (decided 2026-10-14). Only a
-        /// companion under the player's direct control can choose Flee.
+        /// A random pick from the candidates for this chooser (an enemy picking from the party,
+        /// or a companion picking from the enemies - front row counted twice) - see
+        /// CombatAI.PickRandomTarget. Internal (not private) so tests can check the 2:1 split.
         /// </summary>
-        private CombatAction DetermineCompanionAction(CompanionBase companion)
+        internal Entity PickRandomTarget(Entity chooser, List<Entity> candidates) => _ai.PickRandomTarget(chooser, candidates);
+
+        /// <summary>The party member or enemy that last hit this combatant this fight (null if none).</summary>
+        internal Entity GetLastAttacker(Entity combatant)
         {
-            Log($"{companion.Name}'s HP: {companion.Health}/{companion.MaxHealth}");
-
-            // Pick which enemy this companion engages (lowest-HP living enemy)
-            Enemy target = SelectCompanionAttackTarget();
-            if (target == null)
-            {
-                return CombatAction.None(companion);
-            }
-
-            // Use companion AI to decide action: 0 = Attack, 1 = Ability, 2 = Defend
-            // Boon fires a special bolt when one in the party bag fits this target
-            if (companion is CompanionBoon boon)
-            {
-                var bolt = boon.ChooseBolt(target, GetBoltCounts().Keys);
-                if (bolt != null)
-                {
-                    var shot = CombatAction.UseAbility(boon, boon.SpecialShot, target);
-                    shot.Item = new Items.Ammunition(bolt.Value);
-                    return shot;
-                }
-            }
-
-            var allies = GetAllies(companion);
-            int actionDecision = companion.DecideCombatAction(target, allies, _rngManager);
-
-            switch (actionDecision)
-            {
-                case 1: // Use Ability (falls back to attacking if it can't be used)
-                    var ability = companion.ChooseCombatAbility(allies);
-                    if (ability != null && !ability.IsPassive && !ability.IsOnCooldown())
-                    {
-                        return CombatAction.UseAbility(companion, ability, ResolveAbilityTarget(companion, ability, target));
-                    }
-                    return CombatAction.Attack(companion, target);
-
-                case 2: // Defend
-                    return CombatAction.Defend(companion);
-
-                case 0: // Attack
-                default:
-                    return CombatAction.Attack(companion, target);
-            }
+            return combatant != null && _lastAttackerOf.TryGetValue(combatant, out var attacker) ? attacker : null;
         }
 
-        /// <summary>
-        /// Pick which enemy a companion should attack/target this turn - the lowest-HP
-        /// living enemy (mirrors SelectEnemyTarget()'s "prioritize wounded targets" heuristic).
-        /// </summary>
-        private Enemy SelectCompanionAttackTarget()
+        /// <summary>The damage this combatant has dealt this fight with attacks.</summary>
+        internal int GetDamageDealt(Entity combatant)
         {
-            return MostWounded(GetActiveEnemies().Cast<Entity>().ToList()) as Enemy;
-        }
-
-        /// <summary>
-        /// Who an ability is aimed at: the user for self abilities, the most wounded ally for
-        /// support abilities (e.g. Divine Light heals the party, not the enemy), otherwise the
-        /// chosen opponent.
-        /// </summary>
-        private Entity ResolveAbilityTarget(Entity user, Ability ability, Entity opponentTarget)
-        {
-            switch (ability.TargetType)
-            {
-                case AbilityTarget.Self:
-                    return user;
-                case AbilityTarget.SingleAlly:
-                case AbilityTarget.Ally:
-                case AbilityTarget.AllAllies:
-                    return MostWounded(GetAllies(user)) ?? user;
-                default:
-                    return opponentTarget;
-            }
-        }
-
-        /// <summary>
-        /// Determine an enemy's action based on its AI behavior
-        /// </summary>
-        private CombatAction DetermineEnemyAction(Enemy enemy)
-        {
-            // Calculate health percentage
-            float healthPercent = (float)enemy.Health / enemy.MaxHealth;
-
-            // Check if enemy has a special ability and can use it
-            bool canUseAbility = enemy.SpecialAbility != null &&
-                                 enemy.SpecialAbility.CurrentCooldown <= 0;
-
-            // Select target - enemies can target the player or companions, by their pattern
-            Entity target = SelectEnemyTarget(enemy);
-            if (target == null)
-            {
-                return CombatAction.None(enemy);
-            }
-
-            // A boss that picks its own targets (the Centipede favours the unpoisoned)
-            if (enemy is BossEnemy targetingBoss && targetingBoss.Mechanic is ITargetingMechanic targeting)
-            {
-                target = targeting.ChooseTarget(targetingBoss, GetLivingParty(), _rngManager) ?? target;
-            }
-
-            // A boss's own unique mechanic (if any) gets first say - falls back to the
-            // generic Behavior-based logic below if it returns null.
-            if (enemy is BossEnemy boss && boss.Mechanic != null)
-            {
-                var mechanicAction = boss.Mechanic.DecideAction(boss, target, _rngManager, out string mechanicMessage);
-                if (!string.IsNullOrEmpty(mechanicMessage))
-                {
-                    Log(mechanicMessage);
-                }
-                if (mechanicAction != null)
-                {
-                    return mechanicAction;
-                }
-            }
-
-            // Below its flee line an enemy tries to get away some of its turns (never in a boss
-            // fight - decided 2026-11-23). Whether it does is its FleeChance (ProcessFlee).
-            if (enemy.FleeBelowHealth > 0 && !IsBossFight() && healthPercent < enemy.FleeBelowHealth
-                && _rngManager.Roll(1, 100) <= enemy.FleeAttemptChance)
-            {
-                return CombatAction.Flee(enemy);
-            }
-
-            // Decision logic based on behavior type
-            switch (enemy.Behavior)
-            {
-                case EnemyBehavior.Aggressive:
-                    // Always attack, use ability when available
-                    if (canUseAbility && _rngManager.Roll(1, 100) <= 70)
-                    {
-                        return EnemyAbilityAction(enemy, target);
-                    }
-                    return EnemyAttack(enemy, target);
-
-                case EnemyBehavior.Defensive:
-                    // Defend when low on health
-                    if (healthPercent < 0.3f && _rngManager.Roll(1, 100) <= 60)
-                    {
-                        return CombatAction.Defend(enemy);
-                    }
-                    if (canUseAbility && _rngManager.Roll(1, 100) <= 40)
-                    {
-                        return EnemyAbilityAction(enemy, target);
-                    }
-                    return EnemyAttack(enemy, target);
-
-                case EnemyBehavior.Tactical:
-                    // Use abilities strategically
-                    if (canUseAbility && _rngManager.Roll(1, 100) <= 80)
-                    {
-                        return EnemyAbilityAction(enemy, target);
-                    }
-                    if (healthPercent < 0.25f && _rngManager.Roll(1, 100) <= 50)
-                    {
-                        return CombatAction.Defend(enemy);
-                    }
-                    return EnemyAttack(enemy, target);
-
-                case EnemyBehavior.Berserker:
-                    // Always attack, rarely defend, use abilities aggressively
-                    if (canUseAbility && _rngManager.Roll(1, 100) <= 90)
-                    {
-                        return EnemyAbilityAction(enemy, target);
-                    }
-                    return EnemyAttack(enemy, target);
-
-                case EnemyBehavior.Cautious:
-                    // Defend frequently when low health, flee if very low (never in a boss
-                    // fight - decided 2026-11-23)
-                    if (!IsBossFight() && healthPercent < 0.15f && _rngManager.Roll(1, 100) <= 30)
-                    {
-                        return CombatAction.Flee(enemy);
-                    }
-                    if (healthPercent < 0.4f && _rngManager.Roll(1, 100) <= 70)
-                    {
-                        return CombatAction.Defend(enemy);
-                    }
-                    if (canUseAbility && _rngManager.Roll(1, 100) <= 50)
-                    {
-                        return EnemyAbilityAction(enemy, target);
-                    }
-                    return EnemyAttack(enemy, target);
-
-                case EnemyBehavior.Balanced:
-                default:
-                    // Mix of all actions
-                    if (healthPercent < 0.3f && _rngManager.Roll(1, 100) <= 40)
-                    {
-                        return CombatAction.Defend(enemy);
-                    }
-                    if (canUseAbility && _rngManager.Roll(1, 100) <= 60)
-                    {
-                        return EnemyAbilityAction(enemy, target);
-                    }
-                    return EnemyAttack(enemy, target);
-            }
-        }
-
-        private CombatAction EnemyAbilityAction(Enemy enemy, Entity target)
-        {
-            return CombatAction.UseAbility(enemy, enemy.SpecialAbility, ResolveAbilityTarget(enemy, enemy.SpecialAbility, target));
-        }
-
-        /// <summary>
-        /// An enemy's plain attack - carrying its on-hit status effect if this hit rolled one
-        /// (a coyote's bleed, a spider's poison - EnemyBase.RollOnHitEffect). The effect only
-        /// lands if the attack does.
-        /// </summary>
-        private CombatAction EnemyAttack(Enemy enemy, Entity target)
-        {
-            var attack = CombatAction.Attack(enemy, target);
-            attack.AppliesEffect = enemy.RollOnHitEffect(_rngManager);
-            return attack;
-        }
-
-        /// <summary>
-        /// Select a target for an enemy: its targeting pattern (EnemyBase.Targeting) about 70% of
-        /// the time (TargetPatternChance), a random standing party member otherwise. A Random
-        /// enemy always picks at random. Bosses and older enemies default to Most wounded (the
-        /// old 70/30 rule).
-        /// </summary>
-        private Entity SelectEnemyTarget(Enemy enemy)
-        {
-            var livingParty = GetLivingParty();
-
-            if (livingParty.Count == 0) return null;
-            if (livingParty.Count == 1) return livingParty[0];
-
-            var pattern = enemy?.Targeting ?? EnemyTargetPattern.MostWounded;
-            if (pattern != EnemyTargetPattern.Random && _rngManager.Roll(1, 100) <= TargetPatternChance)
-            {
-                var chosen = PickByPattern(pattern, enemy, livingParty);
-                if (chosen != null) return chosen;
-            }
-
-            return PickRandomTarget(enemy, livingParty);
-        }
-
-        /// <summary>
-        /// An enemy's random pick: front-row members count twice, back-row ones once (decided
-        /// 2026-11-23). Bosses ignore rows. When everyone counts the same (one row, or a boss)
-        /// it's the plain even roll it always was, so those fights use the same random numbers.
-        /// Internal (not private) so tests can check the 2:1 split.
-        /// </summary>
-        internal Entity PickRandomTarget(Enemy enemy, List<Entity> livingParty)
-        {
-            var weights = livingParty
-                .Select(member => !Formation.IgnoresRows(enemy) && IsBehindTheFrontRow(member)
-                    ? Formation.BackRowTargetWeight
-                    : Formation.FrontRowTargetWeight)
-                .ToList();
-
-            if (weights.Distinct().Count() <= 1)
-            {
-                return livingParty[_rngManager.Roll(0, livingParty.Count - 1)];
-            }
-
-            int roll = _rngManager.Roll(1, weights.Sum());
-            for (int i = 0; i < livingParty.Count; i++)
-            {
-                roll -= weights[i];
-                if (roll <= 0) return livingParty[i];
-            }
-            return livingParty[livingParty.Count - 1];
-        }
-
-        /// <summary>
-        /// The party member a targeting pattern points at, or null if it has no answer yet
-        /// (nobody has hit this enemy, or nobody has done damage) - then the pick is random.
-        /// Ties go to the first in party order.
-        /// </summary>
-        private Entity PickByPattern(EnemyTargetPattern pattern, Enemy enemy, List<Entity> livingParty)
-        {
-            switch (pattern)
-            {
-                case EnemyTargetPattern.MostWounded:
-                    return MostWounded(livingParty);
-
-                case EnemyTargetPattern.WeakestDefense:
-                    return livingParty.OrderBy(GetArmorDefense).First();
-
-                case EnemyTargetPattern.LastAttacker:
-                    return enemy != null && _lastAttackerOf.TryGetValue(enemy, out var attacker) && livingParty.Contains(attacker)
-                        ? attacker
-                        : null;
-
-                case EnemyTargetPattern.BiggestThreat:
-                    var threat = livingParty
-                        .Where(member => _damageDealtBy.TryGetValue(member, out int dealt) && dealt > 0)
-                        .OrderByDescending(member => _damageDealtBy[member])
-                        .FirstOrDefault();
-                    return threat;
-
-                default:
-                    return null;
-            }
-        }
-
-        /// <summary>
-        /// The defense of the armor a party member is wearing (0 if none)
-        /// </summary>
-        private static int GetArmorDefense(Entity member)
-        {
-            return member switch
-            {
-                Player player => player.EquippedArmor?.Defense ?? 0,
-                NPCBase companion => companion.EquippedArmor?.Defense ?? 0,
-                _ => 0
-            };
+            return combatant != null && _damageDealtBy.TryGetValue(combatant, out int dealt) ? dealt : 0;
         }
 
         // ------------------------------------------------------------------
@@ -2211,8 +1937,9 @@ namespace GameLogic.Combat
                 target.TakeDamage(result.FinalDamage);
                 Log($"{target.Name} took {result.FinalDamage} damage!");
 
-                // For the enemies' "last attacker" and "biggest threat" targeting
-                if (IsPartyMember(attacker) && target is Enemy)
+                // For the "last attacker" and "biggest threat" targeting - both sides (enemies
+                // and, since 2026-12-02, auto companions)
+                if (IsPartyMember(attacker) != IsPartyMember(target))
                 {
                     _lastAttackerOf[target] = attacker;
                     _damageDealtBy[attacker] = (_damageDealtBy.TryGetValue(attacker, out int dealt) ? dealt : 0) + result.FinalDamage;
@@ -2651,12 +2378,12 @@ namespace GameLogic.Combat
         // Who is where
         // ------------------------------------------------------------------
 
-        private List<Enemy> GetActiveEnemies()
+        internal List<Enemy> GetActiveEnemies()
         {
             return _enemies.Where(e => e.IsAlive() && !_fledEnemies.Contains(e)).ToList();
         }
 
-        private List<Entity> GetLivingParty()
+        internal List<Entity> GetLivingParty()
         {
             return _party.Where(member => member.IsAlive()).ToList();
         }
@@ -2668,7 +2395,7 @@ namespace GameLogic.Combat
                 : GetLivingParty();
         }
 
-        private List<Entity> GetAllies(Entity actor)
+        internal List<Entity> GetAllies(Entity actor)
         {
             return IsPartyMember(actor)
                 ? GetLivingParty()
@@ -2695,27 +2422,6 @@ namespace GameLogic.Combat
                 3 => $"{number}rd",
                 _ => $"{number}th"
             };
-        }
-
-        /// <summary>
-        /// The combatant with the lowest health percentage (the first one on a tie), or null.
-        /// </summary>
-        private static Entity MostWounded(List<Entity> candidates)
-        {
-            Entity mostWounded = null;
-            float lowestHealthPercent = float.MaxValue;
-
-            foreach (var candidate in candidates)
-            {
-                float healthPercent = (float)candidate.Health / candidate.MaxHealth;
-                if (healthPercent < lowestHealthPercent)
-                {
-                    lowestHealthPercent = healthPercent;
-                    mostWounded = candidate;
-                }
-            }
-
-            return mostWounded;
         }
 
         // ------------------------------------------------------------------

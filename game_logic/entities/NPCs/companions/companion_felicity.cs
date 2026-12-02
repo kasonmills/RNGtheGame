@@ -16,6 +16,9 @@ namespace GameLogic.Entities.NPCs.Companions
     /// </summary>
     public class CompanionFelicity : CompanionBase
     {
+        /// <summary>Targets on auto, when not healing: the weakest defense (decided 2026-11-19).</summary>
+        public override Enemies.EnemyTargetPattern Targeting => Enemies.EnemyTargetPattern.WeakestDefense;
+
         /// <summary>
         /// Companion level at which Felicity learns Healing Circle
         /// </summary>
@@ -167,11 +170,8 @@ namespace GameLogic.Entities.NPCs.Companions
             int baseHealing = 20 + (_healer.Level * 2);  // 20-220 healing
             int healing = rng.Roll(baseHealing, baseHealing + 15);
 
-            target.Heal(healing);
-            GameLog.Write($"💚 {target.Name} is healed for {healing} HP!");
-            GameLog.Write($"   {target.Name}'s HP: {target.Health}/{target.MaxHealth}");
-
-            // Remove debuffs with chance (scales with level)
+            // Remove debuffs with chance (scales with level) - before the heal (2026-12-02), so
+            // a cleansed Hellfire no longer blocks it. The heal roll above still comes first.
             int cleanseChance = 60 + _healer.Level / 2;  // 60-110% chance (capped at 100)
             if (cleanseChance > 100) cleanseChance = 100;
 
@@ -190,6 +190,10 @@ namespace GameLogic.Entities.NPCs.Companions
                     }
                 }
             }
+
+            healing = target.Heal(healing);
+            GameLog.Write($"💚 {target.Name} is healed for {healing} HP!");
+            GameLog.Write($"   {target.Name}'s HP: {target.Health}/{target.MaxHealth}");
 
             // Apply temporary regeneration buff
             int regenDuration = 3;
@@ -259,7 +263,7 @@ namespace GameLogic.Entities.NPCs.Companions
             foreach (var target in targets.Where(t => t.IsAlive()))
             {
                 int healing = rng.Roll(MinHealing, MaxHealing);
-                target.Heal(healing);
+                healing = target.Heal(healing);
                 GameLog.Write($"💚 {target.Name} is healed for {healing} HP! ({target.Health}/{target.MaxHealth})");
             }
 

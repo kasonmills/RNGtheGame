@@ -575,13 +575,25 @@ namespace GameLogic.Entities.Enemies.Bosses
     ///   default, not decided.
     /// - Each condition's strength and duration come from his level (my default numbers below).
     /// - His lower attack power is in his stat sheet row (BossStatSheet).
-    /// His unique conditions aren't designed yet (to-do section 2) - each one is one more entry
-    /// in ConditionPool.
+    /// - His 6 unique conditions (designed 2026-11-19, built 2026-12-02 - Abilities/
+    ///   condition_effects.cs) join the 5 existing ones, 11 in all, equally likely: Hexed,
+    ///   Weakened, Soul Siphon (heals him), Hellfire (no healing), Possessed and Polymorph (a
+    ///   chicken for a time rolled by difficulty).
     /// </summary>
-    public class DemonPrinceMechanic : IBossMechanic
+    public class DemonPrinceMechanic : IBossMechanic, IFightStartMechanic
     {
+        public const int HexHitPenalty = 15;
+        public const int HexTurns = 3;
+        public const int WeakenPercent = 25;
+        public const int WeakenTurns = 3;
+        public const int SiphonTurns = 3;
+        public const int HellfireTurns = 3;
+
+        private DifficultyLevel _difficulty = DifficultyLevel.Normal;
+
         /// <summary>
-        /// The conditions he picks from, each built for his level. Add his unique ones here.
+        /// The conditions he picks from, each built for his level. Soul Siphon's source and
+        /// Polymorph's time are filled in when he lands one (DecideAction).
         /// </summary>
         public static readonly System.Collections.Generic.IReadOnlyList<(string Name, System.Func<int, Abilities.AbilityEffect> Build)> ConditionPool =
             new System.Collections.Generic.List<(string, System.Func<int, Abilities.AbilityEffect>)>
@@ -595,6 +607,13 @@ namespace GameLogic.Entities.Enemies.Bosses
                 ("Bleeding", level => new Abilities.BleedEffect(duration: 3, potency: DotDamage(level))),
                 ("Grappled", level => new Abilities.EnemyAbilities.GrappledEffect(duration: 2, speedReduction: SlowAmount(level))),
                 ("Pinned", level => new NPCs.Companions.PinnedEffect(duration: 2, speedReduction: SlowAmount(level))),
+                // His unique ones (2026-12-02)
+                ("Hexed", level => new Abilities.HexedEffect(HexTurns, HexHitPenalty)),
+                ("Weakened", level => new Abilities.WeakenedEffect(WeakenTurns, WeakenPercent)),
+                ("Soul Siphon", level => new Abilities.SoulSiphonEffect(SiphonTurns, DotDamage(level))),
+                ("Hellfire", level => new Abilities.HellfireEffect(HellfireTurns, DotDamage(level))),
+                ("Possessed", level => new Abilities.PossessedEffect()),
+                ("Polymorph", level => new Abilities.PolymorphEffect(1)),
             };
 
         /// <summary>Damage per turn for his burn and bleed: the middle of the poison formula at his level.</summary>
@@ -611,14 +630,30 @@ namespace GameLogic.Entities.Enemies.Bosses
         {
         }
 
+        public string OnFightStarting(BossEnemy self, DifficultyScaler scaler)
+        {
+            _difficulty = scaler.GetGameDifficulty();
+            return null;
+        }
+
         public CombatAction DecideAction(BossEnemy self, Entity target, RNGManager rng, out string message)
         {
             var (_, build) = ConditionPool[rng.Roll(0, ConditionPool.Count - 1)];
             message = null;
 
+            var condition = build(self.Level);
+            if (condition is Abilities.SoulSiphonEffect siphon)
+            {
+                siphon.Source = self; // He heals by what it drains
+            }
+            else if (condition is Abilities.PolymorphEffect)
+            {
+                condition = Abilities.PolymorphEffect.Roll(_difficulty, rng);
+            }
+
             return new CombatAction(ActionType.Attack, self, target)
             {
-                AppliesEffect = build(self.Level),
+                AppliesEffect = condition,
                 EffectEvenWithoutDamage = true
             };
         }

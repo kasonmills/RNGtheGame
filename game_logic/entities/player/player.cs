@@ -249,14 +249,9 @@ namespace GameLogic.Entities.Player
             return Convert.ToInt32(expCalc);
         }
 
-        // Heal and TakeDamage only added console lines. Those are commented out (2026-11-10):
-        // in a fight they would repeat what combat already reports (Damaged/Healed/Defeated
-        // events and the combat log), and items and Rest() write their own lines.
-        public override void Heal(int amount)
-        {
-            base.Heal(amount);
-            // GameLog.Write($"{Name} healed for {amount} HP. Current health: {Health}/{MaxHealth}");
-        }
+        // TakeDamage only added a console line. It's commented out (2026-11-10): in a fight it
+        // would repeat what combat already reports (Damaged/Defeated events and the combat log).
+        // The Heal override went 2026-12-02 - Entity.Heal is the one heal path.
 
         public override void TakeDamage(int damage)
         {

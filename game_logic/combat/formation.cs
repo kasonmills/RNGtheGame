@@ -69,6 +69,8 @@ namespace GameLogic.Combat
         {
             switch (combatant)
             {
+                case Entity chicken when chicken.HasEffect<Abilities.PolymorphEffect>():
+                    return null; // A chicken's gear does nothing - it pecks (melee)
                 case Entities.Player.Player player:
                     return player.EquippedWeapon;
                 case CompanionChance chance when chance.Form == ChanceForm.Cat:

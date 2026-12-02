@@ -49,9 +49,13 @@ namespace GameLogic.Entities
         /// </summary>
         public virtual double ArmorSpeedCost => 0.0;
 
-        /// <summary>Speed after the armor's cost, rounded down (2026-12-02).</summary>
+        /// <summary>
+        /// Speed after the armor's cost, rounded down (2026-12-02). A chicken (Polymorph) has
+        /// the chicken's own speed instead, and its armor does nothing.
+        /// </summary>
         public int GetSpeedWithArmor()
         {
+            if (HasEffect<PolymorphEffect>()) return PolymorphEffect.ChickenSpeed;
             return (int)(Speed * (1.0 + ArmorSpeedCost));
         }
 
@@ -85,16 +89,31 @@ namespace GameLogic.Entities
         }
 
         /// <summary>
-        /// Heal the entity
+        /// False while an effect on this entity blocks healing (Hellfire).
         /// </summary>
-        public virtual void Heal(int amount)
-        {
-            Health += amount;
+        public bool CanBeHealed => !ActiveEffects.Any(effect => effect.BlocksHealing);
 
-            if (Health > MaxHealth)
+        /// <summary>
+        /// The one heal path (2026-12-02): every heal - potions and sweets, regeneration,
+        /// healing abilities, resting, a boss's drain - goes through here. Returns the HP
+        /// actually restored (0 when blocked or already full). Nothing heals while an effect
+        /// blocks it (Hellfire). The passive healing bonus will be added here (Phase 5).
+        /// Revives aren't heals - they bring back the fallen and clear every effect.
+        /// </summary>
+        public virtual int Heal(int amount)
+        {
+            if (amount <= 0) return 0;
+
+            if (!CanBeHealed)
             {
-                Health = MaxHealth;
+                var blocker = ActiveEffects.First(effect => effect.BlocksHealing);
+                GameLog.Write($"{Name} can't be healed while {blocker.Name} lasts!");
+                return 0;
             }
+
+            int before = Health;
+            Health = Math.Min(MaxHealth, Health + amount);
+            return Math.Max(0, Health - before);
         }
 
         /// <summary>

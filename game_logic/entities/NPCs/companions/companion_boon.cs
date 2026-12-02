@@ -19,6 +19,9 @@ namespace GameLogic.Entities.NPCs.Companions
     /// </summary>
     public class CompanionBoon : CompanionBase
     {
+        /// <summary>Targets on auto: the enemy that has done the most damage (decided 2026-11-19).</summary>
+        public override Enemies.EnemyTargetPattern Targeting => Enemies.EnemyTargetPattern.BiggestThreat;
+
         public override string PassiveBonusDescription => "+10% Accuracy for player";
 
         /// <summary>

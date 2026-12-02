@@ -14,6 +14,9 @@ namespace GameLogic.Entities.NPCs.Companions
     /// </summary>
     public class CompanionRisk : CompanionBase
     {
+        /// <summary>Targets on auto: the most wounded enemy (decided 2026-11-19).</summary>
+        public override Enemies.EnemyTargetPattern Targeting => Enemies.EnemyTargetPattern.MostWounded;
+
         public override string PassiveBonusDescription => "+10% Max Health for player";
 
         private int _playerMaxHealthBonus = 0; // Track the bonus we applied

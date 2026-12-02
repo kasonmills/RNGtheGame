@@ -76,6 +76,12 @@ namespace GameLogic.Combat
             // Step 1: Check if attack hits (a low roll is good)
             int hitRoll = RollWithLuck(() => _rngManager.Roll(1, 100), higherIsBetter: false, goodLuck, badLuck);
 
+            // Hexed takes points off the hit chance (2026-12-02)
+            if (attacker.HasEffect<HexedEffect>())
+            {
+                hitChanceModifier -= attacker.GetEffect<HexedEffect>().HitPenalty;
+            }
+
             int hitChance = hitChanceModifier == 0
                 ? GetAccuracy(attacker, partyLeader)
                 : Math.Max(1, GetAccuracy(attacker, partyLeader) + hitChanceModifier);
@@ -106,6 +112,13 @@ namespace GameLogic.Combat
             {
                 var rage = attacker.GetEffect<RageEffect>();
                 baseDamage = _rngManager.RoundByChance(baseDamage * rage.GetDamageMultiplier());
+            }
+
+            // Weakened (the Demon Prince, imps - 2026-12-02)
+            if (attacker.HasEffect<WeakenedEffect>())
+            {
+                var weakened = attacker.GetEffect<WeakenedEffect>();
+                baseDamage = _rngManager.RoundByChance(baseDamage * weakened.GetDamageMultiplier());
             }
 
             // Step 4: Check for critical hit (a low roll is good)
@@ -228,6 +241,12 @@ namespace GameLogic.Combat
         /// </summary>
         private int GetBaseAccuracy(Entity attacker, Player partyLeader)
         {
+            // A chicken (Polymorph) has its own hit chance - gear does nothing
+            if (attacker.HasEffect<PolymorphEffect>())
+            {
+                return PolymorphEffect.ChickenAccuracy;
+            }
+
             switch (attacker)
             {
                 case Player player:
@@ -258,6 +277,12 @@ namespace GameLogic.Combat
         /// </summary>
         private int GetBaseDamage(Entity attacker)
         {
+            // A chicken (Polymorph) pecks: 1-3 + level/4, no weapon, no passives
+            if (attacker.HasEffect<PolymorphEffect>())
+            {
+                return PolymorphEffect.RollPeck(_rngManager, attacker.Level);
+            }
+
             switch (attacker)
             {
                 case Player player:
@@ -286,9 +311,18 @@ namespace GameLogic.Combat
         /// </summary>
         private int GetCritChance(Entity attacker)
         {
+            // A chicken (Polymorph) has its own crit chance
+            if (attacker.HasEffect<PolymorphEffect>())
+            {
+                return PolymorphEffect.ChickenCritChance;
+            }
+
+            // Hexed can take points off the crit chance too (Ill Omen - 0 for the Demon Prince's)
+            int hexCrit = attacker.HasEffect<HexedEffect>() ? attacker.GetEffect<HexedEffect>().CritPenalty : 0;
+
             if (attacker is Player player)
             {
-                return GetPlayerCritChance(player);
+                return Math.Max(0, GetPlayerCritChance(player) - hexCrit);
             }
 
             int critChance = attacker switch
@@ -304,7 +338,7 @@ namespace GameLogic.Combat
                 critChance += attacker.GetEffect<CriticalStrikeEffect>().GetCritChanceBonus();
             }
 
-            return Math.Max(0, Math.Min(100, critChance));
+            return Math.Max(0, Math.Min(100, critChance - hexCrit));
         }
 
         /// <summary>
@@ -535,6 +569,9 @@ namespace GameLogic.Combat
         /// </summary>
         private int GetArmorDefense(Entity target)
         {
+            // A chicken (Polymorph) has no armor - defense 0
+            if (target.HasEffect<PolymorphEffect>()) return 0;
+
             return target switch
             {
                 Player player => player.EquippedArmor?.Defense ?? 0,

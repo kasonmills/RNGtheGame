@@ -26,7 +26,6 @@ RNGtheGame/
 │   │   │
 │   │   ├── enemies/
 │   │   │   ├── enemy_base.cs            # Base enemy
-│   │   │   ├── enemy_ai.cs              # Enemy decision-making
 │   │   │   ├── enemy_types/
 │   │   │   │   ├── standard_enemy.cs    # The standard enemy + EnemyProfile (multipliers, behaviour)
 │   │   │   │   ├── enemy_roster.cs      # The 15 regular enemies' profiles (docs/enemy_roster.md)
@@ -71,6 +70,7 @@ RNGtheGame/
 │   │
 │   ├── combat/
 │   │   ├── combat_manager.cs            # Runs a fight (non-blocking, event-driven, multi-enemy)
+│   │   ├── combat_ai.cs                 # The one decision-maker for enemies and auto companions (actions and targets)
 │   │   ├── combat_action.cs             # One combat action (attack, ability, item, defend, flee, surrender, reposition)
 │   │   ├── formation.cs                 # The party's 4 slots and the row rules (front/back)
 │   │   ├── fight_rules.cs               # Special rules for one fight (the army camp's waves)
@@ -83,6 +83,7 @@ RNGtheGame/
 │   │   ├── ability.cs                   # Base ability
 │   │   ├── ability_effect.cs            # Base effect (buffs/debuffs/damage over time)
 │   │   ├── consumable_effects.cs
+│   │   ├── condition_effects.cs         # The Demon Prince's conditions: Hexed, Weakened, Soul Siphon, Hellfire, Possessed, Polymorph
 │   │   ├── evasion_ability.cs
 │   │   ├── executioner_ability.cs
 │   │   ├── iron_will_ability.cs
@@ -218,6 +219,7 @@ RNGtheGame/
 │   ├── SlimeDragonAndCaptainTests.cs
 │   ├── LootGeneratorTests.cs
 │   ├── CombatManagerTests.cs
+│   ├── CombatAITests.cs                 # The one decision-maker: companion patterns and their 2:1 picks
 │   ├── DamageCalculatorTests.cs
 │   ├── PlayerTests.cs
 │   ├── QuestManagerTests.cs             # Switched off (see the .csproj)

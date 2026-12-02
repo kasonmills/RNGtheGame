@@ -20,6 +20,9 @@ namespace GameLogic.Entities.NPCs.Companions
     /// </summary>
     public class CompanionChance : CompanionBase
     {
+        /// <summary>Targets on auto: random (decided 2026-11-19).</summary>
+        public override Enemies.EnemyTargetPattern Targeting => Enemies.EnemyTargetPattern.Random;
+
         /// <summary>
         /// Top of the cat's damage roll - it never changes; only the bottom rises with his level
         /// </summary>
