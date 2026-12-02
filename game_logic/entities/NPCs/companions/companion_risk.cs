@@ -51,7 +51,7 @@ namespace GameLogic.Entities.NPCs.Companions
 
             // Equip starting weapon
             EquippedWeapon = Items.ItemDatabase.GetWeapon("rusty sword");
-            EquippedArmor = Items.ItemDatabase.GetArmor("rusty chainmail set");
+            EquippedArmor = Items.ItemDatabase.GetArmor("royal guard mail"); // His signature armor (2026-12-02)
         }
 
         /// <summary>

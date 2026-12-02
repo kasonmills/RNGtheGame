@@ -204,6 +204,7 @@ RNGtheGame/
 │   ├── DayNightTests.cs                 # The day/night clock, night enemies, shops closed at night
 │   ├── ArmyCampTests.cs                 # The army camp's waves, the pot, surrendering
 │   ├── FormationTests.cs                # Formation slots, rows, Reposition, the 2:1 targeting
+│   ├── ItemCatalogTests.cs              # The catalog trim: what's in play, signature and dormant items
 │   ├── GameSettingsTests.cs
 │   ├── StatisticsTrackerTests.cs
 │   ├── StatisticsWiringTests.cs

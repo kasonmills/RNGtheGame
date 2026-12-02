@@ -17,7 +17,7 @@ namespace GameLogic.Abilities
             Name = "Precision Training";
             Description = "Your expertise in combat techniques improves the accuracy of you and your allies, making attacks more likely to hit.";
             IsPassive = true;
-            Rarity = AbilityRarity.Rare;  // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+            Rarity = AbilityRarity.Rare;  // Was Epic - stays Rare (decided 2026-11-24)
 
             // Passive abilities don't have cooldown or targeting
             Cooldown = 0;

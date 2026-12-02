@@ -1,6 +1,7 @@
 using System;
 using Xunit;
 using GameLogic.Progression;
+using GameLogic.Items;
 
 namespace GameLogic.Tests
 {
@@ -121,6 +122,36 @@ namespace GameLogic.Tests
             }
 
             Assert.True(sawEmptyResult);
+        }
+
+        #endregion
+
+        #region Rarity
+
+        [Fact]
+        public void RolledRarity_DropsAnItemThatReallyHasIt()
+        {
+            // Every roll is pushed up to Legendary (MinRarity) - the drop must be a real
+            // Legendary from the keep-list, not a relabelled Rusty Sword (fixed 2026-12-02)
+            var generator = new LootGenerator(new Random(5));
+            var table = new LootTable("Legendary only", LootSourceType.Chest);
+            table.AddEntry(new LootEntry(ItemCategory.Weapon, weight: 1, minRarity: ItemRarity.Legendary));
+            table.AddEntry(new LootEntry(ItemCategory.Armor, weight: 1, minRarity: ItemRarity.Legendary));
+
+            int drops = 0;
+            for (int i = 0; i < 100; i++)
+            {
+                foreach (var item in generator.GenerateLoot(table, playerLevel: 10).Items)
+                {
+                    drops++;
+                    Assert.Equal(ItemRarity.Legendary, item.Rarity);
+                    var expected = item is Weapon
+                        ? ItemDatabase.GetWeapon(item.Name).Rarity
+                        : ItemDatabase.GetArmor(item.Name).Rarity;
+                    Assert.Equal(ItemRarity.Legendary, expected); // Its own definition says so
+                }
+            }
+            Assert.Equal(100, drops); // One drop per roll - none lost to a failed pick
         }
 
         #endregion

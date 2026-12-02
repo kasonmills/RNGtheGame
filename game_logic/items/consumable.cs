@@ -148,6 +148,16 @@ namespace GameLogic.Items
         }
 
         /// <summary>
+        /// What a healing sweet (ConsumableType.HealthPotion) restores to this target:
+        /// EffectPower % of their max HP, rounded, at least 1. 0 for anything else.
+        /// </summary>
+        public int GetHealAmount(Entities.Entity target)
+        {
+            if (Type != ConsumableType.HealthPotion || target == null) return 0;
+            return Math.Max(1, (int)Math.Round(target.MaxHealth * EffectPower / 100.0, MidpointRounding.AwayFromZero));
+        }
+
+        /// <summary>
         /// Get the duration in turns for buff potions based on level
         /// Level 1-5: 1 turn
         /// Level 6-10: 2 turns
@@ -249,8 +259,10 @@ namespace GameLogic.Items
             switch (Type)
             {
                 case ConsumableType.HealthPotion:
-                    target.Heal(EffectPower);
-                    GameLog.Write($"{usedText} and restored {EffectPower} HP!");
+                    // Healing sweets heal a % of the target's max HP (2026-12-02)
+                    int healAmount = GetHealAmount(target);
+                    target.Heal(healAmount);
+                    GameLog.Write($"{usedText} and restored {healAmount} HP!");
                     break;
 
                 case ConsumableType.BuffPotion:

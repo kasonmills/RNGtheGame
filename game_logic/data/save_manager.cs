@@ -584,9 +584,23 @@ namespace GameLogic.Data
                 foreach (var serializedItem in saveData.InventoryItems)
                 {
                     Item item = DeserializeItem(serializedItem);
-                    if (item != null)
+                    if (item == null) continue;
+
+                    // Gear stopped stacking (2026-12-02): an old save's stack of weapons or
+                    // armor comes back as that many separate pieces
+                    int copies = 1;
+                    if (!item.IsStackable && item.Quantity > 1)
                     {
-                        player.Inventory.AddItem(item);
+                        copies = item.Quantity;
+                        item.Quantity = 1;
+                    }
+
+                    player.Inventory.AddItem(item);
+                    for (int copy = 1; copy < copies; copy++)
+                    {
+                        var extra = DeserializeItem(serializedItem);
+                        extra.Quantity = 1;
+                        player.Inventory.AddItem(extra);
                     }
                 }
             }

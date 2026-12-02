@@ -17,7 +17,7 @@ namespace GameLogic.Abilities
             Name = "Swift Tactics";
             Description = "Your tactical expertise and battlefield coordination allow your companions to move and react faster in combat.";
             IsPassive = true;
-            Rarity = AbilityRarity.Rare;  // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+            Rarity = AbilityRarity.Rare;  // Was Epic - stays Rare (decided 2026-11-24)
 
             // Passive abilities don't have cooldown or targeting
             Cooldown = 0;

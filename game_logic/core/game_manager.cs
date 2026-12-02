@@ -435,7 +435,7 @@ namespace GameLogic.Core
 
             // A new player starts with no items, so give one for the tutorial's "use an item"
             // step (core/ to-do 1, decided 2026-10-13)
-            _player.Inventory.AddItem(Items.ItemDatabase.GetConsumable("minor health potion"));
+            _player.Inventory.AddItem(Items.ItemDatabase.GetConsumable("honey drop")); // Was a Minor Health Potion (sweets - 2026-12-02)
 
             ChangeState(GameState.Combat);
             PushState(GameState.Tutorial);

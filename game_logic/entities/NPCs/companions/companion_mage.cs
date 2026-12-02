@@ -12,6 +12,12 @@ namespace GameLogic.Entities.NPCs.Companions
     /// </summary>
     public class CompanionMage : CompanionBase
     {
+        /// <summary>
+        /// A caster - placed in the back row when she joins (decided 2026-12-01). Placement
+        /// only: her Stiletto still takes the back row's melee cut.
+        /// </summary>
+        public override bool PrefersBackRow => true;
+
         public override string PassiveBonusDescription => "+15% Spell Damage (Staff weapons)";
 
         private bool _passiveApplied = false;
@@ -45,7 +51,7 @@ namespace GameLogic.Entities.NPCs.Companions
             UniqueAbility = new ArcaneBlastAbility(this);
 
             // Equip starting weapon
-            EquippedWeapon = Items.ItemDatabase.GetWeapon("wooden staff");
+            EquippedWeapon = Items.ItemDatabase.GetWeapon("stiletto"); // Staves are dormant (2026-12-01)
             EquippedArmor = Items.ItemDatabase.GetArmor("tattered cloth set");
         }
 

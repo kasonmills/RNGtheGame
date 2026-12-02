@@ -304,7 +304,7 @@ namespace GameLogic.Items
                     maxDamage: 40,
                     critChance: 18,
                     accuracy: 90,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 800,
                     minDamageUpgradeRange: (1, 2),
@@ -320,7 +320,7 @@ namespace GameLogic.Items
                     maxDamage: 38,
                     critChance: 20,
                     accuracy: 89,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 750,
                     minDamageUpgradeRange: (1, 2),
@@ -336,7 +336,7 @@ namespace GameLogic.Items
                     maxDamage: 39,
                     critChance: 19,
                     accuracy: 91,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 820,
                     minDamageUpgradeRange: (1, 2),
@@ -678,7 +678,7 @@ namespace GameLogic.Items
                     maxDamage: 48,
                     critChance: 22,
                     accuracy: 78,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1200,
                     minDamageUpgradeRange: (0, 2),
@@ -694,7 +694,7 @@ namespace GameLogic.Items
                     maxDamage: 50,
                     critChance: 23,
                     accuracy: 77,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1300,
                     minDamageUpgradeRange: (0, 2),
@@ -710,7 +710,7 @@ namespace GameLogic.Items
                     maxDamage: 49,
                     critChance: 21,
                     accuracy: 79,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1250,
                     minDamageUpgradeRange: (0, 2),
@@ -1052,7 +1052,7 @@ namespace GameLogic.Items
                     maxDamage: 45,
                     critChance: 30,
                     accuracy: 68,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1100,
                     minDamageUpgradeRange: (0, 1),
@@ -1068,7 +1068,7 @@ namespace GameLogic.Items
                     maxDamage: 47,
                     critChance: 31,
                     accuracy: 67,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1150,
                     minDamageUpgradeRange: (0, 1),
@@ -1084,7 +1084,7 @@ namespace GameLogic.Items
                     maxDamage: 46,
                     critChance: 29,
                     accuracy: 69,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1120,
                     minDamageUpgradeRange: (0, 1),
@@ -1426,7 +1426,7 @@ namespace GameLogic.Items
                     maxDamage: 42,
                     critChance: 30,
                     accuracy: 97,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1050,
                     minDamageUpgradeRange: (0, 1),
@@ -1442,7 +1442,7 @@ namespace GameLogic.Items
                     maxDamage: 44,
                     critChance: 31,
                     accuracy: 98,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1100,
                     minDamageUpgradeRange: (0, 1),
@@ -1458,7 +1458,7 @@ namespace GameLogic.Items
                     maxDamage: 43,
                     critChance: 29,
                     accuracy: 96,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1080,
                     minDamageUpgradeRange: (0, 1),
@@ -1800,7 +1800,7 @@ namespace GameLogic.Items
                     maxDamage: 38,
                     critChance: 15,
                     accuracy: 97,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 950,
                     minDamageUpgradeRange: (1, 3),
@@ -1816,7 +1816,7 @@ namespace GameLogic.Items
                     maxDamage: 40,
                     critChance: 16,
                     accuracy: 98,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1000,
                     minDamageUpgradeRange: (1, 3),
@@ -1832,7 +1832,7 @@ namespace GameLogic.Items
                     maxDamage: 39,
                     critChance: 14,
                     accuracy: 96,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 980,
                     minDamageUpgradeRange: (1, 3),
@@ -2174,7 +2174,7 @@ namespace GameLogic.Items
                     maxDamage: 48,
                     critChance: 25,
                     accuracy: 90,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1000,
                     minDamageUpgradeRange: (0, 1),
@@ -2190,7 +2190,7 @@ namespace GameLogic.Items
                     maxDamage: 50,
                     critChance: 26,
                     accuracy: 91,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1050,
                     minDamageUpgradeRange: (0, 1),
@@ -2206,7 +2206,7 @@ namespace GameLogic.Items
                     maxDamage: 49,
                     critChance: 24,
                     accuracy: 89,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1020,
                     minDamageUpgradeRange: (0, 1),
@@ -2280,14 +2280,15 @@ namespace GameLogic.Items
                     maxDamageUpgradeRange: (1, 7)    // Crossbow: +1 to +7 max damage (extreme range like bow)
                 ),
 
-                // Boon's own crossbow - not in GetAllWeapons(), so it never drops as loot
-                // or shows up in shops. Damage/crit are placeholders; the 95% accuracy is decided.
+                // Boon's own crossbow - a signature item, not on the keep-list, so it never
+                // drops as loot or shows up in shops. 10-20 (the Heavy Crossbow's damage) and
+                // 95% accuracy, decided 2026-11-24.
                 "boon's crossbow" => new Weapon(
                     "Boon's Crossbow",
                     "A mechanical crossbow Boon built himself. In his hands, it doesn't miss.",
                     WeaponType.Crossbow,
-                    minDamage: 6,
-                    maxDamage: 12,
+                    minDamage: 10,
+                    maxDamage: 20,
                     critChance: 5,
                     accuracy: 95,
                     ItemRarity.Uncommon,
@@ -2566,7 +2567,7 @@ namespace GameLogic.Items
                     maxDamage: 52,
                     critChance: 18,
                     accuracy: 97,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1100,
                     minDamageUpgradeRange: (0, 1),
@@ -2582,7 +2583,7 @@ namespace GameLogic.Items
                     maxDamage: 54,
                     critChance: 19,
                     accuracy: 98,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1150,
                     minDamageUpgradeRange: (0, 1),
@@ -2598,7 +2599,7 @@ namespace GameLogic.Items
                     maxDamage: 51,
                     critChance: 20,
                     accuracy: 99,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1080,
                     minDamageUpgradeRange: (0, 1),
@@ -2940,7 +2941,7 @@ namespace GameLogic.Items
                     maxDamage: 30,
                     critChance: 24,
                     accuracy: 96,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 900,
                     minDamageUpgradeRange: (1, 3),
@@ -2956,7 +2957,7 @@ namespace GameLogic.Items
                     maxDamage: 32,
                     critChance: 25,
                     accuracy: 97,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 950,
                     minDamageUpgradeRange: (1, 3),
@@ -2972,7 +2973,7 @@ namespace GameLogic.Items
                     maxDamage: 31,
                     critChance: 23,
                     accuracy: 95,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 920,
                     minDamageUpgradeRange: (1, 3),
@@ -3314,7 +3315,7 @@ namespace GameLogic.Items
                     maxDamage: 30,
                     critChance: 38,
                     accuracy: 90,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 850,
                     minDamageUpgradeRange: (0, 1),
@@ -3330,7 +3331,7 @@ namespace GameLogic.Items
                     maxDamage: 32,
                     critChance: 39,
                     accuracy: 91,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 900,
                     minDamageUpgradeRange: (0, 1),
@@ -3346,7 +3347,7 @@ namespace GameLogic.Items
                     maxDamage: 31,
                     critChance: 37,
                     accuracy: 89,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 870,
                     minDamageUpgradeRange: (0, 1),
@@ -3408,32 +3409,47 @@ namespace GameLogic.Items
         }
 
         /// <summary>
-        /// Get all available weapons
+        /// The weapons in play (the catalog trim - docs/catalog_trim.md, final 2026-11-24):
+        /// 7 types × 6 = 42, two Common, two Uncommon, one Rare and one Legendary each. Only
+        /// these drop as loot or appear in shops. Every other weapon in GetWeapon stays
+        /// dormant - it can still be made by name (old saves, companions' gear), but it never
+        /// drops. Staves and wands are dormant until after the MVP (decided 2026-12-01).
+        /// Signature items (Boon's Crossbow) are left out on purpose.
+        /// </summary>
+        public static readonly IReadOnlyList<string> WeaponsInPlay = new[]
+        {
+            // Sword
+            "Rusty Sword", "Iron Sword", "Steel Sword", "Bastard Sword", "Flamberge", "Excalibur",
+            // Dagger
+            "Rusty Dagger", "Stiletto", "Kris", "Main Gauche", "Fang of the Serpent", "Bloodletter",
+            // Axe
+            "Hand Axe", "Bearded Axe", "Double-Bladed Axe", "Battle Axe", "Thunderstrike Axe", "Ragnarok's Edge",
+            // Mace
+            "Wooden Club", "Flanged Mace", "Spiked Mace", "Maul", "Meteor Hammer", "The Peacemaker",
+            // Spear
+            "Hunting Spear", "Pike", "War Spear", "Naginata", "Celestial Halberd", "Gae Bolg",
+            // Bow
+            "Hunting Bow", "Yew Bow", "Longbow", "Elven Bow", "Windcaller Bow", "Failnaught",
+            // Crossbow
+            "Light Crossbow", "Arbalest", "Heavy Crossbow", "Dwarven Crossbow", "Dragonfire Crossbow", "Ballista Prime"
+        };
+
+        /// <summary>
+        /// The weapons that can drop or be stocked (WeaponsInPlay), with their type and rarity
+        /// read from each weapon's own definition, so the list can't drift from it.
         /// </summary>
         public static List<(string Name, WeaponType Type, ItemRarity Rarity)> GetAllWeapons()
         {
-            return new List<(string, WeaponType, ItemRarity)>
-            {
-                ("Rusty Sword", WeaponType.Sword, ItemRarity.Common),
-                ("Iron Sword", WeaponType.Sword, ItemRarity.Common),
-                ("Steel Sword", WeaponType.Sword, ItemRarity.Uncommon),
-                ("Rusty Axe", WeaponType.Axe, ItemRarity.Common),
-                ("Battle Axe", WeaponType.Axe, ItemRarity.Uncommon),
-                ("Blunt Mace", WeaponType.Mace, ItemRarity.Common),
-                ("Spiked Mace", WeaponType.Mace, ItemRarity.Uncommon),
-                ("Hunting Spear", WeaponType.Spear, ItemRarity.Common),
-                ("War Spear", WeaponType.Spear, ItemRarity.Uncommon),
-                ("Wooden Staff", WeaponType.Staff, ItemRarity.Common),
-                ("Arcane Staff", WeaponType.Staff, ItemRarity.Rare),
-                ("Hunting Bow", WeaponType.Bow, ItemRarity.Common),
-                ("Longbow", WeaponType.Bow, ItemRarity.Uncommon),
-                ("Light Crossbow", WeaponType.Crossbow, ItemRarity.Common),
-                ("Heavy Crossbow", WeaponType.Crossbow, ItemRarity.Uncommon),
-                ("Apprentice Wand", WeaponType.Wand, ItemRarity.Common),
-                ("Arcane Wand", WeaponType.Wand, ItemRarity.Uncommon),
-                ("Rusty Dagger", WeaponType.Dagger, ItemRarity.Common),
-                ("Assassin's Blade", WeaponType.Dagger, ItemRarity.Rare)
-            };
+            return WeaponsInPlay
+                .Select(name => GetWeapon(name))
+                .Select(weapon => (weapon.Name, weapon.Type, weapon.Rarity))
+                .ToList();
+        }
+
+        /// <summary>True when this weapon is in play (can drop or be stocked).</summary>
+        public static bool IsWeaponInPlay(string weaponName)
+        {
+            return WeaponsInPlay.Any(n => string.Equals(n, weaponName, StringComparison.OrdinalIgnoreCase));
         }
 
         #endregion
@@ -3700,6 +3716,19 @@ namespace GameLogic.Items
                     ItemRarity.Common,
                     level,
                     value: 40
+                ),
+
+                // Risk's own armor (added 2026-12-02) - a signature item, not on the keep-list,
+                // so it never drops or shows up in shops. The name is a placeholder for the
+                // writing pass.
+                "royal guard mail" => new Armor(
+                    "Royal Guard Mail",
+                    "Chainmail of the royal guard, kept in good repair.",
+                    ArmorType.Chainmail,
+                    defense: 30,
+                    ItemRarity.Uncommon,
+                    level,
+                    value: 0
                 ),
 
                 "patched chain armor" => new Armor(
@@ -4981,7 +5010,7 @@ namespace GameLogic.Items
                     "Ethereal cloth armor that phases between dimensions. Elite protection for Rogues and Mages.",
                     ArmorType.Cloth,
                     defense: 35,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 420
                 ),
@@ -4991,7 +5020,7 @@ namespace GameLogic.Items
                     "Armor woven from spectral silk, granting supernatural mobility.",
                     ArmorType.Cloth,
                     defense: 40,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 580
                 ),
@@ -5001,7 +5030,7 @@ namespace GameLogic.Items
                     "Ghostly cloth armor that deflects attacks through the ethereal plane.",
                     ArmorType.Cloth,
                     defense: 43,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 720
                 ),
@@ -5011,7 +5040,7 @@ namespace GameLogic.Items
                     "Mystical robes that blur the line between material and spirit.",
                     ArmorType.Cloth,
                     defense: 47,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 890
                 ),
@@ -5021,7 +5050,7 @@ namespace GameLogic.Items
                     "Cloth armor infused with the essence of the void itself.",
                     ArmorType.Cloth,
                     defense: 50,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Legendary, // was Epic - promoted to Legendary in the catalog trim (2026-11-24)
                     level,
                     value: 1050
                 ),
@@ -5032,7 +5061,7 @@ namespace GameLogic.Items
                     "Armor crafted from the hide of a fallen dragon. Exceptional protection.",
                     ArmorType.Leather,
                     defense: 50,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 720
                 ),
@@ -5042,7 +5071,7 @@ namespace GameLogic.Items
                     "Leather armor reinforced with basilisk scales, highly resistant to magic.",
                     ArmorType.Leather,
                     defense: 56,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 980
                 ),
@@ -5052,7 +5081,7 @@ namespace GameLogic.Items
                     "Sleek armor made from the skin of a massive serpent.",
                     ArmorType.Leather,
                     defense: 60,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1180
                 ),
@@ -5062,7 +5091,7 @@ namespace GameLogic.Items
                     "Leather armor from a wyvern, offering superior flexibility and protection.",
                     ArmorType.Leather,
                     defense: 65,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Legendary, // was Epic - promoted to Legendary in the catalog trim (2026-11-24)
                     level,
                     value: 1420
                 ),
@@ -5072,7 +5101,7 @@ namespace GameLogic.Items
                     "Legendary leather armor crafted from chimera hide, resistant to all elements.",
                     ArmorType.Leather,
                     defense: 70,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1680
                 ),
@@ -5083,7 +5112,7 @@ namespace GameLogic.Items
                     "Chainmail forged with dragon scales woven into the links.",
                     ArmorType.Chainmail,
                     defense: 70,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1150
                 ),
@@ -5093,7 +5122,7 @@ namespace GameLogic.Items
                     "Massive chainmail once worn by ancient titans.",
                     ArmorType.Chainmail,
                     defense: 77,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Legendary, // was Epic - promoted to Legendary in the catalog trim (2026-11-24)
                     level,
                     value: 1540
                 ),
@@ -5103,7 +5132,7 @@ namespace GameLogic.Items
                     "Heavy chainmail designed for warriors of immense strength.",
                     ArmorType.Chainmail,
                     defense: 83,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1890
                 ),
@@ -5113,7 +5142,7 @@ namespace GameLogic.Items
                     "Chainmail forged from the bones of a behemoth, nearly impenetrable.",
                     ArmorType.Chainmail,
                     defense: 89,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 2280
                 ),
@@ -5123,7 +5152,7 @@ namespace GameLogic.Items
                     "Chainmail crafted from adamantine, the strongest metal known.",
                     ArmorType.Chainmail,
                     defense: 95,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 2720
                 ),
@@ -5134,7 +5163,7 @@ namespace GameLogic.Items
                     "Full plate armor forged from dragon bones and reinforced with scales.",
                     ArmorType.Plate,
                     defense: 95,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1880
                 ),
@@ -5144,7 +5173,7 @@ namespace GameLogic.Items
                     "Massive plate armor that makes the wearer an unstoppable force.",
                     ArmorType.Plate,
                     defense: 103,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Legendary, // was Epic - promoted to Legendary in the catalog trim (2026-11-24)
                     level,
                     value: 2480
                 ),
@@ -5154,7 +5183,7 @@ namespace GameLogic.Items
                     "Plate armor designed for warriors who dominate the battlefield.",
                     ArmorType.Plate,
                     defense: 110,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 3020
                 ),
@@ -5164,7 +5193,7 @@ namespace GameLogic.Items
                     "Plate armor forged in the fires of titans, unmatched in durability.",
                     ArmorType.Plate,
                     defense: 117,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 3620
                 ),
@@ -5174,7 +5203,7 @@ namespace GameLogic.Items
                     "The ultimate heavy armor, turning the wearer into a living fortress.",
                     ArmorType.Plate,
                     defense: 125,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 4280
                 ),
@@ -5185,7 +5214,7 @@ namespace GameLogic.Items
                     "Robes woven from astral energy, channeling cosmic power.",
                     ArmorType.Robe,
                     defense: 30,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 620
                 ),
@@ -5195,7 +5224,7 @@ namespace GameLogic.Items
                     "Robes that shimmer with the light of distant stars.",
                     ArmorType.Robe,
                     defense: 35,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 860
                 ),
@@ -5205,7 +5234,7 @@ namespace GameLogic.Items
                     "Robes infused with the power of all four elements.",
                     ArmorType.Robe,
                     defense: 38,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1050
                 ),
@@ -5215,7 +5244,7 @@ namespace GameLogic.Items
                     "Robes worn by masters of the arcane arts, amplifying magical power.",
                     ArmorType.Robe,
                     defense: 41,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1280
                 ),
@@ -5225,7 +5254,7 @@ namespace GameLogic.Items
                     "Holy robes blessed by celestial beings, radiating divine energy.",
                     ArmorType.Robe,
                     defense: 45,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1540
                 ),
@@ -5236,7 +5265,7 @@ namespace GameLogic.Items
                     "Shield covered in dragon scales, offering exceptional protection.",
                     ArmorType.Shield,
                     defense: 60,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 980
                 ),
@@ -5246,7 +5275,7 @@ namespace GameLogic.Items
                     "Legendary shield once carried by titan warriors.",
                     ArmorType.Shield,
                     defense: 66,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1320
                 ),
@@ -5256,7 +5285,7 @@ namespace GameLogic.Items
                     "Shield that has protected countless heroes in battle.",
                     ArmorType.Shield,
                     defense: 71,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1620
                 ),
@@ -5266,7 +5295,7 @@ namespace GameLogic.Items
                     "Massive shield that can withstand any assault.",
                     ArmorType.Shield,
                     defense: 75,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 1960
                 ),
@@ -5276,7 +5305,7 @@ namespace GameLogic.Items
                     "Shield said to make its bearer nearly invincible.",
                     ArmorType.Shield,
                     defense: 80,
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - cut in the catalog trim (dormant)
                     level,
                     value: 2340
                 ),
@@ -5286,204 +5315,40 @@ namespace GameLogic.Items
         }
 
         /// <summary>
-        /// Get all available armor
+        /// The armor in play (the catalog trim - docs/catalog_trim.md, final 2026-11-24):
+        /// 4 weight types × 6 = 24, two Common, two Uncommon, one Rare and one Legendary each.
+        /// Only these drop as loot or appear in shops. Every other piece in GetArmor stays
+        /// dormant (Robes and Shields included) - it can still be made by name, but it never
+        /// drops. Signature items (Royal Guard Mail) are left out on purpose.
+        /// </summary>
+        public static readonly IReadOnlyList<string> ArmorInPlay = new[]
+        {
+            // Cloth
+            "Tattered Cloth Set", "Rough Linen Set", "Durable Linen Set", "Reinforced Silk Garb", "Windwalker's Vestments", "Voidweave Vestments",
+            // Leather
+            "Worn Leather Armor", "Studded Leather Armor", "Hardened Leather Set", "Riveted Leather Armor", "Shadowstep Armor", "Wyvern Leather Set",
+            // Chainmail
+            "Rusty Chainmail Set", "Soldier's Chainmail", "Knight's Chainmail", "Masterwork Chainmail", "Mithril Chain Set", "Titan's Chainmail",
+            // Plate
+            "Battered Plate Set", "Foot Soldier's Plate", "Knight's Plate Armor", "Masterwork Plate Set", "General's War Plate", "Dreadnought Plate"
+        };
+
+        /// <summary>
+        /// The armor that can drop or be stocked (ArmorInPlay), with type, slot and rarity read
+        /// from each piece's own definition, so the list can't drift from it.
         /// </summary>
         public static List<(string Name, ArmorType Type, ArmorSlot Slot, ItemRarity Rarity)> GetAllArmor()
         {
-            return new List<(string, ArmorType, ArmorSlot, ItemRarity)>
-            {
-                // COMMON ARMOR (72 total)
+            return ArmorInPlay
+                .Select(name => GetArmor(name))
+                .Select(armor => (armor.Name, armor.Type, armor.Slot, armor.Rarity))
+                .ToList();
+        }
 
-                // Cloth - Common (12)
-                ("Tattered Cloth Set", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Simple Cloth Armor", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Patched Cloth Garb", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Worn Traveler's Clothes", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Rough Linen Set", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Peasant's Garb", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Cotton Padding", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Merchant's Attire", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Quilted Cloth Armor", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Reinforced Tunic", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Thick Cloth Wraps", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Sturdy Linen Armor", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Common),
-
-                // Leather - Common (12)
-                ("Cracked Leather Set", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Worn Leather Armor", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Rough Hide Armor", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Simple Leather Set", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Hunting Leathers", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Scout's Leather", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Toughened Hide Set", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Traveler's Leathers", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Reinforced Leather Armor", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Thick Hide Armor", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Boiled Leather Set", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Studded Leather Armor", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Common),
-
-                // Chainmail - Common (12)
-                ("Rusty Chainmail Set", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Patched Chain Armor", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Old Chainmail", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Iron Chain Set", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Simple Chainmail", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Militia Chain Armor", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Basic Mail Set", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Soldier's Chainmail", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Reinforced Chain Set", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Heavy Iron Mail", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Double-Link Chainmail", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Layered Chain Armor", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Common),
-
-                // Plate - Common (12)
-                ("Battered Plate Set", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Scrap Plate Armor", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Dented Iron Plate", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Crude Plate Set", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Basic Iron Plate", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Foot Soldier's Plate", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Iron Full Plate", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Garrison Plate Armor", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Reinforced Iron Plate", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Heavy Plate Set", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Battle-Worn Plate", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Tempered Iron Plate", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Common),
-
-                // Robe - Common (12)
-                ("Tattered Apprentice Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Simple Novice Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Initiate's Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Scholar's Garb", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Acolyte's Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Mage Apprentice Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Woven Silk Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Mystic's Vestments", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Enchanted Cloth Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Adept's Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Runed Mage Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Warded Silk Vestments", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Common),
-
-                // Shield - Common (12)
-                ("Wooden Buckler", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Cracked Round Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Small Wooden Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Leather-Bound Buckler", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Iron-Banded Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Round Wooden Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Militia Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Iron Heater Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Reinforced Kite Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Soldier's Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Heavy Wooden Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Common),
-                ("Iron-Rimmed Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Common),
-
-                // UNCOMMON ARMOR (42 total)
-
-                // Cloth - Uncommon (7)
-                ("Reinforced Cloth Set", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Sturdy Cotton Armor", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Durable Linen Set", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Padded Silk Armor", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Woven Hemp Set", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Layered Cloth Armor", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Reinforced Silk Garb", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Uncommon),
-
-                // Leather - Uncommon (7)
-                ("Hardened Leather Set", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Quality Hide Armor", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Reinforced Boiled Leather", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Studded Ranger Armor", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Heavy Leather Set", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Riveted Leather Armor", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Superior Studded Leather", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Uncommon),
-
-                // Chainmail - Uncommon (7)
-                ("Steel Chainmail Set", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Reinforced Mail Armor", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Heavy Steel Chain", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Knight's Chainmail", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Triple-Link Mail", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Veteran's Chain Armor", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Masterwork Chainmail", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Uncommon),
-
-                // Plate - Uncommon (7)
-                ("Steel Plate Set", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Knight's Plate Armor", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Reinforced Steel Plate", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Heavy Steel Plate", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Fortress Plate Armor", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Polished Steel Plate", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Masterwork Plate Set", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Uncommon),
-
-                // Robe - Uncommon (7)
-                ("Enchanted Apprentice Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Adept's Enchanted Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Scholar's Warded Garb", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Mage's Silk Vestments", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Runed Cloth Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Battlemage Vestments", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Enchanted Silk Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Uncommon),
-
-                // Shield - Uncommon (7)
-                ("Steel Round Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Reinforced Kite Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Steel Heater Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Knight's Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Reinforced Tower Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Steel-Banded Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Uncommon),
-                ("Guardian's Bulwark", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Uncommon),
-
-                // RARE ARMOR (36 total)
-
-                // Cloth - Rare (6)
-                ("Shadowed Cloth Set", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Silent Stalker Garb", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Night Weaver's Attire", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Crimson Silk Armor", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Windwalker's Vestments", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Master Assassin's Garb", ArmorType.Cloth, ArmorSlot.FullSet, ItemRarity.Rare),
-
-                // Leather - Rare (6)
-                ("Hunter's Pride Armor", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Ranger's Masterwork Set", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Tracker's Elite Leathers", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Shadowstep Armor", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Beast Lord's Hide", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Windstrider Leathers", ArmorType.Leather, ArmorSlot.FullSet, ItemRarity.Rare),
-
-                // Chainmail - Rare (6)
-                ("Champion's Chainmail", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Crusader's Mail", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Mithril Chain Set", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Commander's Mail Armor", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Warlord's Chain Set", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Blessed Mithril Mail", ArmorType.Chainmail, ArmorSlot.FullSet, ItemRarity.Rare),
-
-                // Plate - Rare (6)
-                ("Warlord's Plate Set", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Commander's Full Plate", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Mithril Plate Armor", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("General's War Plate", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Champion's Plate Set", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Crusader's Holy Plate", ArmorType.Plate, ArmorSlot.FullSet, ItemRarity.Rare),
-
-                // Robe - Rare (6)
-                ("Archmage Apprentice Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Sorcerer's Vestments", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Warlock's Binding Robe", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Enchanter's Silk Set", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Mystic Sage Robes", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Stormweaver Vestments", ArmorType.Robe, ArmorSlot.FullSet, ItemRarity.Rare),
-
-                // Shield - Rare (6)
-                ("Defender's Bastion", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Knight Commander's Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Tower of Adamant", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Guardian's Oath Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Mithril War Shield", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Rare),
-                ("Bulwark of Champions", ArmorType.Shield, ArmorSlot.FullSet, ItemRarity.Rare)
-            };
+        /// <summary>True when this armor is in play (can drop or be stocked).</summary>
+        public static bool IsArmorInPlay(string armorName)
+        {
+            return ArmorInPlay.Any(n => string.Equals(n, armorName, StringComparison.OrdinalIgnoreCase));
         }
 
         #endregion
@@ -5493,42 +5358,77 @@ namespace GameLogic.Items
         /// <summary>
         /// Get a consumable by name
         /// </summary>
+        /// <summary>
+        /// Old consumable names (saves, older code) and what they are now: the health potions
+        /// became sweets, and the Golden Toffee replaced the Elixir of Vitality (2026-12-02).
+        /// </summary>
+        private static readonly Dictionary<string, string> RenamedConsumables = new Dictionary<string, string>
+        {
+            ["minor health potion"] = "honey drop",
+            ["health potion"] = "sugar plum",
+            ["greater health potion"] = "rock candy",
+            ["elixir of vitality"] = "golden toffee"
+        };
+
+        /// <summary>
+        /// Consumables shops never stock - drops only (decided 2026-11-23).
+        /// </summary>
+        public static readonly IReadOnlyList<string> ConsumablesNeverStocked = new[] { "Golden Toffee" };
+
         public static Consumable GetConsumable(string consumableName, int level = 1, int quantity = 1)
         {
-            var consumable = consumableName.ToLower() switch
+            string key = consumableName.ToLower();
+            if (RenamedConsumables.TryGetValue(key, out var newName)) key = newName;
+
+            var consumable = key switch
             {
-                // Health Potions
-                "minor health potion" => new Consumable(
-                    "Minor Health Potion",
-                    "Restores a small amount of health.",
+                // Healing sweets (decided 2026-11-23, built 2026-12-02 - they replaced the health
+                // potions): each heals a % of the target's max HP (EffectPower is the %). Always
+                // level 1, so they stack and the % never changes. Sold by the Shop Keeper, except
+                // the Golden Toffee (drops only).
+                "honey drop" => new Consumable(
+                    "Honey Drop",
+                    "A sticky drop of honey candy. Restores 20% of max health.",
                     ConsumableType.HealthPotion,
-                    effectPower: 25,
+                    effectPower: 20,
                     ItemRarity.Common,
-                    level,
-                    value: 10
+                    1,
+                    value: 15
                 ),
 
-                "health potion" => new Consumable(
-                    "Health Potion",
-                    "Restores a moderate amount of health.",
+                "sugar plum" => new Consumable(
+                    "Sugar Plum",
+                    "A sugared plum. Restores 40% of max health.",
                     ConsumableType.HealthPotion,
-                    effectPower: 50,
+                    effectPower: 40,
                     ItemRarity.Common,
-                    level,
-                    value: 25
+                    1,
+                    value: 40
                 ),
 
-                "greater health potion" => new Consumable(
-                    "Greater Health Potion",
-                    "Restores a large amount of health.",
+                "rock candy" => new Consumable(
+                    "Rock Candy",
+                    "A hard crystal of sugar. Restores 75% of max health.",
+                    ConsumableType.HealthPotion,
+                    effectPower: 75,
+                    ItemRarity.Uncommon,
+                    1,
+                    value: 100
+                ),
+
+                // Value 179 so it sells back for 125 (Rare sells at 70% of value)
+                "golden toffee" => new Consumable(
+                    "Golden Toffee",
+                    "A rare golden toffee. Restores all health.",
                     ConsumableType.HealthPotion,
                     effectPower: 100,
-                    ItemRarity.Uncommon,
-                    level,
-                    value: 60
+                    ItemRarity.Rare,
+                    1,
+                    value: 179
                 ),
 
-                // Food
+                // Food - dormant (2026-12-02): not in GetAllConsumables, so it never drops or
+                // is stocked; old saves still load it
                 "bread" => new Consumable(
                     "Bread",
                     "Simple bread that restores a bit of health.",
@@ -5549,23 +5449,13 @@ namespace GameLogic.Items
                     value: 8
                 ),
 
-                // Elixirs (Rare and expensive multi-effect consumables)
-                "elixir of vitality" => new Consumable(
-                    "Elixir of Vitality",
-                    "A powerful elixir that greatly restores health.",
-                    ConsumableType.Elixir,
-                    effectPower: 150,
-                    ItemRarity.Rare,
-                    level,
-                    value: 100
-                ),
-
+                // Elixirs (the Elixir of Vitality was replaced by the Golden Toffee - 2026-12-02)
                 "combat elixir" => new Consumable(
                     "Combat Elixir",
                     "A rare elixir that boosts both attack and defense simultaneously for 1 turn.",
                     ConsumableType.Elixir,
                     effectPower: 30, // Not directly used, effects calculated by level in Use()
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Rare, // was Epic - becomes a spell in Phase 6
                     level,
                     value: 200
                 ),
@@ -5610,7 +5500,7 @@ namespace GameLogic.Items
                     "Revives a fallen ally with substantial health restoration, nearly full strength.",
                     ConsumableType.RevivePotion,
                     effectPower: 0, // Not used - revival scales with level in UseRevivePotion()
-                    ItemRarity.Rare, // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                    ItemRarity.Legendary, // was Epic - Legendary from the catalog trim (2026-11-24)
                     Math.Clamp(level, 9, 10), // Levels 9-10
                     value: 200
                 ),
@@ -5629,16 +5519,15 @@ namespace GameLogic.Items
         {
             return new List<(string, ConsumableType, ItemRarity)>
             {
-                ("Minor Health Potion", ConsumableType.HealthPotion, ItemRarity.Common),
-                ("Health Potion", ConsumableType.HealthPotion, ItemRarity.Common),
-                ("Greater Health Potion", ConsumableType.HealthPotion, ItemRarity.Uncommon),
-                ("Bread", ConsumableType.Food, ItemRarity.Common),
-                ("Cooked Meat", ConsumableType.Food, ItemRarity.Common),
-                ("Elixir of Vitality", ConsumableType.Elixir, ItemRarity.Rare),
-                ("Combat Elixir", ConsumableType.Elixir, ItemRarity.Rare), // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                ("Honey Drop", ConsumableType.HealthPotion, ItemRarity.Common),
+                ("Sugar Plum", ConsumableType.HealthPotion, ItemRarity.Common),
+                ("Rock Candy", ConsumableType.HealthPotion, ItemRarity.Uncommon),
+                ("Golden Toffee", ConsumableType.HealthPotion, ItemRarity.Rare),   // Never stocked (ConsumablesNeverStocked)
+                // Bread and Cooked Meat are dormant (2026-12-02)
+                ("Combat Elixir", ConsumableType.Elixir, ItemRarity.Rare), // was Epic - becomes a spell in Phase 6
                 ("Minor Revival Potion", ConsumableType.RevivePotion, ItemRarity.Uncommon),
                 ("Revival Potion", ConsumableType.RevivePotion, ItemRarity.Rare),
-                ("Greater Revival Potion", ConsumableType.RevivePotion, ItemRarity.Rare), // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+                ("Greater Revival Potion", ConsumableType.RevivePotion, ItemRarity.Legendary),
                 ("Antidote", ConsumableType.Antidote, ItemRarity.Common)
             };
         }
@@ -5741,16 +5630,20 @@ namespace GameLogic.Items
         }
 
         /// <summary>
-        /// Get a random item of a specific category
+        /// Get a random item of a specific category. With a rarity, the item is one that really
+        /// has it (picked by NearestRarity) - its rarity is never relabelled (2026-12-02).
+        /// Weapons and armor come from the keep-lists only (WeaponsInPlay, ArmorInPlay).
+        /// shopStock: picking a shop's stock - drops-only items are left out
+        /// (ConsumablesNeverStocked, components that aren't buyable).
         /// </summary>
-        public static Item GetRandomItem(ItemCategory category, Random rng, int level = 1)
+        public static Item GetRandomItem(ItemCategory category, Random rng, int level = 1, ItemRarity? rarity = null, bool shopStock = false)
         {
             return category switch
             {
-                ItemCategory.Weapon => GetRandomWeapon(rng, level),
-                ItemCategory.Armor => GetRandomArmor(rng, level),
-                ItemCategory.Consumable => GetRandomConsumable(rng, level),
-                ItemCategory.SpellComponent => GetRandomSpellComponent(rng),
+                ItemCategory.Weapon => GetRandomWeapon(rng, level, rarity),
+                ItemCategory.Armor => GetRandomArmor(rng, level, rarity),
+                ItemCategory.Consumable => GetRandomConsumable(rng, level, rarity, shopStock),
+                ItemCategory.SpellComponent => GetRandomSpellComponent(rng, rarity, soldBy: shopStock ? ComponentTrader.ShopKeeper : (ComponentTrader?)null),
                 _ => throw new ArgumentException($"Cannot generate random item for category {category}")
             };
         }
@@ -5770,71 +5663,76 @@ namespace GameLogic.Items
         /// Get a random spell component. Components have fixed rarities, so a rolled rarity
         /// picks among components of that rarity; if none exist at it, the nearest lower
         /// rarity is used (then the nearest higher). No rarity = any component.
-        /// purchasableOnly limits the pick to components a trader can stock.
+        /// soldBy limits the pick to the components that trader sells (a shop's stock).
         /// </summary>
-        public static SpellComponent GetRandomSpellComponent(Random rng, ItemRarity? rarity = null, bool purchasableOnly = false)
+        public static SpellComponent GetRandomSpellComponent(Random rng, ItemRarity? rarity = null, ComponentTrader? soldBy = null)
         {
-            var pool = SpellComponent.GetAllTypes(purchasableOnly);
+            var pool = SpellComponent.GetAllTypes(soldBy);
             if (pool.Count == 0)
                 throw new ArgumentException("No spell components available to generate.");
 
-            if (rarity != null)
-            {
-                var byRarity = Enum.GetValues(typeof(ItemRarity)).Cast<ItemRarity>()
-                    .OrderBy(r => r <= rarity.Value ? rarity.Value - r : 100 + (r - rarity.Value));
-                foreach (var r in byRarity)
-                {
-                    var matches = pool.Where(t => SpellComponent.GetRarity(t) == r).ToList();
-                    if (matches.Count > 0)
-                    {
-                        pool = matches;
-                        break;
-                    }
-                }
-            }
-
+            pool = NearestRarity(pool, SpellComponent.GetRarity, rarity);
             return new SpellComponent(pool[rng.Next(pool.Count)]);
         }
 
-        private static Weapon GetRandomWeapon(Random rng, int level)
+        /// <summary>
+        /// The items of the wanted rarity; if there are none, the nearest lower rarity that has
+        /// some, then the nearest higher. No rarity = the whole pool. Shared by every random
+        /// pick (loot, shops, army camp prizes, components).
+        /// </summary>
+        public static List<T> NearestRarity<T>(List<T> pool, Func<T, ItemRarity> rarityOf, ItemRarity? rarity)
         {
-            var weapons = GetAllWeapons();
-            var chosen = weapons[rng.Next(weapons.Count)];
-            return GetWeapon(chosen.Name, level);
+            if (rarity == null || pool.Count == 0) return pool;
+
+            var byNearness = Enum.GetValues(typeof(ItemRarity)).Cast<ItemRarity>()
+                .OrderBy(r => r <= rarity.Value ? rarity.Value - r : 100 + (r - rarity.Value));
+            foreach (var r in byNearness)
+            {
+                var matches = pool.Where(item => rarityOf(item) == r).ToList();
+                if (matches.Count > 0) return matches;
+            }
+            return pool;
         }
 
-        private static Armor GetRandomArmor(Random rng, int level)
+        /// <summary>
+        /// A random weapon found at this level - it comes with level-1 pre-rolled upgrades
+        /// (Weapon.PreRollUpgrades, 2026-12-02).
+        /// </summary>
+        private static Weapon GetRandomWeapon(Random rng, int level, ItemRarity? rarity = null)
         {
-            var armors = GetAllArmor();
+            var weapons = NearestRarity(GetAllWeapons(), w => w.Rarity, rarity);
+            var chosen = weapons[rng.Next(weapons.Count)];
+            var weapon = GetWeapon(chosen.Name, level);
+            weapon.PreRollUpgrades(rng);
+            return weapon;
+        }
+
+        private static Armor GetRandomArmor(Random rng, int level, ItemRarity? rarity = null)
+        {
+            var armors = NearestRarity(GetAllArmor(), a => a.Rarity, rarity);
             var chosen = armors[rng.Next(armors.Count)];
             return GetArmor(chosen.Name, level);
         }
 
-        private static Consumable GetRandomConsumable(Random rng, int level)
+        private static Consumable GetRandomConsumable(Random rng, int level, ItemRarity? rarity = null, bool shopStock = false)
         {
-            var consumables = GetAllConsumables();
+            var pool = GetAllConsumables()
+                .Where(c => !shopStock || !ConsumablesNeverStocked.Any(n => string.Equals(n, c.Name, StringComparison.OrdinalIgnoreCase)))
+                .ToList();
+            var consumables = NearestRarity(pool, c => c.Rarity, rarity);
             var chosen = consumables[rng.Next(consumables.Count)];
             return GetConsumable(chosen.Name, level, quantity: rng.Next(1, 5));
         }
 
         /// <summary>
-        /// Get a health potion appropriate for the given level
+        /// A healing sweet that suits the level: Rock Candy from 20, Sugar Plum from 10,
+        /// otherwise a Honey Drop (the sweets replaced the health potions - 2026-12-02)
         /// </summary>
         public static Consumable GetHealthPotion(int level)
         {
-            // Scale potion type based on level
-            if (level >= 20)
-            {
-                return GetConsumable("greater health potion", level);
-            }
-            else if (level >= 10)
-            {
-                return GetConsumable("health potion", level);
-            }
-            else
-            {
-                return GetConsumable("minor health potion", level);
-            }
+            if (level >= 20) return GetConsumable("rock candy");
+            if (level >= 10) return GetConsumable("sugar plum");
+            return GetConsumable("honey drop");
         }
 
         /// <summary>

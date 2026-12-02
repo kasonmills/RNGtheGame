@@ -125,7 +125,7 @@ namespace GameLogic.Core
         }
 
         /// <summary>
-        /// A small curated set of starter weapons (melee/ranged/rogue/caster) for the
+        /// A small curated set of starter weapons (sword, bow, dagger, spear) for the
         /// weapon-selection step of character creation.
         /// TODO-GODOT: render as a weapon-select screen.
         /// </summary>
@@ -136,7 +136,7 @@ namespace GameLogic.Core
                 ItemDatabase.GetWeapon("rusty sword"),
                 ItemDatabase.GetWeapon("hunting bow"),
                 ItemDatabase.GetWeapon("rusty dagger"),
-                ItemDatabase.GetWeapon("wooden staff")
+                ItemDatabase.GetWeapon("hunting spear") // Replaced the Wooden Staff (staves are dormant - 2026-12-01)
             };
         }
 

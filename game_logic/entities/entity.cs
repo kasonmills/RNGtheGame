@@ -44,11 +44,23 @@ namespace GameLogic.Entities
         }
 
         /// <summary>
-        /// Get effective speed for turn order (base speed + temporary modifier)
+        /// The speed cost of the armor worn (0 to -0.20 - Items.Armor.GetSpeedCost). The player
+        /// and NPCs give their armor's; enemies wear none.
+        /// </summary>
+        public virtual double ArmorSpeedCost => 0.0;
+
+        /// <summary>Speed after the armor's cost, rounded down (2026-12-02).</summary>
+        public int GetSpeedWithArmor()
+        {
+            return (int)(Speed * (1.0 + ArmorSpeedCost));
+        }
+
+        /// <summary>
+        /// Get effective speed for turn order (speed after armor + temporary modifier)
         /// </summary>
         public int GetEffectiveSpeed()
         {
-            return Math.Max(1, Speed + SpeedModifier);  // Minimum speed of 1
+            return Math.Max(1, GetSpeedWithArmor() + SpeedModifier);  // Minimum speed of 1
         }
 
         /// <summary>

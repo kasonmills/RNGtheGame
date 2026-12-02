@@ -1,6 +1,6 @@
 # Catalog trim - keep-list (draft for review)
 
-**Status: final, reviewed 2026-11-24** (drafted 2026-11-19). The build is in `to_do_list.md` (section 1, Items, loot and magic). The names are working names - the Legendaries get original names in the writing pass.
+**Status: final, reviewed 2026-11-24** (drafted 2026-11-19). **Built 2026-12-02** (testing notes in `to_do_list.md` section 3): the keep-list is `ItemDatabase.WeaponsInPlay` / `ArmorInPlay` - change it there and here together. The armor speed cost is `Armor.GetSpeedCost`. The names are working names - the Legendaries get original names in the writing pass.
 
 **Armor defense is a % reduction** (decided 2026-11-24): each hit is cut by defense / (defense + 100), so the defense numbers below stay as they are. Plate 25 = 20%, 30 = 23%, Legendary plate 103 = 51%. The total with Defend, Defense Boost and Bulwark is capped at 75%. Items not on this list stay in `item_database.cs` but dormant (no drops, no shop stock), so they can come back later.
 
@@ -149,7 +149,7 @@ Defense at level 1.
 | Uncommon | Masterwork Chainmail | 40 |
 | Rare | Mithril Chain Set | 52 |
 | Legendary | Titan's Chainmail ⬆ (was Epic) | 77 |
-| *Signature* | Royal Guard Mail (new, placeholder name - Uncommon, not a drop) | about 30 |
+| *Signature* | Royal Guard Mail (new, placeholder name - Uncommon, not a drop) | 30 |
 
 Royal Guard Mail is new (decided 2026-11-19): Risk's signature starting armor, replacing the Rusty Chainmail Set on him. It's the armor that leaves with him and gets the signature-item swap warning. Its name gets fixed in the writing pass, together with his "Royal Guard's Armor" block ability 🤫. The Rusty Chainmail Set stays in the list as a normal Common.
 

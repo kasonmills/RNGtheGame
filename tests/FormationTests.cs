@@ -35,7 +35,7 @@ namespace GameLogic.Tests
             return goblin;
         }
 
-        /// <summary>A fight with the player (slot 0) and a mage (staff - slot 2), on the player's turn.</summary>
+        /// <summary>A fight with the player (slot 0) and the mage (a back-row caster - slot 2), on the player's turn.</summary>
         private static (CombatManager combat, Player player, CompanionMage mage) FightWithMage()
         {
             var combat = new CombatManager(new RNGManager(seed: 42));
@@ -98,7 +98,7 @@ namespace GameLogic.Tests
             player.EquippedWeapon = ItemDatabase.GetWeapon("hunting bow");
             Assert.Equal(1.0, Formation.BackRowDamageMultiplier(player));
 
-            Assert.Equal(1.0, Formation.BackRowDamageMultiplier(new CompanionMage(1)));  // Staff
+            Assert.Equal(0.7, Formation.BackRowDamageMultiplier(new CompanionMage(1)));  // Stiletto - melee, even for a back-row caster
             Assert.Equal(0.7, Formation.BackRowDamageMultiplier(new CompanionChance())); // Cat form is melee
         }
 
@@ -116,9 +116,29 @@ namespace GameLogic.Tests
 
             Assert.Equal(1, slots[player]);
             Assert.Equal(0, slots[chance]); // Melee: first free in order
-            Assert.Equal(2, slots[mage]);   // Ranged: the back first
+            Assert.Equal(2, slots[mage]);   // A back-row caster: the back first
             Assert.Equal(1, player.FormationSlot); // The members themselves aren't changed
             Assert.Equal(1, chance.FormationSlot);
+        }
+
+        [Fact]
+        public void Casters_PreferTheBackRow_ButTheirSwingsAreStillMelee()
+        {
+            var mage = new CompanionMage(1);
+            var felicity = new CompanionFelicity(1);
+
+            // Placement: the flag, not the weapon (staves are dormant - 2026-12-01)
+            Assert.False(Formation.AttacksAtRange(mage));
+            Assert.True(Formation.PrefersBackRow(mage));
+            Assert.True(Formation.PrefersBackRow(felicity));
+            Assert.False(Formation.PrefersBackRow(new CompanionChance()));
+            Assert.False(Formation.PrefersBackRow(SwordPlayer()));
+
+            var bowPlayer = new Player("TestHero") { EquippedWeapon = ItemDatabase.GetWeapon("hunting bow") };
+            Assert.True(Formation.PrefersBackRow(bowPlayer)); // Ranged still goes to the back
+
+            // Damage: a melee swing from the back row keeps the 70% cut
+            Assert.Equal(0.7, Formation.BackRowDamageMultiplier(felicity));
         }
 
         #endregion

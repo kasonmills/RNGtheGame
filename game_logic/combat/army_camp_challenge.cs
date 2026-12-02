@@ -246,25 +246,13 @@ namespace GameLogic.Combat
         }
 
         /// <summary>
-        /// A random weapon or armor piece of the prize rarity (or the nearest lower one there
-        /// is) at the wave's level.
+        /// A random weapon or armor piece (half and half) of the prize rarity at the wave's
+        /// level, from the keep-list - the same picker as loot (ItemDatabase.GetRandomItem).
         /// </summary>
         private Item CreatePrize(ItemRarity rarity, int level)
         {
-            for (var r = rarity; r >= ItemRarity.Common; r--)
-            {
-                var weapons = ItemDatabase.GetAllWeapons().Where(w => w.Rarity == r).Select(w => w.Name).ToList();
-                var armor = ItemDatabase.GetAllArmor().Where(a => a.Rarity == r).Select(a => a.Name).ToList();
-                if (weapons.Count == 0 && armor.Count == 0) continue;
-
-                bool pickWeapon = armor.Count == 0 || (weapons.Count > 0 && _rng.Roll(1, 2) == 1);
-                if (pickWeapon)
-                {
-                    return ItemDatabase.GetWeapon(weapons[_rng.Next(0, weapons.Count)], level);
-                }
-                return ItemDatabase.GetArmor(armor[_rng.Next(0, armor.Count)], level);
-            }
-            return null;
+            var category = _rng.Roll(1, 2) == 1 ? ItemCategory.Weapon : ItemCategory.Armor;
+            return ItemDatabase.GetRandomItem(category, new RNGManagerRandomAdapter(_rng), level, rarity);
         }
 
         /// <summary>

@@ -5,13 +5,14 @@ using System.Linq;
 namespace GameLogic.Items
 {
     /// <summary>
-    /// Every spell component. Spells (not built yet) will spend these when cast.
-    /// Grouped by comment only - how components are categorized is still being designed.
+    /// Every spell component (41 - docs/spell_list.md). Spells (not built yet) will spend
+    /// these when cast. Each belongs to a SpellComponentGroup.
     /// </summary>
     public enum SpellComponentType
     {
-        // Crystals
+        // Rare (the crystal group)
         NegativityCrystal,
+        PhoenixEmber,       // Added 2026-11-24 for Rekindle - drops only
 
         // Lucky components
         Ladybug,
@@ -66,78 +67,113 @@ namespace GameLogic.Items
     }
 
     /// <summary>
+    /// The 7 component groups (decided 2026-11-23). A spell's 4th slot can ask for "any" of a
+    /// group (e.g. any bug). Rare is the crystal group - the Negativity Crystal and the
+    /// Phoenix Ember.
+    /// </summary>
+    public enum SpellComponentGroup
+    {
+        Rare,
+        Lucky,
+        Unlucky,
+        Mushrooms,
+        Berries,
+        Bugs,
+        Herbs
+    }
+
+    /// <summary>
+    /// Who sells a component (decided 2026-11-23): the Shop Keeper sells the Commons
+    /// (mushrooms, berries, herbs - 5 gold), the magic component seller the Uncommons (bugs,
+    /// lucky and unlucky charms - 20 gold), and the Rares are never sold. Everything can drop.
+    /// </summary>
+    public enum ComponentTrader
+    {
+        NotSold,
+        ShopKeeper,
+        MagicComponentSeller
+    }
+
+    /// <summary>
     /// A physical component spells need to be cast. Stackable, kept in the shared party bag.
     /// Unlike gear, a component's rarity is fixed - loot rolls pick which component drops
     /// rather than changing its rarity.
     /// </summary>
     public class SpellComponent : Item
     {
-        // PLACEHOLDER rarities, descriptions and purchasable flags - to be defined with the
-        // magic system. IsPurchasable = the trader can stock it for the player to buy.
-        // Components not purchasable only come from loot.
-        private static readonly Dictionary<SpellComponentType, (string Name, string Description, ItemRarity Rarity, bool IsPurchasable)> Data = new()
+        // Rarity, group and who sells it are decided (2026-11-23); descriptions are placeholders
+        // for the writing pass. Price comes from the rarity (GetValue).
+        private static readonly Dictionary<SpellComponentType, (string Name, string Description, ItemRarity Rarity, SpellComponentGroup Group, ComponentTrader SoldBy)> Data = new()
         {
-            [SpellComponentType.NegativityCrystal] = ("Negativity Crystal", "A crystal that increases negative probability.", ItemRarity.Rare, false),
+            [SpellComponentType.NegativityCrystal] = ("Negativity Crystal", "A crystal that increases negative probability.", ItemRarity.Rare, SpellComponentGroup.Rare, ComponentTrader.NotSold),
+            [SpellComponentType.PhoenixEmber] = ("Phoenix Ember", "An ember that never goes out. Rekindle's key component.", ItemRarity.Rare, SpellComponentGroup.Rare, ComponentTrader.NotSold),
 
-            [SpellComponentType.Ladybug] = ("Ladybug", "A lucky component.", ItemRarity.Uncommon, false),
-            [SpellComponentType.Horseshoe] = ("Horseshoe", "A lucky component.", ItemRarity.Uncommon, false),
-            [SpellComponentType.Bamboo] = ("Bamboo", "A lucky component.", ItemRarity.Uncommon, false),
-            [SpellComponentType.Acorns] = ("Acorns", "A lucky component.", ItemRarity.Uncommon, false),
-            [SpellComponentType.Fish] = ("Fish", "A lucky component.", ItemRarity.Uncommon, false),
-            [SpellComponentType.Jade] = ("Jade", "A lucky component.", ItemRarity.Uncommon, false),
+            [SpellComponentType.Ladybug] = ("Ladybug", "A lucky component.", ItemRarity.Uncommon, SpellComponentGroup.Lucky, ComponentTrader.MagicComponentSeller),
+            [SpellComponentType.Horseshoe] = ("Horseshoe", "A lucky component.", ItemRarity.Uncommon, SpellComponentGroup.Lucky, ComponentTrader.MagicComponentSeller),
+            [SpellComponentType.Bamboo] = ("Bamboo", "A lucky component.", ItemRarity.Uncommon, SpellComponentGroup.Lucky, ComponentTrader.MagicComponentSeller),
+            [SpellComponentType.Acorns] = ("Acorns", "A lucky component.", ItemRarity.Uncommon, SpellComponentGroup.Lucky, ComponentTrader.MagicComponentSeller),
+            [SpellComponentType.Fish] = ("Fish", "A lucky component.", ItemRarity.Uncommon, SpellComponentGroup.Lucky, ComponentTrader.MagicComponentSeller),
+            [SpellComponentType.Jade] = ("Jade", "A lucky component.", ItemRarity.Uncommon, SpellComponentGroup.Lucky, ComponentTrader.MagicComponentSeller),
 
-            [SpellComponentType.BlackCatFur] = ("Black Cat Fur", "An unlucky component.", ItemRarity.Uncommon, false),
-            [SpellComponentType.BrokenMirror] = ("Broken Mirror", "An unlucky component.", ItemRarity.Uncommon, false),
-            [SpellComponentType.RavenFeather] = ("Raven Feather", "An unlucky component.", ItemRarity.Uncommon, false),
+            [SpellComponentType.BlackCatFur] = ("Black Cat Fur", "An unlucky component.", ItemRarity.Uncommon, SpellComponentGroup.Unlucky, ComponentTrader.MagicComponentSeller),
+            [SpellComponentType.BrokenMirror] = ("Broken Mirror", "An unlucky component.", ItemRarity.Uncommon, SpellComponentGroup.Unlucky, ComponentTrader.MagicComponentSeller),
+            [SpellComponentType.RavenFeather] = ("Raven Feather", "An unlucky component.", ItemRarity.Uncommon, SpellComponentGroup.Unlucky, ComponentTrader.MagicComponentSeller),
 
-            [SpellComponentType.Spotshroom] = ("Spotshroom", "A mushroom.", ItemRarity.Common, true),
-            [SpellComponentType.Poisonshroom] = ("Poisonshroom", "A mushroom.", ItemRarity.Common, true),
-            [SpellComponentType.Fairyshroom] = ("Fairyshroom", "A mushroom.", ItemRarity.Common, true),
-            [SpellComponentType.Haleshroom] = ("Haleshroom", "A mushroom.", ItemRarity.Common, true),
-            [SpellComponentType.Flatshroom] = ("Flatshroom", "A mushroom.", ItemRarity.Common, true),
-            [SpellComponentType.Shieldshroom] = ("Shieldshroom", "A mushroom.", ItemRarity.Common, true),
-            [SpellComponentType.Strengthshroom] = ("Strengthshroom", "A mushroom.", ItemRarity.Common, true),
+            [SpellComponentType.Spotshroom] = ("Spotshroom", "A mushroom.", ItemRarity.Common, SpellComponentGroup.Mushrooms, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Poisonshroom] = ("Poisonshroom", "A mushroom.", ItemRarity.Common, SpellComponentGroup.Mushrooms, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Fairyshroom] = ("Fairyshroom", "A mushroom.", ItemRarity.Common, SpellComponentGroup.Mushrooms, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Haleshroom] = ("Haleshroom", "A mushroom.", ItemRarity.Common, SpellComponentGroup.Mushrooms, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Flatshroom] = ("Flatshroom", "A mushroom.", ItemRarity.Common, SpellComponentGroup.Mushrooms, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Shieldshroom] = ("Shieldshroom", "A mushroom.", ItemRarity.Common, SpellComponentGroup.Mushrooms, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Strengthshroom] = ("Strengthshroom", "A mushroom.", ItemRarity.Common, SpellComponentGroup.Mushrooms, ComponentTrader.ShopKeeper),
 
-            [SpellComponentType.Blackberries] = ("Blackberries", "A fruit.", ItemRarity.Common, true),
-            [SpellComponentType.Blueberries] = ("Blueberries", "A fruit.", ItemRarity.Common, true),
-            [SpellComponentType.Roseberries] = ("Roseberries", "A fruit.", ItemRarity.Common, true),
-            [SpellComponentType.Nanaberries] = ("Nanaberries", "A fruit.", ItemRarity.Common, true),
-            [SpellComponentType.Melonberries] = ("Melonberries", "A fruit.", ItemRarity.Common, true),
-            [SpellComponentType.Appleberries] = ("Appleberries", "A fruit.", ItemRarity.Common, true),
-            [SpellComponentType.Honeyberries] = ("Honeyberries", "A fruit.", ItemRarity.Common, true),
+            [SpellComponentType.Blackberries] = ("Blackberries", "A fruit.", ItemRarity.Common, SpellComponentGroup.Berries, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Blueberries] = ("Blueberries", "A fruit.", ItemRarity.Common, SpellComponentGroup.Berries, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Roseberries] = ("Roseberries", "A fruit.", ItemRarity.Common, SpellComponentGroup.Berries, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Nanaberries] = ("Nanaberries", "A fruit.", ItemRarity.Common, SpellComponentGroup.Berries, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Melonberries] = ("Melonberries", "A fruit.", ItemRarity.Common, SpellComponentGroup.Berries, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Appleberries] = ("Appleberries", "A fruit.", ItemRarity.Common, SpellComponentGroup.Berries, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Honeyberries] = ("Honeyberries", "A fruit.", ItemRarity.Common, SpellComponentGroup.Berries, ComponentTrader.ShopKeeper),
 
-            [SpellComponentType.Berylflies] = ("Berylflies", "A bug.", ItemRarity.Uncommon, false),
-            [SpellComponentType.Crystacricket] = ("Crystacricket", "A bug.", ItemRarity.Uncommon, false),
-            [SpellComponentType.Rubeetles] = ("Rubeetles", "A bug.", ItemRarity.Uncommon, false),
-            [SpellComponentType.Draviteflies] = ("Draviteflies", "A bug.", ItemRarity.Uncommon, false),
-            [SpellComponentType.Amberbees] = ("Amberbees", "A bug.", ItemRarity.Uncommon, false),
-            [SpellComponentType.Sapphider] = ("Sapphider", "A bug.", ItemRarity.Uncommon, false),
-            [SpellComponentType.Opalant] = ("Opalant", "A bug.", ItemRarity.Uncommon, false),
+            [SpellComponentType.Berylflies] = ("Berylflies", "A bug.", ItemRarity.Uncommon, SpellComponentGroup.Bugs, ComponentTrader.MagicComponentSeller),
+            [SpellComponentType.Crystacricket] = ("Crystacricket", "A bug.", ItemRarity.Uncommon, SpellComponentGroup.Bugs, ComponentTrader.MagicComponentSeller),
+            [SpellComponentType.Rubeetles] = ("Rubeetles", "A bug.", ItemRarity.Uncommon, SpellComponentGroup.Bugs, ComponentTrader.MagicComponentSeller),
+            [SpellComponentType.Draviteflies] = ("Draviteflies", "A bug.", ItemRarity.Uncommon, SpellComponentGroup.Bugs, ComponentTrader.MagicComponentSeller),
+            [SpellComponentType.Amberbees] = ("Amberbees", "A bug.", ItemRarity.Uncommon, SpellComponentGroup.Bugs, ComponentTrader.MagicComponentSeller),
+            [SpellComponentType.Sapphider] = ("Sapphider", "A bug.", ItemRarity.Uncommon, SpellComponentGroup.Bugs, ComponentTrader.MagicComponentSeller),
+            [SpellComponentType.Opalant] = ("Opalant", "A bug.", ItemRarity.Uncommon, SpellComponentGroup.Bugs, ComponentTrader.MagicComponentSeller),
 
-            [SpellComponentType.ForestFern] = ("Forest Fern", "An herb.", ItemRarity.Common, true),
-            [SpellComponentType.EmeraldFronds] = ("Emerald Fronds", "An herb.", ItemRarity.Common, true),
-            [SpellComponentType.Lavenjade] = ("Lavenjade", "An herb.", ItemRarity.Common, true),
-            [SpellComponentType.Kellycones] = ("Kellycones", "An herb.", ItemRarity.Common, true),
-            [SpellComponentType.Kombuthyme] = ("Kombuthyme", "An herb.", ItemRarity.Common, true),
-            [SpellComponentType.LaurelScales] = ("Laurel Scales", "An herb.", ItemRarity.Common, true),
-            [SpellComponentType.Mossmary] = ("Mossmary", "An herb.", ItemRarity.Common, true),
-            [SpellComponentType.MyrtleNeedles] = ("Myrtle Needles", "An herb.", ItemRarity.Common, true),
-            [SpellComponentType.Min] = ("Min", "An herb.", ItemRarity.Common, true),
+            [SpellComponentType.ForestFern] = ("Forest Fern", "An herb.", ItemRarity.Common, SpellComponentGroup.Herbs, ComponentTrader.ShopKeeper),
+            [SpellComponentType.EmeraldFronds] = ("Emerald Fronds", "An herb.", ItemRarity.Common, SpellComponentGroup.Herbs, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Lavenjade] = ("Lavenjade", "An herb.", ItemRarity.Common, SpellComponentGroup.Herbs, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Kellycones] = ("Kellycones", "An herb.", ItemRarity.Common, SpellComponentGroup.Herbs, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Kombuthyme] = ("Kombuthyme", "An herb.", ItemRarity.Common, SpellComponentGroup.Herbs, ComponentTrader.ShopKeeper),
+            [SpellComponentType.LaurelScales] = ("Laurel Scales", "An herb.", ItemRarity.Common, SpellComponentGroup.Herbs, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Mossmary] = ("Mossmary", "An herb.", ItemRarity.Common, SpellComponentGroup.Herbs, ComponentTrader.ShopKeeper),
+            [SpellComponentType.MyrtleNeedles] = ("Myrtle Needles", "An herb.", ItemRarity.Common, SpellComponentGroup.Herbs, ComponentTrader.ShopKeeper),
+            [SpellComponentType.Min] = ("Min", "An herb.", ItemRarity.Common, SpellComponentGroup.Herbs, ComponentTrader.ShopKeeper),
         };
 
         public SpellComponentType Type { get; }
 
+        /// <summary>The component's group (for "any bug" spell slots).</summary>
+        public SpellComponentGroup Group { get; }
+
+        /// <summary>Who sells it - NotSold for the drops-only Rares.</summary>
+        public ComponentTrader SoldBy { get; }
+
         /// <summary>
-        /// Whether a trader can stock this component for the player to buy.
+        /// Whether any trader sells this component (SoldBy isn't NotSold).
         /// (Every item in the bag can still be sold back to a trader - that's IsSellable.)
         /// </summary>
-        public bool IsPurchasable { get; }
+        public bool IsPurchasable => SoldBy != ComponentTrader.NotSold;
 
         public SpellComponent(SpellComponentType type, int quantity = 1)
             : base(Data[type].Name, Data[type].Description, Data[type].Rarity, ItemCategory.SpellComponent, GetValue(Data[type].Rarity))
         {
             Type = type;
-            IsPurchasable = Data[type].IsPurchasable;
+            Group = Data[type].Group;
+            SoldBy = Data[type].SoldBy;
             IsStackable = true;
             MaxStackSize = 99;
             Quantity = quantity;
@@ -147,14 +183,31 @@ namespace GameLogic.Items
 
         public static ItemRarity GetRarity(SpellComponentType type) => Data[type].Rarity;
 
-        public static bool GetIsPurchasable(SpellComponentType type) => Data[type].IsPurchasable;
+        public static SpellComponentGroup GetGroup(SpellComponentType type) => Data[type].Group;
+
+        public static ComponentTrader GetSoldBy(SpellComponentType type) => Data[type].SoldBy;
 
         /// <summary>
-        /// Every component type, optionally only the ones a trader can stock
+        /// Every component type, or only the ones this trader sells
         /// </summary>
-        public static List<SpellComponentType> GetAllTypes(bool purchasableOnly = false)
+        public static List<SpellComponentType> GetAllTypes(ComponentTrader? soldBy = null)
         {
-            return Data.Keys.Where(t => !purchasableOnly || Data[t].IsPurchasable).ToList();
+            return Data.Keys.Where(t => soldBy == null || Data[t].SoldBy == soldBy.Value).ToList();
+        }
+
+        /// <summary>Every component in a group.</summary>
+        public static List<SpellComponentType> GetGroupTypes(SpellComponentGroup group)
+        {
+            return Data.Keys.Where(t => Data[t].Group == group).ToList();
+        }
+
+        /// <summary>
+        /// How many of a component one drop gives (decided 2026-11-23): 1-3 of a Common, 1 of
+        /// anything rarer. Shop stock isn't a drop - it keeps its own amounts.
+        /// </summary>
+        public static int RollDropAmount(SpellComponentType type, Random rng)
+        {
+            return Data[type].Rarity == ItemRarity.Common ? rng.Next(1, 4) : 1;
         }
 
         /// <summary>
@@ -170,11 +223,12 @@ namespace GameLogic.Items
             return null;
         }
 
-        // Placeholder prices, to be tuned with the shops
+        // Prices (decided 2026-11-23): Common 5, Uncommon 20. Rares are never sold - their
+        // value only sets what they sell back for.
         private static int GetValue(ItemRarity rarity) => rarity switch
         {
             ItemRarity.Common => 5,
-            ItemRarity.Uncommon => 15,
+            ItemRarity.Uncommon => 20,
             ItemRarity.Rare => 40,
             ItemRarity.Legendary => 100,
             _ => 5
@@ -189,7 +243,13 @@ namespace GameLogic.Items
 
         public override string GetInfo()
         {
-            return base.GetInfo() + "Used by: spells\n" + (IsPurchasable ? "" : "Not sold by traders\n");
+            string seller = SoldBy switch
+            {
+                ComponentTrader.ShopKeeper => "Sold by: the Shop Keeper\n",
+                ComponentTrader.MagicComponentSeller => "Sold by: the magic component seller\n",
+                _ => "Not sold by traders\n"
+            };
+            return base.GetInfo() + $"Group: {Group}\nUsed by: spells\n" + seller;
         }
     }
 }

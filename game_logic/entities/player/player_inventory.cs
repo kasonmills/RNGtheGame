@@ -8,8 +8,8 @@ namespace GameLogic.Entities.Player
 {
     /// <summary>
     /// Manages player inventory with smart stacking logic
-    /// - Consumables automatically stack
-    /// - Weapons/Armor only stack if same name and level
+    /// - Consumables and bolts stack (up to 99)
+    /// - Weapons and armor never stack - one slot each (decided 2026-12-02)
     /// </summary>
     public class PlayerInventory
     {
@@ -105,27 +105,6 @@ namespace GameLogic.Entities.Player
                 else if (item is Ammunition ammo && existingItem is Ammunition existingAmmo)
                 {
                     if (existingAmmo.Type == ammo.Type)
-                    {
-                        return existingItem;
-                    }
-                }
-                // For weapons: match name AND level
-                else if (item is Weapon weapon && existingItem is Weapon existingWeapon)
-                {
-                    if (existingWeapon.Name == weapon.Name &&
-                        existingWeapon.Level == weapon.Level &&
-                        existingWeapon.MinDamage == weapon.MinDamage &&
-                        existingWeapon.MaxDamage == weapon.MaxDamage)
-                    {
-                        return existingItem;
-                    }
-                }
-                // For armor: match name AND level
-                else if (item is Armor armor && existingItem is Armor existingArmor)
-                {
-                    if (existingArmor.Name == armor.Name &&
-                        existingArmor.Level == armor.Level &&
-                        existingArmor.Defense == armor.Defense)
                     {
                         return existingItem;
                     }

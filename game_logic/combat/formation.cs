@@ -97,6 +97,16 @@ namespace GameLogic.Combat
         }
 
         /// <summary>
+        /// True when this member is placed in the back row first: ranged attackers, and
+        /// companions flagged PrefersBackRow (the casters - decided 2026-12-01). Placement only;
+        /// the damage cut still goes by AttacksAtRange.
+        /// </summary>
+        public static bool PrefersBackRow(Entity member)
+        {
+            return AttacksAtRange(member) || (member is CompanionBase companion && companion.PrefersBackRow);
+        }
+
+        /// <summary>
         /// The damage multiplier for this combatant's plain attack from the back row:
         /// 1 for ranged, 0.9 for a spear, 0.7 for any other melee.
         /// </summary>
@@ -111,8 +121,9 @@ namespace GameLogic.Combat
         }
 
         /// <summary>
-        /// The first empty slot for a new member: ranged users try the back row first (slots
-        /// 2, 3, then 0, 1), everyone else goes in order (0, 1, 2, 3). NoSlot if all are taken.
+        /// The first empty slot for a new member: ranged users and back-row casters try the back
+        /// row first (slots 2, 3, then 0, 1), everyone else goes in order (0, 1, 2, 3). NoSlot
+        /// if all are taken.
         /// </summary>
         public static int FirstFreeSlot(IEnumerable<int> takenSlots, bool ranged)
         {
@@ -147,7 +158,7 @@ namespace GameLogic.Combat
             foreach (var member in list)
             {
                 if (slots.ContainsKey(member)) continue;
-                slots[member] = FirstFreeSlot(slots.Values, AttacksAtRange(member));
+                slots[member] = FirstFreeSlot(slots.Values, PrefersBackRow(member));
             }
 
             return slots;

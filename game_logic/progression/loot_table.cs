@@ -214,30 +214,36 @@ namespace GameLogic.Progression
                 if (!string.IsNullOrEmpty(selectedEntry.SpecificItem))
                 {
                     item = ItemDatabase.GetItemByName(selectedEntry.SpecificItem, itemLevel);
+                    if (item is Weapon namedWeapon) namedWeapon.PreRollUpgrades(_rng); // Like any dropped weapon
                 }
                 else if (selectedEntry.Category == ItemCategory.SpellComponent)
                 {
                     // Components keep their fixed rarity - the roll picks which one drops.
-                    // Shops only stock components flagged as purchasable.
-                    item = ItemDatabase.GetRandomSpellComponent(_rng, rarity, purchasableOnly: table.SourceType == LootSourceType.Shop);
+                    // A shop (the Shop Keeper) only stocks the components he sells.
+                    item = ItemDatabase.GetRandomSpellComponent(_rng, rarity,
+                        soldBy: table.SourceType == LootSourceType.Shop ? ComponentTrader.ShopKeeper : (ComponentTrader?)null);
                 }
                 else
                 {
-                    // Generate random item of the selected category
-                    item = ItemDatabase.GetRandomItem(selectedEntry.Category, _rng, itemLevel);
+                    // An item that really has the rolled rarity (2026-12-02 - it used to be a
+                    // random item relabelled, so a "Legendary" Rusty Sword could drop).
+                    // A named item (SpecificItem) keeps its own rarity.
+                    item = ItemDatabase.GetRandomItem(selectedEntry.Category, _rng, itemLevel, rarity, shopStock: table.SourceType == LootSourceType.Shop);
                 }
 
-                if (!(item is SpellComponent))
-                    item.Rarity = rarity; // Override rarity
-
-                // A lower rolled rarity can drop the item's level cap below its level
+                // A low-rarity item's level cap can be below the rolled level
                 if (item is Weapon weapon && weapon.Level > weapon.MaxLevel)
                     weapon.Level = weapon.MaxLevel;
                 else if (item is Armor armor && armor.Level > armor.MaxLevel)
                     armor.Level = armor.MaxLevel;
 
-                // Set quantity for stackable items
-                if (item.IsStackable)
+                // Set quantity for stackable items. A dropped component gives 1-3 of a Common
+                // or 1 of anything rarer (decided 2026-11-23); shop stock keeps the entry's amounts.
+                if (item is SpellComponent droppedComponent && table.SourceType != LootSourceType.Shop)
+                {
+                    item.Quantity = SpellComponent.RollDropAmount(droppedComponent.Type, _rng);
+                }
+                else if (item.IsStackable)
                 {
                     int quantity = _rng.Next(selectedEntry.MinQuantity, selectedEntry.MaxQuantity + 1);
                     item.Quantity = quantity;
@@ -368,7 +374,7 @@ namespace GameLogic.Progression
             table.AddEntry(new LootEntry(ItemCategory.Consumable, weight: 50, maxLevel: 10));
             table.AddEntry(new LootEntry(ItemCategory.Weapon, weight: 20, maxRarity: ItemRarity.Uncommon));
             table.AddEntry(new LootEntry(ItemCategory.Armor, weight: 20, maxRarity: ItemRarity.Uncommon));
-            table.AddEntry(new LootEntry(ItemCategory.SpellComponent, weight: 30, minQuantity: 1, maxQuantity: 2)); // placeholder weight
+            table.AddEntry(new LootEntry(ItemCategory.SpellComponent, weight: 30)); // placeholder weight; the amount comes from the rarity (SpellComponent.RollDropAmount)
 
             return table;
         }
@@ -394,7 +400,7 @@ namespace GameLogic.Progression
             table.AddEntry(new LootEntry(ItemCategory.Weapon, weight: 35, maxRarity: ItemRarity.Rare));
             table.AddEntry(new LootEntry(ItemCategory.Armor, weight: 35, maxRarity: ItemRarity.Rare));
             table.AddEntry(new LootEntry(ItemCategory.Consumable, weight: 30, maxLevel: 10, minQuantity: 1, maxQuantity: 3));
-            table.AddEntry(new LootEntry(ItemCategory.SpellComponent, weight: 25, minQuantity: 1, maxQuantity: 3)); // placeholder weight
+            table.AddEntry(new LootEntry(ItemCategory.SpellComponent, weight: 25)); // placeholder weight; the amount comes from the rarity (SpellComponent.RollDropAmount)
 
             return table;
         }
@@ -420,7 +426,7 @@ namespace GameLogic.Progression
             table.AddEntry(new LootEntry(ItemCategory.Weapon, weight: 40, minRarity: ItemRarity.Uncommon));
             table.AddEntry(new LootEntry(ItemCategory.Armor, weight: 40, minRarity: ItemRarity.Uncommon));
             table.AddEntry(new LootEntry(ItemCategory.Consumable, weight: 20, minLevel: 5, maxLevel: 10, minQuantity: 2, maxQuantity: 5));
-            table.AddEntry(new LootEntry(ItemCategory.SpellComponent, weight: 15, minQuantity: 2, maxQuantity: 4)); // placeholder weight
+            table.AddEntry(new LootEntry(ItemCategory.SpellComponent, weight: 15)); // placeholder weight; the amount comes from the rarity (SpellComponent.RollDropAmount)
 
             return table;
         }
@@ -446,7 +452,7 @@ namespace GameLogic.Progression
             table.AddEntry(new LootEntry(ItemCategory.Weapon, weight: 30));
             table.AddEntry(new LootEntry(ItemCategory.Armor, weight: 30));
             table.AddEntry(new LootEntry(ItemCategory.Consumable, weight: 40, minQuantity: 1, maxQuantity: 5));
-            table.AddEntry(new LootEntry(ItemCategory.SpellComponent, weight: 30, minQuantity: 1, maxQuantity: 3)); // placeholder weight
+            table.AddEntry(new LootEntry(ItemCategory.SpellComponent, weight: 30)); // placeholder weight; the amount comes from the rarity (SpellComponent.RollDropAmount)
 
             return table;
         }
@@ -488,7 +494,7 @@ namespace GameLogic.Progression
             table.AddEntry(new LootEntry(ItemCategory.Weapon, weight: 35));
             table.AddEntry(new LootEntry(ItemCategory.Armor, weight: 35));
             table.AddEntry(new LootEntry(ItemCategory.Consumable, weight: 30, minQuantity: 1, maxQuantity: 5));
-            // Only purchasable components - LootGenerator filters on the Shop source type
+            // Only the components the Shop Keeper sells - LootGenerator filters on the Shop source type
             table.AddEntry(new LootEntry(ItemCategory.SpellComponent, weight: 20, minQuantity: 1, maxQuantity: 5)); // placeholder weight
 
             return table;

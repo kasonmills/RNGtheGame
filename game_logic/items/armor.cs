@@ -34,6 +34,22 @@ namespace GameLogic.Items
         public ArmorType Type { get; set; }
         public ArmorSlot Slot { get; set; }
 
+        /// <summary>
+        /// The speed this armor costs whoever wears it - the player and companions alike
+        /// (decided 2026-11-19, for everyone 2026-12-02; placeholders): Cloth 0%, Leather -5%,
+        /// Chainmail -10%, Plate -20%. Robes and Shields are dormant (0%).
+        /// </summary>
+        public static double GetSpeedCost(ArmorType type) => type switch
+        {
+            ArmorType.Leather => -0.05,
+            ArmorType.Chainmail => -0.10,
+            ArmorType.Plate => -0.20,
+            _ => 0.0
+        };
+
+        /// <summary>This armor's speed cost (see GetSpeedCost).</summary>
+        public double SpeedCost => GetSpeedCost(Type);
+
         // Level Properties - the cap depends on rarity (Common 10, Uncommon 20, Rare 30, Legendary 40)
         public int Level { get; set; }
         public int MaxLevel => LevelCaps.ForRarity(Rarity);
@@ -74,9 +90,9 @@ namespace GameLogic.Items
             ExperienceToNextLevel = CalculateExperienceRequired(Level);
             ReadyForUpgrade = false;
 
-            // Armor is stackable if they have the same level
-            IsStackable = true;
-            MaxStackSize = 99;
+            // Gear never stacks (decided 2026-12-02): each piece has its own slot, XP and level
+            IsStackable = false;
+            MaxStackSize = 1;
         }
 
         /// <summary>
@@ -253,6 +269,7 @@ namespace GameLogic.Items
             info += $"{Description}\n";
             info += $"Type: {Type}\n";
             info += $"Slot: {Slot}\n";
+            if (SpeedCost < 0) info += $"Speed: {SpeedCost * 100:F0}%\n";
             info += $"Rarity: {Rarity}\n";
             info += $"Level: {Level}/{MaxLevel}\n";
 

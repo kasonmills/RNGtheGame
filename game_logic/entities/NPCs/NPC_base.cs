@@ -38,6 +38,9 @@ namespace GameLogic.Entities.NPCs
         public Weapon EquippedWeapon { get; set; }
         public Armor EquippedArmor { get; set; }
 
+        /// <summary>The worn armor's speed cost (Armor.GetSpeedCost).</summary>
+        public override double ArmorSpeedCost => EquippedArmor?.SpeedCost ?? 0.0;
+
         // Shop-specific properties (only used if Type == Merchant)
         public List<Item> ShopInventory { get; set; }
         public int BuyPriceMultiplier { get; set; } = 100;  // Percent (100 = normal price)

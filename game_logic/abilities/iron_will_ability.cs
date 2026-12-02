@@ -18,7 +18,7 @@ namespace GameLogic.Abilities
             Name = "Iron Will";
             Description = "Your indomitable willpower allows you to shrug off debilitating effects. At the end of each combat round, you have a chance to cleanse all negative status effects.";
             IsPassive = true;
-            Rarity = AbilityRarity.Rare;  // TODO: was Epic (removed 2026-10-22) - rarity to decide per item
+            Rarity = AbilityRarity.Rare;  // Was Epic - stays Rare (decided 2026-11-24)
 
             // Passive abilities don't have cooldown or targeting
             Cooldown = 0;

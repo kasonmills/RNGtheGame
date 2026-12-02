@@ -2,6 +2,8 @@ using System;
 using Xunit;
 using GameLogic.Entities.Player;
 using GameLogic.Items;
+using GameLogic.Data;
+using GameLogic.Entities.NPCs.Companions;
 
 namespace GameLogic.Tests
 {
@@ -368,9 +370,82 @@ namespace GameLogic.Tests
             Assert.Contains(item3, player.Inventory.Items);
         }
 
+        [Fact]
+        public void Gear_NeverStacks_EachPieceTakesASlot()
+        {
+            var player = CreateTestPlayer();
+
+            player.AddToInventory(ItemDatabase.GetWeapon("iron sword"));
+            player.AddToInventory(ItemDatabase.GetWeapon("iron sword"));
+            player.AddToInventory(ItemDatabase.GetArmor("worn leather armor"));
+            player.AddToInventory(ItemDatabase.GetArmor("worn leather armor"));
+
+            Assert.Equal(4, player.Inventory.Items.Count);
+            Assert.All(player.Inventory.Items, i => Assert.Equal(1, i.Quantity));
+        }
+
+        [Fact]
+        public void OldSave_StackOfSwords_LoadsAsSeparateSwords()
+        {
+            var player = CreateTestPlayer();
+            player.AddToInventory(ItemDatabase.GetWeapon("iron sword"));
+            var save = SaveManager.CreateSaveData(player);
+            save.InventoryItems[0].Quantity = 3; // Saved before gear stopped stacking
+
+            var loaded = CreateTestPlayer();
+            SaveManager.ApplySaveDataToPlayer(save, loaded);
+
+            Assert.Equal(3, loaded.Inventory.Items.Count);
+            Assert.All(loaded.Inventory.Items, i =>
+            {
+                Assert.Equal("Iron Sword", i.Name);
+                Assert.Equal(1, i.Quantity);
+            });
+        }
+
         #endregion
 
         #region Equipment Tests
+
+        [Theory]
+        [InlineData("tattered cloth set", 10)]   // Cloth 0%
+        [InlineData("worn leather armor", 9)]    // Leather -5%: 9.5, rounded down
+        [InlineData("rusty chainmail set", 9)]   // Chainmail -10%
+        [InlineData("battered plate set", 8)]    // Plate -20%
+        public void Armor_CostsSpeed_ByItsWeight(string armorName, int expectedSpeed)
+        {
+            var player = new Player("TestHero"); // Speed 10
+            Assert.Equal(10, player.GetEffectiveSpeed());
+
+            player.EquipArmor(ItemDatabase.GetArmor(armorName));
+
+            Assert.Equal(expectedSpeed, player.GetEffectiveSpeed());
+            Assert.Equal(10, player.Speed); // The stat itself doesn't change
+        }
+
+        [Fact]
+        public void ArmorSpeedCost_IsTheSameForCompanions()
+        {
+            var risk = new CompanionRisk(1);   // Speed 7, Royal Guard Mail (chainmail)
+            Assert.Equal(6, risk.GetEffectiveSpeed());      // 6.3, rounded down
+            Assert.Equal(6, risk.GetEffectiveSpeed(null));  // The companion version too
+
+            var boon = new CompanionBoon(1);   // Speed 13, leather
+            Assert.Equal(12, boon.GetEffectiveSpeed(null)); // 12.35, rounded down
+
+            risk.EquippedArmor = null;
+            Assert.Equal(7, risk.GetEffectiveSpeed());
+        }
+
+        [Fact]
+        public void SpeedModifier_AddsAfterTheArmorCost()
+        {
+            var player = new Player("TestHero");
+            player.EquipArmor(ItemDatabase.GetArmor("battered plate set")); // 8
+            player.SpeedModifier = 3;
+
+            Assert.Equal(11, player.GetEffectiveSpeed());
+        }
 
         [Fact]
         public void EquipWeapon_SetsEquippedWeapon()

@@ -38,6 +38,15 @@ namespace GameLogic.Items
         // Weapon Stats
         public int MinDamage { get; set; }
         public int MaxDamage { get; set; }
+
+        /// <summary>
+        /// The damage range shown on weapon screens: the stored range × the party's damage
+        /// scale (Combat.DamageCalculator.PartyDamageScale - decided 2026-12-02), which is what
+        /// a hit really rolls before the wielder's level bonus. MinDamage/MaxDamage stay the
+        /// stored numbers.
+        /// </summary>
+        public int ShownMinDamage => MinDamage * Combat.DamageCalculator.PartyDamageScale;
+        public int ShownMaxDamage => MaxDamage * Combat.DamageCalculator.PartyDamageScale;
         public int CritChance { get; set; }
         public int Accuracy { get; set; }
         public WeaponType Type { get; set; }
@@ -111,9 +120,9 @@ namespace GameLogic.Items
             ExperienceToNextLevel = CalculateExperienceRequired(Level);
             ReadyForUpgrade = false;
 
-            // Weapons are stackable if they have the same level
-            IsStackable = true;
-            MaxStackSize = 99;
+            // Gear never stacks (decided 2026-12-02): each weapon has its own slot, XP and upgrades
+            IsStackable = false;
+            MaxStackSize = 1;
         }
 
         /// <summary>
@@ -248,69 +257,100 @@ namespace GameLogic.Items
         }
 
         /// <summary>
-        /// Apply the chosen upgrade path to weapon stats
-        /// Uses the weapon's defined upgrade ranges
+        /// Apply the chosen upgrade path to weapon stats (the blacksmith - with log lines).
+        /// Uses the weapon's defined upgrade ranges.
         /// </summary>
         private void ApplyUpgradePath(WeaponUpgradePath path, Systems.RNGManager rng)
         {
             int oldMin = MinDamage;
             int oldMax = MaxDamage;
 
+            ApplyPathStats(path, rng.Roll);
+
             switch (path)
             {
                 case WeaponUpgradePath.IncreaseMinDamage:
-                    // Increase min damage using weapon's MinDamageUpgradeRange
-                    int minIncrease = rng.Roll(MinDamageUpgradeRange.min, MinDamageUpgradeRange.max);
-                    MinDamage += minIncrease;
-
-                    // Ensure min doesn't exceed max
-                    if (MinDamage > MaxDamage)
-                    {
-                        MinDamage = MaxDamage;
-                    }
-
-                    GameLog.Write($"  Min Damage: {oldMin} → {MinDamage} (+{minIncrease})");
+                    GameLog.Write($"  Min Damage: {oldMin} → {MinDamage} (+{MinDamage - oldMin})");
                     GameLog.Write($"  Damage Range: {oldMin}-{oldMax} → {MinDamage}-{MaxDamage}");
                     GameLog.Write($"  ✓ More consistent damage!");
                     break;
-
                 case WeaponUpgradePath.ShiftDamageRange:
-                    // Shift range using weapon's DamageShiftRange
-                    MinDamage += DamageShiftRange.minShift;
-                    MaxDamage += DamageShiftRange.maxShift;
-
-                    // Ensure min doesn't exceed max (important for weapons like wands with +2 min/+1 max shift)
-                    if (MinDamage > MaxDamage)
-                    {
-                        MinDamage = MaxDamage;
-                    }
-
                     GameLog.Write($"  Damage Range: {oldMin}-{oldMax} → {MinDamage}-{MaxDamage}");
                     GameLog.Write($"  ✓ Balanced upgrade!");
                     break;
-
                 case WeaponUpgradePath.IncreaseMaxDamage:
-                    // Increase max damage using weapon's MaxDamageUpgradeRange
-                    int maxIncrease = rng.Roll(MaxDamageUpgradeRange.min, MaxDamageUpgradeRange.max);
-                    MaxDamage += maxIncrease;
-
-                    GameLog.Write($"  Max Damage: {oldMax} → {MaxDamage} (+{maxIncrease})");
+                    GameLog.Write($"  Max Damage: {oldMax} → {MaxDamage} (+{MaxDamage - oldMax})");
                     GameLog.Write($"  Damage Range: {oldMin}-{oldMax} → {MinDamage}-{MaxDamage}");
                     GameLog.Write($"  ✓ Higher damage potential!");
                     break;
-
                 case WeaponUpgradePath.Balanced:
-                    // Balanced upgrade - small increase to both
-                    MinDamage += 1;
-                    MaxDamage += 1;
                     GameLog.Write($"  Damage Range: {oldMin}-{oldMax} → {MinDamage}-{MaxDamage}");
                     GameLog.Write($"  ✓ Balanced improvement!");
                     break;
+            }
+        }
+
+        /// <summary>
+        /// The stat change of one upgrade on a path, with no log lines. roll(min, max) is
+        /// inclusive at both ends.
+        /// </summary>
+        private void ApplyPathStats(WeaponUpgradePath path, Func<int, int, int> roll)
+        {
+            switch (path)
+            {
+                case WeaponUpgradePath.IncreaseMinDamage:
+                    MinDamage += roll(MinDamageUpgradeRange.min, MinDamageUpgradeRange.max);
+                    break;
+
+                case WeaponUpgradePath.ShiftDamageRange:
+                    MinDamage += DamageShiftRange.minShift;
+                    MaxDamage += DamageShiftRange.maxShift;
+                    break;
+
+                case WeaponUpgradePath.IncreaseMaxDamage:
+                    MaxDamage += roll(MaxDamageUpgradeRange.min, MaxDamageUpgradeRange.max);
+                    break;
+
+                case WeaponUpgradePath.Balanced:
+                    MinDamage += 1;
+                    MaxDamage += 1;
+                    break;
+            }
+
+            // Min never above max (some shifts raise min more than max)
+            if (MinDamage > MaxDamage)
+            {
+                MinDamage = MaxDamage;
             }
 
             // Update base stats to match current stats (for any future calculations)
             _baseMinDamage = MinDamage;
             _baseMaxDamage = MaxDamage;
+        }
+
+        /// <summary>
+        /// The upgrades a weapon found at level N already has (decided 2026-11-19): N-1 of
+        /// them, each on a random path (min, shift or max - the blacksmith's three), with the
+        /// weapon's own ranges. For new drops, shop stock and prizes only - call it once, on a
+        /// weapon just made; saved weapons keep their stored stats. Level and XP don't change,
+        /// and nothing is logged.
+        /// </summary>
+        public void PreRollUpgrades(Random rng)
+        {
+            if (rng == null) return;
+
+            var paths = new[]
+            {
+                WeaponUpgradePath.IncreaseMinDamage,
+                WeaponUpgradePath.ShiftDamageRange,
+                WeaponUpgradePath.IncreaseMaxDamage
+            };
+
+            for (int upgrade = 1; upgrade < Level; upgrade++)
+            {
+                var path = paths[rng.Next(paths.Length)];
+                ApplyPathStats(path, (min, max) => rng.Next(min, max + 1));
+            }
         }
 
         /// <summary>
@@ -438,7 +478,7 @@ namespace GameLogic.Items
                 }
             }
 
-            info += $"Damage: {MinDamage}-{MaxDamage}\n";
+            info += $"Damage: {ShownMinDamage}-{ShownMaxDamage}\n";
             info += $"Crit Chance: {CritChance}%\n";
             info += $"Accuracy: {Accuracy}%\n";
             info += $"Value: {Value} gold\n";

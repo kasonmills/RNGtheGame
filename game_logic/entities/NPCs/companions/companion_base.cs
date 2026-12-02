@@ -44,6 +44,13 @@ namespace GameLogic.Entities.NPCs.Companions
         public virtual string PassiveBonusDescription => "None";
 
         /// <summary>
+        /// True for casters who go to the back row when placed, whatever they hold (Fiery and
+        /// Felicity - decided 2026-12-01). Placement only (Formation.PrefersBackRow): a melee
+        /// swing from the back row still takes the melee damage cut.
+        /// </summary>
+        public virtual bool PrefersBackRow => false;
+
+        /// <summary>
         /// Constructor for companions
         /// </summary>
         protected CompanionBase(string name, int startingLevel, CompanionAIStyle aiStyle)
@@ -123,12 +130,12 @@ namespace GameLogic.Entities.NPCs.Companions
         }
 
         /// <summary>
-        /// Get effective speed including Swift Tactics passive ability bonus
-        /// Overrides base GetEffectiveSpeed() to add companion speed buff
+        /// Get effective speed including the armor's cost and the Swift Tactics passive ability
+        /// bonus. Overrides base GetEffectiveSpeed() to add companion speed buff
         /// </summary>
         public int GetEffectiveSpeed(Player.Player player = null)
         {
-            int baseSpeed = Speed + SpeedModifier;
+            int baseSpeed = GetSpeedWithArmor() + SpeedModifier;
 
             // Apply Swift Tactics passive ability bonus (if player has it)
             if (player != null && player.SelectedAbility is Abilities.SwiftTacticsAbility swiftTactics)
@@ -404,7 +411,7 @@ namespace GameLogic.Entities.NPCs.Companions
         /// </summary>
         public string GetDetailedInfo()
         {
-            string weaponInfo = EquippedWeapon != null ? $"{EquippedWeapon.Name} ({EquippedWeapon.MinDamage}-{EquippedWeapon.MaxDamage} dmg)" : "Unarmed (1-3 dmg)";
+            string weaponInfo = EquippedWeapon != null ? $"{EquippedWeapon.Name} ({EquippedWeapon.ShownMinDamage}-{EquippedWeapon.ShownMaxDamage} dmg)" : $"Unarmed ({1 * Combat.DamageCalculator.PartyDamageScale}-{3 * Combat.DamageCalculator.PartyDamageScale} dmg)";
             string armorInfo = EquippedArmor != null ? $"{EquippedArmor.Name} ({EquippedArmor.Defense} def)" : "None (0 def)";
             string abilityInfo = UniqueAbility != null ? UniqueAbility.GetInfo() : "No special ability";
 
