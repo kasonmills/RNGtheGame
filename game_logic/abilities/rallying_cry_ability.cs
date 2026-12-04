@@ -4,18 +4,25 @@ using GameLogic.Systems;
 namespace GameLogic.Abilities
 {
     /// <summary>
-    /// Rallying Cry - Passive ability that increases companion attack damage
-    /// Level 1: +5% companion attack damage
-    /// Max level: +90% companion attack damage
+    /// Rallying Cry - Passive ability that increases the whole party's attack damage
+    /// Level 1: +5% party attack damage
+    /// Max level: +15% party attack damage (rescaled 2026-12-04)
     /// Linear scaling between levels
-    /// Does NOT affect player damage, only companions
+    /// Party-wide since 2026-12-04, the player included (decided 2026-11-19)
     /// </summary>
     public class RallyingCryAbility : Ability
     {
+        // Level 1 / max values (ability_rescale.md - approved 2026-12-04; placeholders)
+        public const int MinBonus = 5, MaxBonus = 15;   // % damage, party-wide (was 5 → 90)
+
+        /// <summary>XP each party attack (party-wide) - about 2 fights a level (decided 2026-12-04,
+        /// tools/xp_estimate.py).</summary>
+        public override int TriggerXP => 1;
+
         public RallyingCryAbility()
         {
             Name = "Rallying Cry";
-            Description = "Your inspiring presence and battle cries embolden your companions, increasing their attack damage.";
+            Description = "Your inspiring presence and battle cries embolden you and your companions, increasing the whole party's attack damage.";
             IsPassive = true;
             Rarity = AbilityRarity.Rare;
 
@@ -25,13 +32,13 @@ namespace GameLogic.Abilities
         }
 
         /// <summary>
-        /// Get the companion attack damage bonus percentage based on level
-        /// Scales from 5% to 90% linearly
+        /// Get the party attack damage bonus percentage based on level
+        /// Scales from 5% to 15% linearly
         /// </summary>
         public override int GetPassiveBonusValue()
         {
             // Linear scaling: 5% at level 1, 90% at max level
-            return GetScaledValueInt(5, 90);
+            return GetScaledValueInt(MinBonus, MaxBonus);
         }
 
         /// <summary>
@@ -54,7 +61,7 @@ namespace GameLogic.Abilities
             // Notify every 10 levels about progress
             if (Level % 10 == 0)
             {
-                GameLog.Write($"Your rallying cry grows stronger! Companion attack bonus is now {newBonus}%!");
+                GameLog.Write($"Your rallying cry grows stronger! Party attack bonus is now {newBonus}%!");
             }
         }
 
@@ -69,24 +76,24 @@ namespace GameLogic.Abilities
 
             string info = $"{Name} (Lv.{Level}/{MaxLevel}) [PASSIVE]\n" +
                          $"{Description}\n\n" +
-                         $"Current Companion Attack Bonus: +{bonus}%\n" +
-                         $"Affects: All companions in your party\n" +
+                         $"Current Party Attack Bonus: +{bonus}%\n" +
+                         $"Affects: You and all companions in your party\n" +
                          $"Does NOT affect: Player damage";
 
             if (Level < MaxLevel)
             {
-                int nextBonus = GetScaledValueInt(5, 90); // Calculate what it would be at next milestone
+                int nextBonus = GetScaledValueInt(MinBonus, MaxBonus); // Calculate what it would be at next milestone
                 // Calculate bonus at next milestone
                 Ability tempAbility = new RallyingCryAbility();
                 tempAbility.Level = nextMilestone;
                 int milestoneBonus = tempAbility.GetPassiveBonusValue();
 
                 info += $"\n\nNext Milestone: Level {nextMilestone}\n" +
-                       $"  Companion attack bonus will be {milestoneBonus}%";
+                       $"  Party attack bonus will be {milestoneBonus}%";
             }
             else
             {
-                info += $"\n\nMax level reached! Companion attack bonus at maximum ({bonus}%).";
+                info += $"\n\nMax level reached! Party attack bonus at maximum ({bonus}%).";
             }
 
             info += $"\n\nXP: {Experience}/{ExperienceToNextLevel}";
@@ -99,7 +106,7 @@ namespace GameLogic.Abilities
         /// </summary>
         public override void Execute(Entity user, Entity target, RNGManager rng)
         {
-            GameLog.Write($"{Name} is a passive ability providing a permanent +{GetPassiveBonusValue()}% attack bonus to all companions.");
+            GameLog.Write($"{Name} is a passive ability providing a permanent +{GetPassiveBonusValue()}% attack bonus to the whole party.");
             GameLog.Write("It is always active and cannot be used in combat.");
         }
     }

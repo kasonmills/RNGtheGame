@@ -5,6 +5,8 @@ using GameLogic.Combat;
 using GameLogic.Systems;
 using GameLogic.Entities.Player;
 using GameLogic.Entities.Enemies.EnemyTypes;
+using GameLogic.Entities.Enemies.Bosses;
+using GameLogic.Progression;
 
 namespace GameLogic.Tests
 {
@@ -70,21 +72,23 @@ namespace GameLogic.Tests
         /// </summary>
 
         [Fact]
-        public void CalculateXPReward_ReturnsValueInExpectedRange()
+        public void CalculateXPReward_Is10TimesTheEnemysLevel()
         {
-            // Arrange - CalculateXPReward is internal (not private); the test project has
-            // InternalsVisibleTo access, so this calls it directly instead of via reflection.
-            var rng = new RNGManager(seed: 42);
-            var combatManager = new CombatManager(rng);
+            // A guaranteed base since 2026-12-04 (was a 30-70 x level roll); the fight's random
+            // tier is rolled once in HandleVictory, on the total.
+            var combatManager = new CombatManager(new RNGManager(seed: 42));
             var enemy = CreateTestGoblin(level: 10);
 
-            // Act
-            int xpReward = combatManager.CalculateXPReward(enemy);
+            Assert.Equal(100, combatManager.CalculateXPReward(enemy));
+        }
 
-            // Assert - XP should be in range: level * 30 to level * 70 (plus potential 50% bonus)
-            int minXP = 10 * 30; // 300
-            int maxXP = (int)((10 * 70) * 1.5); // 1050 (with bonus)
-            Assert.InRange(xpReward, minXP, maxXP);
+        [Fact]
+        public void CalculateXPReward_ABoss_PaysSixEnemiesOfItsLevel()
+        {
+            var combatManager = new CombatManager(new RNGManager(seed: 42));
+            var boss = new BossEnemy("test_boss", "Test Boss", "the Tester", "A boss for tests.", 10);
+
+            Assert.Equal(600, combatManager.CalculateXPReward(boss));
         }
 
         [Fact]
@@ -105,22 +109,18 @@ namespace GameLogic.Tests
         }
 
         [Fact]
-        public void CalculateXPReward_HasVariance()
+        public void CalculateXPReward_IsTheSameEveryTime()
         {
-            // Arrange
-            var rng = new RNGManager(seed: 42);
-            var combatManager = new CombatManager(rng);
+            var combatManager = new CombatManager(new RNGManager(seed: 42));
             var enemy = CreateTestGoblin(level: 10);
 
-            // Act - Calculate XP multiple times
             var xpResults = new System.Collections.Generic.HashSet<int>();
             for (int i = 0; i < 20; i++)
             {
                 xpResults.Add(combatManager.CalculateXPReward(enemy));
             }
 
-            // Assert - Should have variance (not always the same value)
-            Assert.True(xpResults.Count > 1);
+            Assert.Single(xpResults);
         }
 
         #endregion
@@ -283,32 +283,27 @@ namespace GameLogic.Tests
         #region Statistical Tests
 
         [Fact]
-        public void CalculateXPReward_BonusOccursAtExpectedRate()
+        public void RollXPTier_HitsEachTierAtItsRate()
         {
-            // Arrange
+            // 1 in 20 "Lucky!" +50%, 1 in 5 "Good fight!" +25%, otherwise +0-10% (2026-11-19)
             var rng = new RNGManager(seed: 42);
-            var combatManager = new CombatManager(rng);
-            var enemy = CreateTestGoblin(level: 10);
+            int lucky = 0, good = 0, normal = 0;
+            const int rolls = 4000;
 
-            // Combat text comes through CombatMessage (no console output since 2026-11-10)
-            int bonusCount = 0;
-            combatManager.CombatMessage += message =>
+            for (int i = 0; i < rolls; i++)
             {
-                if (message.Contains("Bonus XP!"))
+                var (tier, bonus) = LevelingSystem.RollXPTier(rng);
+                switch (tier)
                 {
-                    bonusCount++;
+                    case XPRewardTier.Lucky: lucky++; Assert.Equal(50, bonus); break;
+                    case XPRewardTier.GoodFight: good++; Assert.Equal(25, bonus); break;
+                    default: normal++; Assert.InRange(bonus, 0, 10); break;
                 }
-            };
-
-            // Act - Calculate XP 1000 times and count the bonus messages
-            for (int i = 0; i < 1000; i++)
-            {
-                combatManager.CalculateXPReward(enemy);
             }
 
-            // Assert - Bonus should occur ~10% of the time (allow 5% variance)
-            double bonusRate = (double)bonusCount / 1000;
-            Assert.InRange(bonusRate, 0.05, 0.15);
+            Assert.InRange((double)lucky / rolls, 0.03, 0.07);
+            Assert.InRange((double)good / rolls, 0.16, 0.24);
+            Assert.InRange((double)normal / rolls, 0.70, 0.80);
         }
 
         // Gold reward tests used to live here, against a CombatManager.CalculateGoldReward

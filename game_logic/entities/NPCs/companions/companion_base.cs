@@ -29,7 +29,10 @@ namespace GameLogic.Entities.NPCs.Companions
     {
         // Combat Stats
         public int Experience { get; set; }
-        public int ExperienceToNextLevel { get; set; }
+
+        /// <summary>The XP needed for the next level - exactly the player's curve (LevelingSystem,
+        /// decided 2026-11-19, built 2026-12-04). 0 at the level cap.</summary>
+        public int ExperienceToNextLevel => Progression.LevelingSystem.XPToNextLevel(Level);
 
         // Combat AI
         public CompanionAIStyle AIStyle { get; set; }
@@ -65,17 +68,6 @@ namespace GameLogic.Entities.NPCs.Companions
         {
             AIStyle = aiStyle;
             Experience = 0;
-            ExperienceToNextLevel = CalculateExperienceRequired(startingLevel);
-        }
-
-        /// <summary>
-        /// Calculate how much experience is needed for next level
-        /// Uses same formula as player for consistency
-        /// </summary>
-        private int CalculateExperienceRequired(int level)
-        {
-            // Base XP formula: 100 * level scaling factor
-            return (int)(100 * Math.Pow(1.15, level - 1));
         }
 
         /// <summary>
@@ -91,8 +83,10 @@ namespace GameLogic.Entities.NPCs.Companions
             {
                 Experience -= ExperienceToNextLevel;
                 LevelUp();
-                ExperienceToNextLevel = CalculateExperienceRequired(Level);
             }
+
+            // XP past the level cap is lost - nothing is banked (decided 2026-11-19)
+            if (Level >= MaxLevel) Experience = 0;
         }
 
         /// <summary>
@@ -122,7 +116,6 @@ namespace GameLogic.Entities.NPCs.Companions
             }
 
             Experience = 0;
-            ExperienceToNextLevel = CalculateExperienceRequired(Level);
         }
 
         /// <summary>

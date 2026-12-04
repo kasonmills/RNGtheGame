@@ -10,6 +10,10 @@ namespace GameLogic.Abilities.PlayerAbilities
     /// </summary>
     public class DefenseBoost : Ability
     {
+        // Level 1 / max values (ability_rescale.md - approved 2026-12-04; placeholders)
+        public const double MinReduction = 12, MaxReduction = 35;    // % less damage while active
+        public const double MinHealingBonus = 3, MaxHealingBonus = 8; // % more healing received, always on
+
         public DefenseBoost()
         {
             Name = "Defense Boost";
@@ -27,7 +31,7 @@ namespace GameLogic.Abilities.PlayerAbilities
         {
 
             // Get scaled defense percentage based on ability level
-            double defensePercentage = GetScaledValue(1.0, 60.0);  // 1% to 60%
+            double defensePercentage = GetScaledValue(MinReduction, MaxReduction);
 
             // Create and apply the effect
             var effect = new DefenseBoostEffect(
@@ -51,8 +55,12 @@ namespace GameLogic.Abilities.PlayerAbilities
         /// </summary>
         public double GetDefenseReduction()
         {
-            return GetScaledValue(1.0, 60.0);
+            return GetScaledValue(MinReduction, MaxReduction);
         }
+
+        /// <summary>The small always-on bonus to healing received while this is the chosen
+        /// ability, in % (+3% → +8%). Applied in Player.Heal.</summary>
+        public double GetHealingReceivedBonus() => GetScaledValue(MinHealingBonus, MaxHealingBonus);
 
         /// <summary>
         /// Get the damage multiplier (for damage calculations)
@@ -61,7 +69,7 @@ namespace GameLogic.Abilities.PlayerAbilities
         /// </summary>
         public double GetDamageMultiplier()
         {
-            double reduction = GetScaledValue(1.0, 60.0);
+            double reduction = GetScaledValue(MinReduction, MaxReduction);
             return 1.0 - (reduction / 100.0);  // e.g., 0.99 to 0.40
         }
 
@@ -70,7 +78,7 @@ namespace GameLogic.Abilities.PlayerAbilities
         /// </summary>
         public override string GetInfo()
         {
-            double defensePercentage = GetScaledValue(1.0, 60.0);
+            double defensePercentage = GetScaledValue(MinReduction, MaxReduction);
             string cooldownInfo = CurrentCooldown > 0 ? $" (Cooldown: {CurrentCooldown})" : "";
 
             return $"{Name} (Lv.{Level}/{MaxLevel}){cooldownInfo}\n" +
@@ -83,7 +91,7 @@ namespace GameLogic.Abilities.PlayerAbilities
         /// </summary>
         protected override void OnLevelUp()
         {
-            GameLog.Write($"Defense reduction increased to -{GetScaledValue(1.0, 60.0):F1}%!");
+            GameLog.Write($"Defense reduction increased to -{GetScaledValue(MinReduction, MaxReduction):F1}%!");
         }
     }
 

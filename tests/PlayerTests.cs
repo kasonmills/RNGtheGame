@@ -4,6 +4,7 @@ using GameLogic.Entities.Player;
 using GameLogic.Items;
 using GameLogic.Data;
 using GameLogic.Entities.NPCs.Companions;
+using GameLogic.Progression;
 
 namespace GameLogic.Tests
 {
@@ -268,8 +269,8 @@ namespace GameLogic.Tests
             var player = CreateTestPlayer();
             int initialLevel = player.Level;
 
-            // Act - Add enough XP to level up (120 for level 1->2)
-            player.AddExperience(120);
+            // Act - Add enough XP to level up (69 for level 1->2 since 2026-12-04, was 120)
+            player.AddExperience(LevelingSystem.XPToNextLevel(1));
 
             // Assert
             Assert.Equal(initialLevel + 1, player.Level);
@@ -283,7 +284,7 @@ namespace GameLogic.Tests
             int initialMaxHealth = player.MaxHealth;
 
             // Act
-            player.AddExperience(120); // Level up
+            player.AddExperience(LevelingSystem.XPToNextLevel(1)); // Level up
 
             // Assert
             Assert.True(player.MaxHealth > initialMaxHealth);
@@ -297,7 +298,7 @@ namespace GameLogic.Tests
             player.Health = 1; // Near death
 
             // Act
-            player.AddExperience(120); // Level up
+            player.AddExperience(LevelingSystem.XPToNextLevel(1)); // Level up
 
             // Assert
             Assert.Equal(player.MaxHealth, player.Health);
@@ -323,11 +324,57 @@ namespace GameLogic.Tests
             var player = CreateTestPlayer();
 
             // Act
-            player.AddExperience(150); // 120 needed for level 2, 30 excess
+            player.AddExperience(LevelingSystem.XPToNextLevel(1) + 30); // 30 more than level 2 needs
 
-            // Assert - Should have leftover XP
-            Assert.True(player.Experience >= 0);
+            // Assert - the 30 is kept toward level 3
+            Assert.Equal(30, player.Experience);
             Assert.Equal(2, player.Level);
+        }
+
+        [Fact]
+        public void ExperienceToNextLevel_FollowsTheOneCurve()
+        {
+            var player = CreateTestPlayer();
+            Assert.Equal(LevelingSystem.XPToNextLevel(1), player.ExperienceToNextLevel);
+
+            player.AddExperience(LevelingSystem.XPToNextLevel(1));
+            Assert.Equal(LevelingSystem.XPToNextLevel(2), player.ExperienceToNextLevel);
+        }
+
+        [Fact]
+        public void AddExperience_PastTheLevelCap_IsLost()
+        {
+            var player = CreateTestPlayer();
+
+            player.AddExperience(1_000_000);
+
+            Assert.Equal(Player.MaxLevel, player.Level);
+            Assert.Equal(0, player.Experience);
+            Assert.Equal(0, player.ExperienceToNextLevel);
+        }
+
+        [Fact]
+        public void Companions_LevelOnThePlayersCurve()
+        {
+            var companion = new CompanionRisk();
+            Assert.Equal(LevelingSystem.XPToNextLevel(companion.Level), companion.ExperienceToNextLevel);
+
+            companion.GainExperience(LevelingSystem.XPToNextLevel(companion.Level) + 5);
+
+            Assert.Equal(2, companion.Level);
+            Assert.Equal(5, companion.Experience);
+            Assert.Equal(LevelingSystem.XPToNextLevel(2), companion.ExperienceToNextLevel);
+        }
+
+        [Fact]
+        public void Companions_XPPastTheLevelCap_IsLost()
+        {
+            var companion = new CompanionRisk();
+
+            companion.GainExperience(1_000_000);
+
+            Assert.Equal(CompanionBase.MaxLevel, companion.Level);
+            Assert.Equal(0, companion.Experience);
         }
 
         #endregion

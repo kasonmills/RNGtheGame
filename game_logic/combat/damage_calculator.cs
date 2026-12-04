@@ -130,8 +130,10 @@ namespace GameLogic.Combat
                 baseDamage = _rngManager.RoundByChance(baseDamage * GetCritMultiplier(attacker));
             }
 
-            // Step 5: Rallying Cry (the player's passive) boosts companion hits
-            if (attacker is CompanionBase && partyLeader?.SelectedAbility is RallyingCryAbility rallyingCry)
+            // Step 5: Rallying Cry (the player's passive) boosts the whole party's hits - the
+            // player's own too since 2026-12-04 (party-wide, decided 2026-11-19)
+            if ((attacker is CompanionBase || (partyLeader != null && attacker == partyLeader))
+                && partyLeader?.SelectedAbility is RallyingCryAbility rallyingCry)
             {
                 baseDamage = _rngManager.RoundByChance(baseDamage * rallyingCry.GetDamageMultiplier());
             }
@@ -147,7 +149,7 @@ namespace GameLogic.Combat
             // effects) and Defend
             int finalDamage = target is Enemy enemyTarget
                 ? ApplyEnemyDefenseReduction(baseDamage, enemyTarget, ignoreDefense, targetDefending)
-                : ApplyArmorReduction(baseDamage, target, ignoreDefense, targetDefending);
+                : ApplyArmorReduction(baseDamage, target, ignoreDefense, targetDefending, partyLeader);
 
             result.RawDamage = baseDamage;
             result.FinalDamage = finalDamage;
@@ -395,11 +397,10 @@ namespace GameLogic.Combat
             // Apply passive bonuses from selected ability
             if (player.SelectedAbility != null)
             {
-                // CriticalStrike ability provides small accuracy bonus (better precision)
-                if (player.SelectedAbility is CriticalStrike)
+                // Critical Strike's small always-on hit bonus (+1 → +4, rescaled 2026-12-04)
+                if (player.SelectedAbility is CriticalStrike criticalStrike)
                 {
-                    int accuracyBonus = player.SelectedAbility.Level / 10; // +1 accuracy per 10 levels
-                    baseAccuracy += accuracyBonus;
+                    baseAccuracy += criticalStrike.GetSideAccuracyBonus();
                 }
                 // Precision Training ability provides scaling accuracy bonus
                 else if (player.SelectedAbility is PrecisionTrainingAbility precisionTraining)
@@ -482,19 +483,10 @@ namespace GameLogic.Combat
 
             double damageMultiplier = 1.0;
 
-            // AttackBoost: Provides passive damage increase even when not activated
-            if (player.SelectedAbility is AttackBoost)
+            // Attack Boost's small always-on damage bonus (+2% → +5%, rescaled 2026-12-04)
+            if (player.SelectedAbility is AttackBoost attackBoost)
             {
-                // Small passive bonus: 0.1% to 10% based on ability level
-                double passiveBonus = player.SelectedAbility.Level * 0.1; // 0.1% per level
-                damageMultiplier += passiveBonus / 100.0;
-            }
-            // CriticalStrike: Provides small passive damage bonus (precision strikes)
-            else if (player.SelectedAbility is CriticalStrike)
-            {
-                // Smaller passive bonus: 0.05% to 5% based on ability level
-                double passiveBonus = player.SelectedAbility.Level * 0.05; // 0.05% per level
-                damageMultiplier += passiveBonus / 100.0;
+                damageMultiplier += attackBoost.GetSideDamageBonus() / 100.0;
             }
             // Weapon Mastery: Provides damage bonus when wielding correct weapon
             else if (player.SelectedAbility is WeaponMasteryAbility weaponMastery)
@@ -504,8 +496,8 @@ namespace GameLogic.Combat
                     damageMultiplier = weaponMastery.GetDamageMultiplier();
                 }
             }
-            // DefenseBoost: No damage bonus (defensive ability)
-            // HealingAbility: No damage bonus (support ability)
+            // Critical Strike's side bonus is hit chance (GetPlayerAccuracy); Defense Boost and
+            // Heal add to healing received instead (Player.Heal)
 
             return _rngManager.RoundByChance(baseDamage * damageMultiplier);
         }
@@ -527,7 +519,7 @@ namespace GameLogic.Combat
         /// </summary>
         /// <param name="ignoreArmor">A piercing hit - armor, Defense Boost and Resistance are
         /// skipped. Defend still halves it.</param>
-        private int ApplyArmorReduction(int rawDamage, Entity target, bool ignoreArmor, bool defending)
+        private int ApplyArmorReduction(int rawDamage, Entity target, bool ignoreArmor, bool defending, Player partyLeader = null)
         {
             double damageMultiplier = 1.0;
             int flatReduction = 0;
@@ -555,6 +547,14 @@ namespace GameLogic.Combat
             if (defending)
             {
                 damageMultiplier *= DefendDamageMultiplier;
+            }
+
+            // Bulwark (the player's passive, 2026-12-04): the whole party takes less damage. Like
+            // Defend, a piercing hit doesn't skip it; it counts towards the 75% cap.
+            if (partyLeader?.SelectedAbility is BulwarkAbility bulwark
+                && (target == partyLeader || target is CompanionBase))
+            {
+                damageMultiplier *= bulwark.GetDamageMultiplier();
             }
 
             // The 75% cap on the total
@@ -610,38 +610,8 @@ namespace GameLogic.Combat
             return _rngManager.RoundByChance(baseDamage * (double)modifier);
         }
 
-        /// <summary>
-        /// Calculate healing amount (for healing abilities/items)
-        /// </summary>
-        public int CalculateHealing(int baseHealing, Player target)
-        {
-            double healingMultiplier = 1.0;
-
-            // Apply passive healing bonuses from selected ability
-            if (target.SelectedAbility != null)
-            {
-                // HealingAbility: Provides passive healing increase
-                if (target.SelectedAbility is HealingAbility)
-                {
-                    // Passive bonus: 0.2% to 20% based on ability level
-                    double passiveBonus = target.SelectedAbility.Level * 0.2; // 0.2% per level
-                    healingMultiplier += passiveBonus / 100.0;
-                }
-                // DefenseBoost: Provides small healing bonus (regeneration)
-                else if (target.SelectedAbility is DefenseBoost)
-                {
-                    // Small passive bonus: 0.1% to 10% based on ability level
-                    double passiveBonus = target.SelectedAbility.Level * 0.1; // 0.1% per level
-                    healingMultiplier += passiveBonus / 100.0;
-                }
-            }
-
-            int actualHealing = _rngManager.RoundByChance(baseHealing * healingMultiplier);
-
-            // Can't heal above max health
-            int maxPossibleHealing = target.MaxHealth - target.Health;
-            return Math.Min(actualHealing, maxPossibleHealing);
-        }
+        // CalculateHealing() was deleted 2026-12-04 - nothing called it; the healing-received
+        // bonus it held is applied in Player.Heal, on the one heal path.
     }
 
     /// <summary>

@@ -342,6 +342,9 @@ namespace GameLogic.Combat
                 }
             }
 
+            // Count this fight's ability XP from zero (the companions' half share reads it)
+            ResetAbilityCombatUsage();
+
             // The formation: everyone starts in their saved slot (anyone without one - an old
             // save, a test, the army camp lineup - gets the first free one)
             _positions.Clear();
@@ -901,6 +904,12 @@ namespace GameLogic.Combat
             {
                 // For player and enemies, use base GetEffectiveSpeed()
                 speed = entity.GetEffectiveSpeed();
+
+                // Swift Tactics is party-wide since 2026-12-04 - the player too (decided 2026-11-19)
+                if (entity == _player && _player.SelectedAbility is SwiftTacticsAbility swiftTactics)
+                {
+                    speed = Math.Max(1, (int)(speed * swiftTactics.GetSpeedMultiplier()));
+                }
             }
 
             // A multi-round slow (e.g. Skarn's grapple) is tracked as an ongoing effect
@@ -1199,6 +1208,12 @@ namespace GameLogic.Combat
                 CurrentTurnNumber = turnNumber;
                 multiTurnMechanic?.OnTurnStarting((BossEnemy)entity, turnNumber);
                 Raise(CombatEventType.TurnStarted, entity);
+
+                // Swift Tactics earns XP on every party turn (decided 2026-11-19)
+                if (IsPartyMember(entity) && _player.SelectedAbility is SwiftTacticsAbility swiftTactics)
+                {
+                    swiftTactics.GainTriggerExperience();
+                }
 
                 // Possessed (the Demon Prince - 2026-12-02): this turn is taken over - a normal
                 // attack on a random standing member of their own side, never themselves -
@@ -1604,6 +1619,7 @@ namespace GameLogic.Combat
                         e.Type == EffectType.DamageOverTime ||
                         e.Type == EffectType.CrowdControl))
                     {
+                        ironWill.GainTriggerExperience(); // Every round with a debuff, cleansed or not
                         bool cleansed = ironWill.TryCleanseEffects(_player, _rngManager);
                         if (cleansed)
                         {
@@ -1792,6 +1808,32 @@ namespace GameLogic.Combat
         /// .CalculateAttack): hit roll, damage, crit, the target's defense, then defending and
         /// the Evasion ability.
         /// </summary>
+        /// <summary>
+        /// The player's passive earns XP when its trigger comes up on an attack - every chance,
+        /// hit or miss (decided 2026-11-19): Evasion when the player is attacked, Executioner on
+        /// each player attack, a weapon mastery on each player attack with its family's weapon,
+        /// Precision Training and Rallying Cry on every party attack.
+        /// </summary>
+        private void GiveAttackTriggerXP(Entity attacker, Entity target)
+        {
+            var ability = _player.SelectedAbility;
+            if (ability == null) return;
+
+            switch (ability)
+            {
+                case EvasionAbility when target == _player:
+                case ExecutionerAbility when attacker == _player:
+                case PrecisionTrainingAbility when IsPartyMember(attacker):
+                case RallyingCryAbility when IsPartyMember(attacker):
+                    ability.GainTriggerExperience();
+                    break;
+                case Abilities.WeaponMasteries.WeaponMasteryAbility mastery
+                    when attacker == _player && mastery.IsWieldingCorrectWeapon(_player):
+                    ability.GainTriggerExperience();
+                    break;
+            }
+        }
+
         private void ProcessAttack(CombatAction action)
         {
             var attacker = action.Actor;
@@ -1807,6 +1849,7 @@ namespace GameLogic.Combat
             }
 
             Log($"\n{attacker.Name} attacks {target.Name}!");
+            GiveAttackTriggerXP(attacker, target);
 
             if (attacker == _player && _player.EquippedWeapon == null)
             {
@@ -1829,12 +1872,27 @@ namespace GameLogic.Combat
 
             DamageResult result = _damageCalculator.CalculateAttack(attacker, target, _player, action.IgnoresDefense, isDefending, hitModifier);
 
+            // Second Chance (the player's passive, 2026-12-04): a missed player attack may be
+            // rolled again, once. It earns XP on every miss, rerolled or not.
+            if (result.Missed && attacker == _player && _player.SelectedAbility is SecondChanceAbility secondChance)
+            {
+                secondChance.GainTriggerExperience();
+                if (secondChance.RollReroll(_rngManager))
+                {
+                    Log("Second Chance! The swing comes round again...");
+                    result = _damageCalculator.CalculateAttack(attacker, target, _player, action.IgnoresDefense, isDefending, hitModifier);
+                }
+            }
+
             if (result.Missed)
             {
                 Log("The attack missed!");
                 Raise(CombatEventType.AttackMissed, attacker, target);
                 return;
             }
+
+            GiveHitTriggerXP(attacker, target, isDefending);
+            GiveGearXP(attacker, target);
 
             if (isDefending)
             {
@@ -1937,6 +1995,17 @@ namespace GameLogic.Combat
                 target.TakeDamage(result.FinalDamage);
                 Log($"{target.Name} took {result.FinalDamage} damage!");
 
+                // Lifesteal (the player's passive, 2026-12-04): heal a share of the damage dealt,
+                // through the one heal path (Hellfire blocks it)
+                if (attacker == _player && _player.SelectedAbility is LifestealAbility lifesteal && _player.IsAlive())
+                {
+                    int healed = _player.Heal(lifesteal.GetHealFor(result.FinalDamage));
+                    if (healed > 0)
+                    {
+                        Log($"{_player.Name} drains {healed} HP!");
+                    }
+                }
+
                 // For the "last attacker" and "biggest threat" targeting - both sides (enemies
                 // and, since 2026-12-02, auto companions)
                 if (IsPartyMember(attacker) != IsPartyMember(target))
@@ -1956,6 +2025,74 @@ namespace GameLogic.Combat
                 // A hit that did no damage still lands its effect for some attackers (the Demon Prince)
                 target.AddEffect(action.AppliesEffect);
             }
+
+            TryRiposte(attacker, target, isDefending);
+        }
+
+        /// <summary>
+        /// The player's passive earns XP when a hit lands (decided 2026-11-19 - every chance):
+        /// Lifesteal on each player hit, Bulwark on each hit on the party, Riposte on each hit
+        /// the player takes while defending.
+        /// </summary>
+        private void GiveHitTriggerXP(Entity attacker, Entity target, bool targetDefending)
+        {
+            var ability = _player.SelectedAbility;
+            switch (ability)
+            {
+                case LifestealAbility when attacker == _player:
+                case BulwarkAbility when IsPartyMember(target):
+                case RiposteAbility when target == _player && targetDefending:
+                    ability.GainTriggerExperience();
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Gear XP (decided 2026-12-04): when a hit lands, the attacker's weapon and the target's
+        /// armor earn XP - any party member's, the player's or a companion's. A chicken's gear does
+        /// nothing, so it earns nothing.
+        /// </summary>
+        private void GiveGearXP(Entity attacker, Entity target)
+        {
+            if (IsPartyMember(attacker) && !attacker.HasEffect<PolymorphEffect>())
+            {
+                var weapon = attacker switch
+                {
+                    Player player => player.EquippedWeapon,
+                    NPCBase companion => companion.EquippedWeapon,
+                    _ => null
+                };
+                weapon?.GainExperience(Progression.LevelingSystem.WeaponXPPerHit);
+            }
+
+            if (IsPartyMember(target) && !target.HasEffect<PolymorphEffect>())
+            {
+                var armor = target switch
+                {
+                    Player player => player.EquippedArmor,
+                    NPCBase companion => companion.EquippedArmor,
+                    _ => null
+                };
+                armor?.GainExperience(Progression.LevelingSystem.ArmorXPPerHitTaken);
+            }
+        }
+
+        /// <summary>
+        /// Riposte (the player's passive, 2026-12-04): hit while defending, the player may counter
+        /// straight away with a normal attack on the attacker. The counter isn't a turn - the
+        /// player keeps defending, and their speed next round isn't changed by it. Never against
+        /// their own side (a possessed ally).
+        /// </summary>
+        private void TryRiposte(Entity attacker, Entity target, bool targetWasDefending)
+        {
+            if (target != _player || !targetWasDefending || IsPartyMember(attacker)) return;
+            if (_player.SelectedAbility is not RiposteAbility riposte) return;
+            if (IsOutOfFight(_player) || IsOutOfFight(attacker) || !riposte.RollCounter(_rngManager)) return;
+
+            Log($"\n{_player.Name} ripostes!");
+            var lastAction = _player.LastAction;
+            ProcessAttack(CombatAction.Attack(_player, attacker));
+            _player.LastAction = lastAction;
         }
 
         /// <summary>
@@ -2050,6 +2187,12 @@ namespace GameLogic.Combat
                 return;
             }
 
+            if (action.Ability is Abilities.PlayerAbilities.GamblersStrikeAbility gamble)
+            {
+                ProcessGamblersStrike(action, gamble);
+                return;
+            }
+
             var target = action.Target ?? action.Actor;
             bool wholeParty = action.Ability.TargetType == AbilityTarget.AllAllies;
             Log(wholeParty
@@ -2074,6 +2217,34 @@ namespace GameLogic.Combat
             {
                 action.Ability.Execute(action.Actor, target, _rngManager);
             }
+        }
+
+        /// <summary>
+        /// Gambler's Strike (2026-12-04): a normal attack on the target with a rolled damage
+        /// multiplier (0x-3x) - the ability starts its cooldown and earns its XP when used.
+        /// </summary>
+        private void ProcessGamblersStrike(CombatAction action, Abilities.PlayerAbilities.GamblersStrikeAbility gamble)
+        {
+            var attacker = action.Actor;
+            var target = action.Target;
+
+            Log($"\n{attacker.Name} uses {gamble.Name}!");
+            Raise(new CombatEvent
+            {
+                Type = CombatEventType.AbilityUsed,
+                Actor = attacker,
+                Target = target,
+                Ability = gamble
+            });
+
+            double multiplier = gamble.Use(_rngManager);
+            Log(multiplier == 0
+                ? "The gamble comes up empty - no damage!"
+                : $"The gamble comes up {multiplier:0.#}x damage!");
+
+            var attack = new CombatAction(ActionType.Attack, attacker, target) { DamageMultiplier = multiplier };
+            ProcessAttack(attack);
+            attacker.LastAction = SpeedActionKind.UseAbility;
         }
 
         /// <summary>
@@ -2627,6 +2798,22 @@ namespace GameLogic.Combat
                 }
             }
 
+            // One random tier for the fight's XP, for the whole party (decided 2026-11-19)
+            var (xpTier, xpBonusPercent) = Progression.LevelingSystem.RollXPTier(_rngManager);
+            result.ExperienceTier = xpTier;
+            result.ExperienceBonusPercent = xpBonusPercent;
+            if (totalXP > 0 && xpBonusPercent > 0)
+            {
+                totalXP = (int)Math.Round(totalXP * (1 + xpBonusPercent / 100.0));
+                string label = xpTier switch
+                {
+                    Progression.XPRewardTier.Lucky => "Lucky! ",
+                    Progression.XPRewardTier.GoodFight => "Good fight! ",
+                    _ => ""
+                };
+                Log($"\n{label}+{xpBonusPercent}% XP");
+            }
+
             // Harder difficulties pay more XP and gold (Normal pays less XP)
             float xpMultiplier = _difficultyScaler.GetXPMultiplier();
             float goldMultiplier = _difficultyScaler.GetGoldMultiplier();
@@ -2667,6 +2854,22 @@ namespace GameLogic.Combat
             foreach (var companion in _sittingOut)
             {
                 GiveCompanionXP(companion, totalXP / 2, result);
+            }
+
+            // Ability XP for those who couldn't earn it themselves (decided 2026-11-19): a downed
+            // or benched companion's abilities get half of what the player's ability earned
+            // this fight. Standing companions earn their own by using them.
+            int abilityShare = (_player.SelectedAbility?.ExperienceThisFight ?? 0) / 2;
+            if (abilityShare > 0)
+            {
+                var missedOut = _party.OfType<CompanionBase>().Where(c => !c.IsAlive()).Concat(_sittingOut);
+                foreach (var companion in missedOut)
+                {
+                    foreach (var ability in companion.GetCombatAbilities())
+                    {
+                        ability.GainExperience(abilityShare);
+                    }
+                }
             }
 
             // After the XP, so a companion who was down still gets half. Off between the army
@@ -2745,8 +2948,8 @@ namespace GameLogic.Combat
         }
 
         /// <summary>
-        /// Reset every party member's per-fight ability use count (ability XP scales with
-        /// uses within one fight)
+        /// Start every party member's per-fight ability XP count again (called when a fight
+        /// starts and ends - the companions' half share reads the player's)
         /// </summary>
         private void ResetAbilityCombatUsage()
         {
@@ -2760,27 +2963,15 @@ namespace GameLogic.Combat
         }
 
         /// <summary>
-        /// Calculate XP reward for defeating a specific enemy, with randomness.
-        /// Internal (not private) so tests can call it directly instead of via reflection -
-        /// still invisible to the Godot frontend assembly, which only sees the public API.
+        /// The guaranteed base XP for beating one enemy - 10 x its level, a boss 6 times that
+        /// (LevelingSystem, 2026-12-04; was a 30-70 x level roll with a 10% chance of +50%).
+        /// The fight's random tier is rolled once in HandleVictory, on the total.
+        /// Internal (not private) so tests can call it directly - still invisible to the Godot
+        /// frontend assembly, which only sees the public API.
         /// </summary>
         internal int CalculateXPReward(Enemy enemy)
         {
-            int minXP = enemy.Level * 30;
-            int maxXP = enemy.Level * 70;
-
-            int baseXP = _rngManager.Roll(minXP, maxXP);
-
-            // 10% chance for bonus XP
-            int bonusRoll = _rngManager.Roll(1, 100);
-            if (bonusRoll <= 10)
-            {
-                int bonus = baseXP / 2;
-                Log($"Bonus XP! +{bonus}");
-                baseXP += bonus;
-            }
-
-            return baseXP;
+            return Progression.LevelingSystem.EnemyBaseXP(enemy.Level, enemy is BossEnemy);
         }
     }
 }

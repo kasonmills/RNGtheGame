@@ -57,7 +57,13 @@ namespace GameLogic.Items
 
         // Experience System
         public int Experience { get; set; }
-        public int ExperienceToNextLevel { get; private set; }
+
+        /// <summary>
+        /// The XP for the next level - the same flat cost at every level and every rarity
+        /// (decided 2026-12-04: LevelingSystem.GearXPPerLevel - about 1 level per player level for
+        /// gear used all the time). A rarer piece only goes further (cap 10/20/30/40). 0 at the cap.
+        /// </summary>
+        public int ExperienceToNextLevel => Level >= MaxLevel ? 0 : Progression.LevelingSystem.GearXPPerLevel;
         public bool ReadyForUpgrade { get; private set; }  // True when XP requirement is met
 
         // Base stats for level scaling
@@ -117,7 +123,6 @@ namespace GameLogic.Items
 
             // Initialize experience system
             Experience = 0;
-            ExperienceToNextLevel = CalculateExperienceRequired(Level);
             ReadyForUpgrade = false;
 
             // Gear never stacks (decided 2026-12-02): each weapon has its own slot, XP and upgrades
@@ -126,56 +131,18 @@ namespace GameLogic.Items
         }
 
         /// <summary>
-        /// Calculate experience required for next level
-        /// Uses rarity-based exponential scaling: baseXP * (1.035^(Level-1))
-        /// Base XP by rarity:
-        /// - Common: 100 XP
-        /// - Uncommon: 200 XP
-        /// - Rare: 300 XP
-        /// - Legendary: 500 XP
-        /// </summary>
-        private int CalculateExperienceRequired(int currentLevel)
-        {
-            // Get base XP requirement based on rarity
-            double baseXP = GetBaseXPByRarity();
-
-            // Apply exponential scaling: base * (1.035^(Level-1))
-            // This matches the player and ability leveling formula
-            for (int i = 1; i < currentLevel; i++)
-            {
-                baseXP *= 1.035;
-            }
-
-            return Convert.ToInt32(baseXP);
-        }
-
-        /// <summary>
-        /// Get base XP requirement based on weapon rarity
-        /// </summary>
-        private int GetBaseXPByRarity()
-        {
-            return Rarity switch
-            {
-                ItemRarity.Common => 100,
-                ItemRarity.Uncommon => 200,
-                ItemRarity.Rare => 300,
-                ItemRarity.Legendary => 500,
-                _ => 100
-            };
-        }
-
-        /// <summary>
-        /// Gain experience towards next level
+        /// Gain experience towards the next level - in a fight, LevelingSystem.WeaponXPPerHit for each
+        /// hit (2026-12-04). Quiet (it happens on every hit); only "ready to upgrade" is logged.
+        /// Nothing more is gained while it waits for the blacksmith or at the cap.
         /// </summary>
         public void GainExperience(int amount)
         {
-            if (Level >= MaxLevel || ReadyForUpgrade)
+            if (Level >= MaxLevel || ReadyForUpgrade || amount <= 0)
             {
                 return; // Already at max level or already ready for upgrade
             }
 
             Experience += amount;
-            GameLog.Write($"{GetDisplayName()} gained {amount} XP! ({Experience}/{ExperienceToNextLevel})");
 
             // Check if ready for upgrade
             if (Experience >= ExperienceToNextLevel)
@@ -244,9 +211,8 @@ namespace GameLogic.Items
                 return false;
             }
 
+            Experience -= ExperienceToNextLevel; // Before the level goes up (the cost is 0 at the cap)
             Level++;
-            Experience -= ExperienceToNextLevel;
-            ExperienceToNextLevel = CalculateExperienceRequired(Level);
             ReadyForUpgrade = false;
 
             // Apply the chosen upgrade path

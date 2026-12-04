@@ -158,7 +158,7 @@ namespace GameLogic.Systems
         // enemy health, enemy damage, XP, gold, party hit chance, party max health
         Normal,     // 75%,  75%,  80% XP,  100% gold, -0,  120% HP
         Hard,       // 100%, 100%, 100% XP, 100% gold, -5,  100% HP (the 1x baseline)
-        Difficult,  // 175%, 150%, 130% XP, 125% gold, -10, 90% HP
-        Unfair      // 275%, 225%, 160% XP, 150% gold, -15, 80% HP, plus bad luck
+        Difficult,  // 175%, 150%, 110% XP, 125% gold, -10, 90% HP
+        Unfair      // 275%, 225%, 115% XP, 150% gold, -15, 80% HP, plus bad luck
     }
 }

@@ -20,14 +20,29 @@ namespace GameLogic.Abilities
         public int Level { get; set; }
         public int MaxLevel => GameLogic.Items.LevelCaps.ForRarity(Rarity);
         public int Experience { get; set; }
-        public int ExperienceToNextLevel { get; protected set; } = 100; // Increases per level
+
+        /// <summary>
+        /// The XP for the next level - the same flat cost for every level and every rarity
+        /// (decided 2026-11-19, built 2026-12-04: LevelingSystem.AbilityXPPerLevel). A rarer
+        /// ability only goes further (cap 10/20/30/40). 0 at the cap.
+        /// </summary>
+        public int ExperienceToNextLevel => Level >= MaxLevel ? 0 : GameLogic.Progression.LevelingSystem.AbilityXPPerLevel;
+
+        /// <summary>
+        /// The XP a passive earns each time its trigger comes up - every chance, not just when it
+        /// works (decided 2026-11-19). Set per passive so each takes about 2 fights a level
+        /// (decided 2026-12-04, values from tools/xp_estimate.py). 0 for actives - they earn
+        /// LevelingSystem.ActiveUseXP per use instead.
+        /// </summary>
+        public virtual int TriggerXP => 0;
+
+        /// <summary>The XP this ability earned in the current fight (for the companions' half
+        /// share - downed and benched companions get half of what the player's ability earned).</summary>
+        public int ExperienceThisFight { get; private set; }
 
         // Cooldown System (only for active abilities)
         public int Cooldown { get; protected set; }  // Turns until can use again
         public int CurrentCooldown { get; set; }     // Current cooldown remaining
-
-        // Combat Experience Tracking
-        public int CombatUsageCount { get; private set; }  // How many times used in current combat
 
         // Targeting (only relevant for active abilities)
         public AbilityTarget TargetType { get; protected set; }
@@ -116,7 +131,25 @@ namespace GameLogic.Abilities
         }
 
         /// <summary>
-        /// Level up the ability, increasing its power
+        /// The rank shown on the ability screen, by share of the cap so every rarity reaches every
+        /// rank (ability_rescale.md, 2026-12-04): Novice below 1/4, Adept from 1/4, Expert from
+        /// 1/2, Master from 3/4, Grandmaster at the cap.
+        /// </summary>
+        public string RankName
+        {
+            get
+            {
+                if (Level >= MaxLevel) return "Grandmaster";
+                double share = (double)Level / MaxLevel;
+                if (share >= 0.75) return "Master";
+                if (share >= 0.5) return "Expert";
+                if (share >= 0.25) return "Adept";
+                return "Novice";
+            }
+        }
+
+        /// <summary>
+        /// Level up the ability straight away, increasing its power (its XP starts again at 0)
         /// </summary>
         public void LevelUp()
         {
@@ -126,67 +159,35 @@ namespace GameLogic.Abilities
                 return;
             }
 
-            Level++;
+            AdvanceLevel();
             Experience = 0;
-            ExperienceToNextLevel = CalculateNextLevelXP();
+        }
 
+        private void AdvanceLevel()
+        {
+            Level++;
             GameLog.Write($"{Name} leveled up to Level {Level}!");
             OnLevelUp();
         }
 
         /// <summary>
-        /// Add experience to the ability
+        /// Add experience to the ability. What is left over after a level-up is kept (it used to
+        /// be thrown away); XP past the cap is lost (decided 2026-11-19).
         /// </summary>
         public void GainExperience(int xp)
         {
-            if (Level >= MaxLevel) return;
+            if (Level >= MaxLevel || xp <= 0) return;
 
             Experience += xp;
+            ExperienceThisFight += xp;
 
-            while (Experience >= ExperienceToNextLevel && Level < MaxLevel)
+            while (Level < MaxLevel && Experience >= ExperienceToNextLevel)
             {
-                LevelUp();
-            }
-        }
-
-        /// <summary>
-        /// Calculate XP needed for next level (exponential scaling based on rarity)
-        /// Base XP requirement determined by ability rarity:
-        /// Common: 100, Uncommon: 200, Rare: 300, Legendary: 500
-        /// Uses same exponential formula as player: base * (1.035^(Level-1))
-        /// </summary>
-        protected virtual int CalculateNextLevelXP()
-        {
-            // Get base XP requirement based on rarity
-            double baseXP = GetBaseXPByRarity();
-
-            // Apply exponential scaling: base * (1.035^(Level-1))
-            for (int i = 1; i < Level; i++)
-            {
-                baseXP *= 1.035;
+                Experience -= ExperienceToNextLevel;
+                AdvanceLevel();
             }
 
-            return Convert.ToInt32(baseXP);
-        }
-
-        /// <summary>
-        /// Get base XP requirement based on ability rarity
-        /// </summary>
-        private int GetBaseXPByRarity()
-        {
-            switch (Rarity)
-            {
-                case AbilityRarity.Common:
-                    return 100;
-                case AbilityRarity.Uncommon:
-                    return 200;
-                case AbilityRarity.Rare:
-                    return 300;
-                case AbilityRarity.Legendary:
-                    return 500;
-                default:
-                    return 100; // Fallback to Common
-            }
+            if (Level >= MaxLevel) Experience = 0;
         }
 
         /// <summary>
@@ -198,52 +199,31 @@ namespace GameLogic.Abilities
         }
 
         /// <summary>
-        /// Calculate experience gain based on usage count in current combat
-        /// First use: 10 XP
-        /// Each additional use: +15% more than previous (cumulative)
-        /// </summary>
-        public int GetCombatScaledExperience()
-        {
-            const int baseXP = 10;
-
-            if (CombatUsageCount == 0)
-            {
-                return baseXP; // First use: 10 XP
-            }
-
-            // Calculate scaled XP: 10 * (1.15^usageCount)
-            double multiplier = Math.Pow(1.15, CombatUsageCount);
-            int scaledXP = (int)Math.Round(baseXP * multiplier);
-
-            return scaledXP;
-        }
-
-        /// <summary>
-        /// Increment usage count and gain scaled experience
-        /// Called when ability is used in combat
+        /// An active use in combat: a flat LevelingSystem.ActiveUseXP (10) per use (decided
+        /// 2026-11-19 - the +15% climb for repeat uses in one fight is gone)
         /// </summary>
         public void GainCombatExperience()
         {
-            int xpGained = GetCombatScaledExperience();
-            CombatUsageCount++;
+            int xpGained = GameLogic.Progression.LevelingSystem.ActiveUseXP;
             GainExperience(xpGained);
-
-            if (CombatUsageCount == 1)
-            {
-                GameLog.Write($"{Name} gained {xpGained} XP!");
-            }
-            else
-            {
-                GameLog.Write($"{Name} gained {xpGained} XP! (Combat use #{CombatUsageCount})");
-            }
+            GameLog.Write($"{Name} gained {xpGained} XP!");
         }
 
         /// <summary>
-        /// Reset combat usage count (called when combat ends)
+        /// A passive's trigger came up (whether or not it worked): earn TriggerXP. Quiet - it can
+        /// happen many times a round; level-ups still log.
+        /// </summary>
+        public void GainTriggerExperience()
+        {
+            GainExperience(TriggerXP);
+        }
+
+        /// <summary>
+        /// Start counting this fight's XP again (called when a fight starts and ends)
         /// </summary>
         public void ResetCombatUsage()
         {
-            CombatUsageCount = 0;
+            ExperienceThisFight = 0;
         }
 
         /// <summary>

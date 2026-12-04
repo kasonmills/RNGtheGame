@@ -11,6 +11,10 @@ namespace GameLogic.Abilities.PlayerAbilities
     /// </summary>
     public class AttackBoost : Ability
     {
+        // Level 1 / max values (ability_rescale.md - approved 2026-12-04; placeholders)
+        public const double MinBoost = 15, MaxBoost = 50;            // % damage while active
+        public const double MinSideBonus = 2, MaxSideBonus = 5;      // % damage, always on
+
         public AttackBoost()
         {
             Name = "Attack Boost";
@@ -28,7 +32,7 @@ namespace GameLogic.Abilities.PlayerAbilities
         {
 
             // Get scaled boost percentage based on ability level
-            double boostPercentage = GetScaledValue(1.0, 70.0);  // 1% to 70%
+            double boostPercentage = GetScaledValue(MinBoost, MaxBoost);
 
             // Create and apply the effect
             var effect = new AttackBoostEffect(
@@ -52,16 +56,20 @@ namespace GameLogic.Abilities.PlayerAbilities
         /// </summary>
         public double GetAttackMultiplier()
         {
-            double percentage = GetScaledValue(1.0, 70.0);
-            return 1.0 + (percentage / 100.0);  // e.g., 1.01 to 1.70
+            double percentage = GetScaledValue(MinBoost, MaxBoost);
+            return 1.0 + (percentage / 100.0);  // 1.15 to 1.50
         }
+
+        /// <summary>The small always-on damage bonus while this is the chosen ability, in %
+        /// (+2% → +5%). Read by the damage calculation.</summary>
+        public double GetSideDamageBonus() => GetScaledValue(MinSideBonus, MaxSideBonus);
 
         /// <summary>
         /// Get info including current boost amount
         /// </summary>
         public override string GetInfo()
         {
-            double boostPercentage = GetScaledValue(1.0, 70.0);
+            double boostPercentage = GetScaledValue(MinBoost, MaxBoost);
             string cooldownInfo = CurrentCooldown > 0 ? $" (Cooldown: {CurrentCooldown})" : "";
 
             return $"{Name} (Lv.{Level}/{MaxLevel}){cooldownInfo}\n" +
@@ -74,7 +82,7 @@ namespace GameLogic.Abilities.PlayerAbilities
         /// </summary>
         protected override void OnLevelUp()
         {
-            GameLog.Write($"Attack boost increased to +{GetScaledValue(1.0, 70.0):F1}%!");
+            GameLog.Write($"Attack boost increased to +{GetScaledValue(MinBoost, MaxBoost):F1}%!");
         }
     }
 

@@ -1,294 +1,94 @@
 using System;
+using GameLogic.Items;
 
 namespace GameLogic.Progression
 {
     /// <summary>
-    /// Interface for entities that can level up
-    /// </summary>
-    public interface ILevelable
-    {
-        int Level { get; }
-        int MaxLevel { get; }
-        bool CanLevelUp();
-        bool LevelUp();
-    }
-
-    /// <summary>
-    /// Interface for XP-based leveling (Player, Companions, Abilities)
-    /// </summary>
-    public interface IExperienceBased : ILevelable
-    {
-        int Experience { get; }
-        int ExperienceToNextLevel { get; }
-        void GainExperience(int amount);
-    }
-
-    /// <summary>
-    /// Leveling system utility class
-    /// Provides helper methods for calculating XP curves and level requirements
+    /// The one home for the XP numbers (Phase 5, decided 2026-12-04). The player and every
+    /// companion level on the same curve. The numbers were fitted with tools/xp_estimate.py to
+    /// the per-boss level targets (done.md, "The per-boss level target") on Hard, the 1x
+    /// baseline - change the script and this file together. All numbers are placeholders, to
+    /// retune after playtesting.
+    /// (Rewritten 2026-12-04: the old unused helpers - other curves, enemy health/damage/gold
+    /// formulas, the level-difference XP modifier, rank names - were deleted.)
     /// </summary>
     public static class LevelingSystem
     {
-        #region XP Calculation Methods
+        /// <summary>The XP to go from level L to L+1 is this times L (script fit 2026-12-04).</summary>
+        public const int XPPerLevelStep = 69;
 
         /// <summary>
-        /// Calculate XP required for a specific level using exponential curve
-        /// Used by Player and Companions
+        /// The XP needed to go from this level to the next (69 at level 1, 690 at level 10).
+        /// 0 at the level cap - XP past the cap is lost (decided 2026-11-19).
         /// </summary>
-        public static int CalculateXPForLevel(int level, int baseXP = 100, double scalingFactor = 1.15)
+        public static int XPToNextLevel(int level)
         {
-            if (level <= 1) return 0;
+            if (level >= LevelCaps.MaxLevel) return 0;
+            return XPPerLevelStep * Math.Max(1, level);
+        }
 
-            // Exponential formula: baseXP * (scalingFactor ^ (level - 1))
-            return (int)(baseXP * Math.Pow(scalingFactor, level - 1));
+        /// <summary>A regular enemy pays a guaranteed base of this times its level (script fit 2026-12-04).</summary>
+        public const int EnemyXPPerLevel = 10;
+
+        /// <summary>A boss pays as much as this many regular enemies of its level.</summary>
+        public const int BossXPMultiplier = 6;
+
+        /// <summary>
+        /// The guaranteed base XP for beating one enemy (decided 2026-11-19: a guaranteed base
+        /// plus one tier roll for the fight - RollXPTier). Night, diminishing rewards, fleeing and
+        /// difficulty are applied by the fight on top.
+        /// </summary>
+        public static int EnemyBaseXP(int enemyLevel, bool isBoss)
+        {
+            int xp = EnemyXPPerLevel * Math.Max(1, enemyLevel);
+            return isBoss ? xp * BossXPMultiplier : xp;
         }
 
         /// <summary>
-        /// Calculate total XP needed to reach a specific level from level 1
+        /// The random bonus on a fight's XP (decided 2026-11-19): 1 in 20 "Lucky!" +50%, about
+        /// 1 in 5 "Good fight!" +25%, otherwise +0-10% (about +11% on average). One roll per fight
+        /// for the whole party; player and companion XP only - ability and gear XP don't get it.
         /// </summary>
-        public static int CalculateTotalXPForLevel(int targetLevel, int baseXP = 100, double scalingFactor = 1.15)
+        public static (XPRewardTier Tier, int BonusPercent) RollXPTier(GameLogic.Systems.RNGManager rng)
         {
-            int totalXP = 0;
-            for (int level = 2; level <= targetLevel; level++)
-            {
-                totalXP += CalculateXPForLevel(level, baseXP, scalingFactor);
-            }
-            return totalXP;
+            int roll = rng.Roll(1, 100);
+            if (roll <= 5) return (XPRewardTier.Lucky, 50);
+            if (roll <= 25) return (XPRewardTier.GoodFight, 25);
+            return (XPRewardTier.Normal, rng.Roll(0, 10));
         }
 
         /// <summary>
-        /// Calculate what level a given amount of total XP corresponds to
+        /// Every ability level costs this much XP, at every level and every rarity (decided
+        /// 2026-11-19; 30 from the script, 2026-12-04): about 2 fights a level for an active used
+        /// 1-2 times a fight. A rarer ability only goes further (cap 10/20/30/40).
         /// </summary>
-        public static int CalculateLevelFromTotalXP(int totalXP, int baseXP = 100, double scalingFactor = 1.15, int maxLevel = GameLogic.Items.LevelCaps.MaxLevel)
-        {
-            int level = 1;
-            int xpAccumulated = 0;
-
-            while (level < maxLevel)
-            {
-                int xpForNextLevel = CalculateXPForLevel(level + 1, baseXP, scalingFactor);
-                if (xpAccumulated + xpForNextLevel > totalXP)
-                {
-                    break;
-                }
-                xpAccumulated += xpForNextLevel;
-                level++;
-            }
-
-            return level;
-        }
+        public const int AbilityXPPerLevel = 30;
 
         /// <summary>
-        /// Get XP progress percentage towards next level
+        /// An active ability earns this per use - 5x a passive trigger in the original rule
+        /// (decided 2026-11-19). Passives earn their own TriggerXP per trigger (2026-12-04).
         /// </summary>
-        public static float GetXPProgress(int currentXP, int xpForNextLevel)
-        {
-            if (xpForNextLevel <= 0) return 1.0f;
-            return Math.Clamp((float)currentXP / xpForNextLevel, 0f, 1f);
-        }
-
-        #endregion
-
-        #region Ability Leveling Methods
+        public const int ActiveUseXP = 10;
 
         /// <summary>
-        /// Calculate XP required to level up an ability
-        /// Abilities level faster than characters (1-20 range typically)
+        /// Every weapon and armor level costs this much XP, at every level and every rarity
+        /// (decided 2026-12-04; 50 from the script): gear used all the time gains about 1 level per
+        /// player level. A rarer piece only goes further (cap 10/20/30/40).
         /// </summary>
-        public static int CalculateAbilityXPForLevel(int level, int baseXP = 50, double scalingFactor = 1.2)
-        {
-            if (level <= 1) return 0;
-            return (int)(baseXP * Math.Pow(scalingFactor, level - 1));
-        }
+        public const int GearXPPerLevel = 50;
+
+        /// <summary>A party member's weapon earns this for each hit it lands.</summary>
+        public const int WeaponXPPerHit = 5;
+
+        /// <summary>A party member's armor earns this for each hit they take - twice a weapon's,
+        /// as a fighter takes about half as many hits as they land (script, 2026-12-04).</summary>
+        public const int ArmorXPPerHitTaken = 10;
 
         /// <summary>
-        /// Get ability rank name based on level
-        /// </summary>
-        public static string GetAbilityRankName(int level)
-        {
-            return level switch
-            {
-                <= 3 => "Novice",
-                <= 6 => "Apprentice",
-                <= 10 => "Adept",
-                <= 15 => "Expert",
-                <= 19 => "Master",
-                _ => "Legendary"
-            };
-        }
-
-        #endregion
-
-        #region Item Enhancement Methods
-
-        /// <summary>
-        /// Calculate cost to upgrade an item to the next level
-        /// Cost increases significantly with level
-        /// </summary>
-        public static int CalculateItemUpgradeCost(int currentLevel, int baseGoldCost = 100)
-        {
-            // Cost formula: baseGoldCost * (currentLevel^1.5)
-            // Level 1->2: 100 gold
-            // Level 10->11: ~316 gold
-            // Level 50->51: ~3,535 gold
-            // Level 99->100: ~9,949 gold
-            return (int)(baseGoldCost * Math.Pow(currentLevel, 1.5));
-        }
-
-        /// <summary>
-        /// Calculate material cost to upgrade an item
-        /// Higher level items need more materials
-        /// </summary>
-        public static int CalculateItemMaterialCost(int currentLevel)
-        {
-            // Materials needed increases every 10 levels
-            return 1 + (currentLevel / 10);
-        }
-
-        /// <summary>
-        /// Check if an item is at a milestone level (10, 25, 50, 75, 100)
-        /// Milestone levels could unlock special bonuses
-        /// </summary>
-        public static bool IsMilestoneLevel(int level)
-        {
-            return level == 10 || level == 25 || level == 50 || level == 75 || level == 100;
-        }
-
-        #endregion
-
-        #region Stat Scaling Methods
-
-        /// <summary>
-        /// Calculate stat scaling multiplier based on level
-        /// Used by items to scale their stats
-        /// </summary>
-        public static float GetStatScalingMultiplier(int level, int maxLevel, float scalingRate = 0.01f)
-        {
-            // Returns 1.0 at level 1, increases by scalingRate per level
-            // Default: 1% increase per level
-            return 1.0f + ((level - 1) * scalingRate);
-        }
-
-        /// <summary>
-        /// Calculate bonus stats gained at a specific level
-        /// Used for character stat increases on level up
-        /// </summary>
-        public static int CalculateStatIncreasePerLevel(int level, int baseIncrease = 5)
-        {
-            // Stats increase more at higher levels
-            // Example: baseIncrease=5 means +5 at level 1, +5.05 at level 10, +5.5 at level 100
-            return baseIncrease + (level / 20);
-        }
-
-        #endregion
-
-        #region Enemy Scaling Methods
-
-        /// <summary>
-        /// Calculate enemy stats based on player level or area level
-        /// Enemies scale differently than player characters
-        /// </summary>
-        public static int CalculateEnemyHealthForLevel(int level, int baseHealth = 50)
-        {
-            // Enemies gain more health per level than players
-            // Formula: baseHealth * (1.1 ^ level)
-            return (int)(baseHealth * Math.Pow(1.1, level));
-        }
-
-        /// <summary>
-        /// Calculate enemy damage for a given level
-        /// </summary>
-        public static int CalculateEnemyDamageForLevel(int level, int baseDamage = 5)
-        {
-            // Damage scales slower than health
-            // Formula: baseDamage * (1.08 ^ level)
-            return (int)(baseDamage * Math.Pow(1.08, level));
-        }
-
-        /// <summary>
-        /// Calculate XP reward for defeating an enemy
-        /// </summary>
-        public static int CalculateEnemyXPReward(int enemyLevel, int baseXP = 20)
-        {
-            // XP reward scales with enemy level
-            // Formula: baseXP * (1.15 ^ level)
-            return (int)(baseXP * Math.Pow(1.15, enemyLevel));
-        }
-
-        /// <summary>
-        /// Calculate gold reward for defeating an enemy
-        /// </summary>
-        public static int CalculateEnemyGoldReward(int enemyLevel, int baseGold = 10, Random rng = null)
-        {
-            rng ??= new Random();
-
-            // Gold reward with randomness
-            int averageGold = (int)(baseGold * Math.Pow(1.12, enemyLevel));
-
-            // Add variance: ±30%
-            int minGold = (int)(averageGold * 0.7);
-            int maxGold = (int)(averageGold * 1.3);
-
-            return rng.Next(minGold, maxGold + 1);
-        }
-
-        #endregion
-
-        #region Level Difference Calculations
-
-        /// <summary>
-        /// Calculate XP modifier based on level difference
-        /// Fighting higher level enemies gives more XP, lower level gives less
-        /// </summary>
-        public static float CalculateXPModifierForLevelDifference(int playerLevel, int enemyLevel)
-        {
-            int levelDiff = enemyLevel - playerLevel;
-
-            if (levelDiff >= 5)
-            {
-                // Fighting much stronger enemies: +50% XP
-                return 1.5f;
-            }
-            else if (levelDiff >= 3)
-            {
-                // Fighting stronger enemies: +25% XP
-                return 1.25f;
-            }
-            else if (levelDiff >= -2)
-            {
-                // Similar level: Normal XP
-                return 1.0f;
-            }
-            else if (levelDiff >= -5)
-            {
-                // Fighting weaker enemies: -50% XP
-                return 0.5f;
-            }
-            else
-            {
-                // Fighting much weaker enemies: -80% XP
-                return 0.2f;
-            }
-        }
-
-        /// <summary>
-        /// Check if an enemy is too low level to give XP
-        /// </summary>
-        public static bool IsEnemyTooLowLevel(int playerLevel, int enemyLevel, int levelThreshold = 10)
-        {
-            return (playerLevel - enemyLevel) > levelThreshold;
-        }
-
-        #endregion
-
-        #region XP Difficulty Scaling
-
-        /// <summary>
-        /// Calculate the XP multiplier for a given difficulty (the one list the player picks:
-        /// GameLogic.Systems.DifficultyLevel). These numbers are XP's own, kept apart from the
-        /// enemy-stat multipliers on purpose: harder difficulty gives modestly more XP to
-        /// compensate for tougher fights, rather than scaling 1:1 with enemy toughness.
-        /// (The separate XpDifficultyLevel list was merged into DifficultyLevel 2026-11-10.)
+        /// The XP multiplier for a difficulty. Kept apart from the enemy-stat multipliers on
+        /// purpose: harder difficulty gives modestly more XP rather than scaling with enemy
+        /// toughness. Difficult and Unfair were lowered from 1.3 / 1.6 (decided 2026-12-04) so
+        /// they reach the final boss around level 37-39 instead of capping at 40 before it.
         /// </summary>
         public static float GetDifficultyMultiplier(GameLogic.Systems.DifficultyLevel difficulty)
         {
@@ -296,40 +96,18 @@ namespace GameLogic.Progression
             {
                 GameLogic.Systems.DifficultyLevel.Normal => 0.8f,
                 GameLogic.Systems.DifficultyLevel.Hard => 1.0f,
-                GameLogic.Systems.DifficultyLevel.Difficult => 1.3f, // was 1.25 (decided 2026-11-23)
-                GameLogic.Systems.DifficultyLevel.Unfair => 1.6f,    // was 1.5
+                GameLogic.Systems.DifficultyLevel.Difficult => 1.1f,
+                GameLogic.Systems.DifficultyLevel.Unfair => 1.15f,
                 _ => 1.0f
             };
         }
-
-        #endregion
-
-        #region Utility Methods
-
-        /// <summary>
-        /// Format XP for display (e.g., "1,234 / 5,000")
-        /// </summary>
-        public static string FormatXPDisplay(int currentXP, int requiredXP)
-        {
-            return $"{currentXP:N0} / {requiredXP:N0}";
-        }
-
-        /// <summary>
-        /// Get a visual progress bar for XP or level progress
-        /// </summary>
-        public static string GetProgressBar(float progress, int barLength = 20)
-        {
-            progress = Math.Clamp(progress, 0f, 1f);
-            int filledLength = (int)(barLength * progress);
-            int emptyLength = barLength - filledLength;
-
-            string filled = new string('█', filledLength);
-            string empty = new string('░', emptyLength);
-
-            return $"[{filled}{empty}] {progress * 100:F0}%";
-        }
-
-        #endregion
     }
 
+    /// <summary>Which bonus a fight's XP rolled (LevelingSystem.RollXPTier).</summary>
+    public enum XPRewardTier
+    {
+        Normal,     // +0-10%
+        GoodFight,  // "Good fight!" +25%
+        Lucky       // "Lucky!" +50%
+    }
 }

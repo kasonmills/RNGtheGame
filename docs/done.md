@@ -12,6 +12,12 @@ What is finished. The other half of `to_do_list.md`: that file is what is still 
 
 ---
 
+## Finished work
+
+### XP estimate script (section 1, XP, levels and abilities)
+- **Moved here**: 2026-12-04
+- ✅ **Built 2026-12-04**: `tools/xp_estimate.py` (plain Python, `python tools/xp_estimate.py`). It plays out a normal run on averages - Skarn, about 10 fights before each boss, bosses at party level + 5 - and fits the player/companion curve to the per-boss level targets on Hard, shows the other difficulties, and estimates ability XP (triggers per fight) and gear XP (hits). Every assumption is at the top of the file.
+
 ## Decisions resolved
 
 ### Staves and wands come back as spell foci; component amounts (section 1, Items, loot and magic)
@@ -165,7 +171,7 @@ What is finished. The other half of `to_do_list.md`: that file is what is still 
   | Enemy defense | +0 | +0 | +20% | +40% |
   | Party hit chance | -0 | -5 | -10 | -15 (softened from -7 / -14 / -21) |
   | Party Max HP | 120% | 100% | 90% | 80% |
-  | XP | 80% | 100% | 130% | 160% |
+  | XP | 80% | 100% | 110% | 115% (lowered from 130% / 160% on 2026-12-04 - they hit the level cap before the final boss) |
   | Gold | 100% | 100% | 125% | 150% |
   | Loot quality | 0.8x | 1x | 1.3x | 1.6x (kept) |
 
@@ -329,7 +335,7 @@ What is finished. The other half of `to_do_list.md`: that file is what is still 
     - **Second Chance** (passive, Common): a missed attack has a 15% → 40% chance to reroll.
     - **Lifesteal** (passive, Rare): heal 5% → 20% of the damage dealt.
     - **Riposte** (passive, Uncommon): when hit while defending, a 25% → 60% chance to counter with a normal attack.
-    - **Bulwark** (passive, Legendary, placeholder name - the user's idea): the whole party takes 10% → 60% less damage. It multiplies with Defend and Defense Boost (each applies to what's left), but the total reduction is capped at 75%.
+    - **Bulwark** (passive, Legendary, placeholder name - the user's idea): the whole party takes 10% → 60% less damage (**changed to 8% → 25% on 2026-12-04** with the ability rescale - `ability_rescale.md`). It multiplies with Defend and Defense Boost (each applies to what's left), but the total reduction is capped at 75%.
 - **Follow-up still in `to_do_list.md`**: the builds (section 1 - "XP, levels and abilities", "Items, loot and magic", "Code cleanup").
 
 ### XP rewards, caps and ability XP (section 2, XP, levels and abilities)

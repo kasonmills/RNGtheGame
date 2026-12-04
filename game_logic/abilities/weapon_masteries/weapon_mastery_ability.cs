@@ -19,12 +19,20 @@ namespace GameLogic.Abilities.WeaponMasteries
     /// <summary>
     /// Weapon Mastery - a passive ability that gives bonuses while the player wields a weapon of
     /// its family. Replaces the 9 single-weapon masteries (merged 2026-12-01).
-    /// Level 1: +1% accuracy, +1% attack damage, +1% crit chance.
-    /// Max level: +40% accuracy, +70% attack damage, +25% crit chance (to rescale with the
-    /// level-40 ability rework).
+    /// Level 1: +3% accuracy, +7% attack damage, +2% crit chance.
+    /// Max level: +10% accuracy, +20% attack damage, +6% crit chance (rescaled 2026-12-04).
     /// </summary>
     public class WeaponMasteryAbility : Ability
     {
+        // Level 1 / max values (ability_rescale.md - approved 2026-12-04; placeholders)
+        public const int MinAccuracy = 3, MaxAccuracy = 10;   // % hit chance (x base)
+        public const int MinDamage = 7, MaxDamage = 20;       // % damage
+        public const int MinCrit = 2, MaxCrit = 6;            // % crit chance
+
+        /// <summary>XP each player attack with one of the family's weapons - about 2 fights a level (decided 2026-12-04,
+        /// tools/xp_estimate.py).</summary>
+        public override int TriggerXP => 4;
+
         public WeaponFamily Family { get; }
 
         public WeaponMasteryAbility(WeaponFamily family)
@@ -79,9 +87,9 @@ namespace GameLogic.Abilities.WeaponMasteries
             };
         }
 
-        public int GetAccuracyBonus() => GetScaledValueInt(1, 40);
-        public int GetAttackDamageBonus() => GetScaledValueInt(1, 70);
-        public int GetCritChanceBonus() => GetScaledValueInt(1, 25);
+        public int GetAccuracyBonus() => GetScaledValueInt(MinAccuracy, MaxAccuracy);
+        public int GetAttackDamageBonus() => GetScaledValueInt(MinDamage, MaxDamage);
+        public int GetCritChanceBonus() => GetScaledValueInt(MinCrit, MaxCrit);
         public double GetAccuracyMultiplier() => GetAccuracyBonus() / 100.0;
         public double GetDamageMultiplier() => 1.0 + (GetAttackDamageBonus() / 100.0);
 

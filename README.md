@@ -82,14 +82,18 @@ RNGtheGame/
 │   ├── abilities/
 │   │   ├── ability.cs                   # Base ability
 │   │   ├── ability_effect.cs            # Base effect (buffs/debuffs/damage over time)
+│   │   ├── bulwark_ability.cs           # The party takes less damage (Legendary)
 │   │   ├── consumable_effects.cs
 │   │   ├── condition_effects.cs         # The Demon Prince's conditions: Hexed, Weakened, Soul Siphon, Hellfire, Possessed, Polymorph
 │   │   ├── evasion_ability.cs
 │   │   ├── executioner_ability.cs
 │   │   ├── iron_will_ability.cs
 │   │   ├── leadership_ability.cs        # Disabled for the MVP
+│   │   ├── lifesteal_ability.cs         # Heal a share of the damage dealt
 │   │   ├── precision_training_ability.cs
 │   │   ├── rallying_cry_ability.cs
+│   │   ├── riposte_ability.cs           # Counter when hit while defending
+│   │   ├── second_chance_ability.cs     # A missed attack may be rolled again
 │   │   ├── shield_effect.cs             # A shield with its own health (the Librarian-Monk)
 │   │   ├── skip_turn_effect.cs          # "Skip your next turn" (lost turns)
 │   │   ├── swift_tactics_ability.cs
@@ -97,6 +101,7 @@ RNGtheGame/
 │   │   │   ├── attack_boost.cs
 │   │   │   ├── critical_strike.cs
 │   │   │   ├── defence_boost.cs
+│   │   │   ├── gamblers_strike.cs        # An attack at 0x-3x damage
 │   │   │   └── healing_ability.cs
 │   │   ├── weapon_masteries/
 │   │   │   └── weapon_mastery_ability.cs  # The 4 family masteries: Blades, Heavy, Ranged, Arcane
@@ -125,7 +130,7 @@ RNGtheGame/
 │   │   └── overworld_enemy_spawn.cs     # Enemies that roam an area and start a fight on contact
 │   │
 │   ├── progression/
-│   │   ├── leveling_system.cs           # XP curves, level requirements, stat scaling
+│   │   ├── leveling_system.cs           # The one XP curve (player + companions), difficulty XP
 │   │   ├── loot_table.cs                # Loot tables and loot generation
 │   │   └── quest_system.cs              # Second, unused quest system (kept for now)
 │   │
@@ -219,6 +224,10 @@ RNGtheGame/
 │   ├── SlimeDragonAndCaptainTests.cs
 │   ├── LootGeneratorTests.cs
 │   ├── CombatManagerTests.cs
+│   ├── AbilityRescaleTests.cs           # Every ability's level 1 / max values, side bonuses, rank names
+│   ├── NewAbilitiesTests.cs             # Gambler's Strike, Second Chance, Lifesteal, Riposte, Bulwark
+│   ├── GearXPTests.cs                   # Weapon and armor XP from hits, the flat cost, the blacksmith flag
+│   ├── AbilityXPTests.cs                # Ability XP: flat costs, active/passive XP, the companions' half share
 │   ├── CombatAITests.cs                 # The one decision-maker: companion patterns and their 2:1 picks
 │   ├── DamageCalculatorTests.cs
 │   ├── PlayerTests.cs
@@ -231,7 +240,8 @@ RNGtheGame/
 │   ├── done.md                          # What is finished (entries move here from to_do_list.md)
 │   ├── code_review_notes.md             # Reasoning, code findings and history behind the to-do list
 │   ├── godot_frontend_plan.md           # Planned folder/file structure of the Godot frontend
-│   ├── abilities.md
+│   ├── abilities.md                     # The player's abilities and their current numbers
+│   ├── ability_rescale.md               # Every ability's level 1 / max values for the 10-40 caps (final)
 │   ├── boss_ideas_archive.md
 │   ├── boss_stats_draft.md              # The reasoning behind every boss's level-1 stats
 │   ├── catalog_trim.md                  # Keep-list of weapons and armor after the catalog trim (final)
@@ -240,7 +250,8 @@ RNGtheGame/
 │   └── player_class_system.md
 │
 ├── tools/
-│   └── git_time_tracker.py              # Development hours estimate from git history
+│   ├── git_time_tracker.py              # Development hours estimate from git history
+│   └── xp_estimate.py                   # Checks XP numbers (curve, ability and gear XP) before they go into code
 │
 ├── .githooks/                           # Shared git hooks (post-merge, pre-push)
 ├── .vscode/

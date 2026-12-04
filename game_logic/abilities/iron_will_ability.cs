@@ -5,14 +5,21 @@ namespace GameLogic.Abilities
 {
     /// <summary>
     /// Iron Will - Passive ability that gives chance to cleanse negative status effects
-    /// Level 1: 1% chance to cleanse at end of each round
-    /// Max level: 25% chance to cleanse at end of each round
+    /// Level 1: 10% chance to cleanse at end of each round
+    /// Max level: 30% chance to cleanse at end of each round (rescaled 2026-12-04)
     /// Linear scaling between levels
     /// Affects PLAYER ONLY, not companions
     /// Removes: Bleeding, Poison, Burns, Debuffs, Crowd Control
     /// </summary>
     public class IronWillAbility : Ability
     {
+        // Level 1 / max values (ability_rescale.md - approved 2026-12-04; placeholders)
+        public const int MinChance = 10, MaxChance = 30;  // % chance a round to cleanse (was 1 → 25)
+
+        /// <summary>XP each round the player has a negative effect - about 2 fights a level (decided 2026-12-04,
+        /// tools/xp_estimate.py).</summary>
+        public override int TriggerXP => 15;
+
         public IronWillAbility()
         {
             Name = "Iron Will";
@@ -27,12 +34,11 @@ namespace GameLogic.Abilities
 
         /// <summary>
         /// Get the cleanse chance percentage based on level
-        /// Scales from 1% to 25% linearly
+        /// Scales from 10% to 30% linearly
         /// </summary>
         public override int GetPassiveBonusValue()
         {
-            // Linear scaling: 1% at level 1, 25% at max level
-            return GetScaledValueInt(1, 25);
+            return GetScaledValueInt(MinChance, MaxChance);
         }
 
         /// <summary>

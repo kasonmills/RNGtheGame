@@ -4,18 +4,25 @@ using GameLogic.Systems;
 namespace GameLogic.Abilities
 {
     /// <summary>
-    /// Swift Tactics - Passive ability that increases companion speed
-    /// Level 1: +2% speed for all companions
-    /// Max level: +50% speed for all companions
-    /// Percentage-based scaling - benefits all companion types proportionally
-    /// Does NOT affect player speed, only companions
+    /// Swift Tactics - Passive ability that increases the whole party's speed
+    /// Level 1: +5% speed for the party
+    /// Max level: +15% speed for the party (rescaled 2026-12-04)
+    /// Percentage-based scaling - benefits everyone proportionally
+    /// Party-wide since 2026-12-04, the player included (decided 2026-11-19)
     /// </summary>
     public class SwiftTacticsAbility : Ability
     {
+        // Level 1 / max values (ability_rescale.md - approved 2026-12-04; placeholders)
+        public const int MinBonus = 5, MaxBonus = 15;   // % speed, party-wide (was 2 → 50)
+
+        /// <summary>XP each party turn (party-wide) - about 2 fights a level (decided 2026-12-04,
+        /// tools/xp_estimate.py).</summary>
+        public override int TriggerXP => 1;
+
         public SwiftTacticsAbility()
         {
             Name = "Swift Tactics";
-            Description = "Your tactical expertise and battlefield coordination allow your companions to move and react faster in combat.";
+            Description = "Your tactical expertise and battlefield coordination allow you and your companions to move and react faster in combat.";
             IsPassive = true;
             Rarity = AbilityRarity.Rare;  // Was Epic - stays Rare (decided 2026-11-24)
 
@@ -25,13 +32,13 @@ namespace GameLogic.Abilities
         }
 
         /// <summary>
-        /// Get the companion speed bonus percentage based on level
-        /// Scales from 2% to 50% linearly
+        /// Get the party speed bonus percentage based on level
+        /// Scales from 5% to 15% linearly
         /// </summary>
         public override int GetPassiveBonusValue()
         {
             // Linear scaling: 2% at level 1, 50% at max level
-            return GetScaledValueInt(2, 50);
+            return GetScaledValueInt(MinBonus, MaxBonus);
         }
 
         /// <summary>
@@ -45,7 +52,7 @@ namespace GameLogic.Abilities
         }
 
         /// <summary>
-        /// Calculate the speed bonus for a companion with given base speed
+        /// Calculate the speed bonus for a party member with given base speed
         /// Returns the bonus amount (not the total)
         /// </summary>
         public int GetSpeedBonus(int baseSpeed)
@@ -65,7 +72,7 @@ namespace GameLogic.Abilities
             // Notify every 10 levels about progress
             if (Level % 10 == 0)
             {
-                GameLog.Write($"Your tactical prowess improves! Companion speed bonus is now {newBonus}%!");
+                GameLog.Write($"Your tactical prowess improves! Party speed bonus is now {newBonus}%!");
             }
         }
 
@@ -80,10 +87,10 @@ namespace GameLogic.Abilities
 
             string info = $"{Name} (Lv.{Level}/{MaxLevel}) [PASSIVE]\n" +
                          $"{Description}\n\n" +
-                         $"Current Companion Speed Bonus: +{bonus}%\n" +
-                         $"Affects: All companions in your party\n" +
+                         $"Current Party Speed Bonus: +{bonus}%\n" +
+                         $"Affects: You and all companions in your party\n" +
                          $"Does NOT affect: Player speed\n" +
-                         $"Effect: Companions act earlier in turn order";
+                         $"Effect: The party acts earlier in turn order";
 
             if (Level < MaxLevel)
             {
@@ -93,11 +100,11 @@ namespace GameLogic.Abilities
                 int milestoneBonus = tempAbility.GetPassiveBonusValue();
 
                 info += $"\n\nNext Milestone: Level {nextMilestone}\n" +
-                       $"  Companion speed bonus will be {milestoneBonus}%";
+                       $"  Party speed bonus will be {milestoneBonus}%";
             }
             else
             {
-                info += $"\n\nMax level reached! Companion speed bonus at maximum ({bonus}%).";
+                info += $"\n\nMax level reached! Party speed bonus at maximum ({bonus}%).";
             }
 
             // Show example speed values
@@ -117,7 +124,7 @@ namespace GameLogic.Abilities
         /// </summary>
         public override void Execute(Entity user, Entity target, RNGManager rng)
         {
-            GameLog.Write($"{Name} is a passive ability providing a permanent +{GetPassiveBonusValue()}% speed bonus to all companions.");
+            GameLog.Write($"{Name} is a passive ability providing a permanent +{GetPassiveBonusValue()}% speed bonus to the whole party.");
             GameLog.Write("It is always active and cannot be used in combat.");
         }
     }

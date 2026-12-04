@@ -103,7 +103,7 @@ namespace GameLogic.Entities.Player
         }
 
         // Helper method to create an ability instance from name
-        private static Abilities.Ability CreateAbilityFromName(string abilityName)
+        internal static Abilities.Ability CreateAbilityFromName(string abilityName) // Internal so tests can check save names
         {
             switch (abilityName)
             {
@@ -130,6 +130,17 @@ namespace GameLogic.Entities.Player
                     return new Abilities.ExecutionerAbility();
                 case "Iron Will":
                     return new Abilities.IronWillAbility();
+                // The 5 new abilities (designed 2026-11-19, built 2026-12-04)
+                case "Gambler's Strike":
+                    return new Abilities.PlayerAbilities.GamblersStrikeAbility();
+                case "Second Chance":
+                    return new Abilities.SecondChanceAbility();
+                case "Lifesteal":
+                    return new Abilities.LifestealAbility();
+                case "Riposte":
+                    return new Abilities.RiposteAbility();
+                case "Bulwark":
+                    return new Abilities.BulwarkAbility();
                 // Weapon family masteries
                 case "Blades Mastery":
                     return new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Blades);
@@ -162,11 +173,17 @@ namespace GameLogic.Entities.Player
                 new Abilities.PlayerAbilities.CriticalStrike(),
                 // new Abilities.LeadershipAbility(),       // Passive ability - party size (out of scope for the MVP - disabled, not deleted)
                 new Abilities.EvasionAbility(),             // Passive ability - dodge damage
-                new Abilities.RallyingCryAbility(),         // Passive ability - companion attack buff
+                new Abilities.RallyingCryAbility(),         // Passive ability - party attack buff
                 new Abilities.PrecisionTrainingAbility(),   // Passive ability - ally accuracy buff
-                new Abilities.SwiftTacticsAbility(),        // Passive ability - companion speed buff
+                new Abilities.SwiftTacticsAbility(),        // Passive ability - party speed buff
                 new Abilities.ExecutionerAbility(),         // Passive ability - crit mechanics (Legendary)
                 new Abilities.IronWillAbility(),            // Passive ability - status effect cleanse (Rare - was Epic)
+                // The 5 new abilities (designed 2026-11-19, built 2026-12-04 - ability_rescale.md)
+                new Abilities.PlayerAbilities.GamblersStrikeAbility(), // Active - an attack at 0x-3x damage (Uncommon)
+                new Abilities.SecondChanceAbility(),        // Passive - a miss may be rolled again (Common)
+                new Abilities.LifestealAbility(),           // Passive - heal a share of damage dealt (Rare)
+                new Abilities.RiposteAbility(),             // Passive - counter when hit while defending (Uncommon)
+                new Abilities.BulwarkAbility(),             // Passive - the party takes less damage (Legendary)
                 // Weapon family masteries (passive - bonuses with that family's weapons)
                 new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Blades),  // Sword, dagger
                 new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Heavy),   // Axe, mace, spear
@@ -210,12 +227,41 @@ namespace GameLogic.Entities.Player
             GameLog.Write($"{Name} gained {exp} experience!");
             if (exp > 0) ExperienceGained?.Invoke(exp);
 
-            while (Level < MaxLevel && Experience >= ExperienceToLevelUp())
+            while (Level < MaxLevel && Experience >= ExperienceToNextLevel)
             {
-                Experience -= ExperienceToLevelUp();
+                Experience -= ExperienceToNextLevel;
                 LevelUp();
             }
+
+            // XP past the level cap is lost - nothing is banked (decided 2026-11-19)
+            if (Level >= MaxLevel) Experience = 0;
         }
+
+        /// <summary>
+        /// Heal through the one heal path, plus the chosen ability's always-on healing-received
+        /// bonus (ability_rescale.md, 2026-12-04): Heal +5% → +15%, Defense Boost +3% → +8%.
+        /// Hellfire still blocks it (Entity.Heal). Returns what was really restored.
+        /// </summary>
+        public override int Heal(int amount)
+        {
+            double bonus = SelectedAbility switch
+            {
+                Abilities.PlayerAbilities.HealingAbility heal => heal.GetHealingReceivedBonus(),
+                Abilities.PlayerAbilities.DefenseBoost defense => defense.GetHealingReceivedBonus(),
+                _ => 0
+            };
+            if (bonus > 0 && amount > 0)
+            {
+                amount = (int)Math.Round(amount * (1 + bonus / 100.0));
+            }
+            return base.Heal(amount);
+        }
+
+        /// <summary>
+        /// The XP needed for the next level - the one curve the companions share
+        /// (LevelingSystem, 2026-12-04). 0 at the level cap.
+        /// </summary>
+        public int ExperienceToNextLevel => Progression.LevelingSystem.XPToNextLevel(Level);
 
         // Level up the player
         private void LevelUp()
@@ -236,17 +282,6 @@ namespace GameLogic.Entities.Player
 
             GameLog.Write($"{Name} leveled up to level {Level}!");
             LeveledUp?.Invoke(Level);
-        }
-
-        // Calculate XP needed for next level
-        private int ExperienceToLevelUp()
-        {
-            double expCalc = 120;
-            for (int i = 1; i < Level; i++)
-            {
-                expCalc *= 1.035;
-            }
-            return Convert.ToInt32(expCalc);
         }
 
         // TakeDamage only added a console line. It's commented out (2026-11-10): in a fight it

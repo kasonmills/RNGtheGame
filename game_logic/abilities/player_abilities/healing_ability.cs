@@ -11,6 +11,10 @@ namespace GameLogic.Abilities.PlayerAbilities
     /// </summary>
     public class HealingAbility : Ability
     {
+        // Level 1 / max values (ability_rescale.md - approved 2026-12-04; placeholders)
+        public const double MinHealPercent = 10, MaxHealPercent = 30;  // % of max HP (was 10-20 → 100-150 HP)
+        public const double MinHealingBonus = 5, MaxHealingBonus = 15; // % more healing received, always on
+
         public HealingAbility()
         {
             Name = "Heal";
@@ -27,25 +31,15 @@ namespace GameLogic.Abilities.PlayerAbilities
         public override void Execute(Entity user, Entity target, RNGManager rng)
         {
 
-            // Get scaled healing range based on ability level
-            int minHeal = GetScaledValueInt(10, 100);   // 10 HP at lv1, 100 HP at lv100
-            int maxHeal = GetScaledValueInt(20, 150);   // 20 HP at lv1, 150 HP at lv100
+            // A share of max HP (rescaled 2026-12-04 - flat HP stopped mattering as max HP grew)
+            int healAmount = GetHealAmount(user);
 
-            // RNG determines actual healing within range
-            int healAmount = rng.Roll(minHeal, maxHeal);
-
-            // Store health before healing
-            int healthBefore = user.Health;
-
-            // Apply healing
-            user.Heal(healAmount);
-
-            // Calculate actual healing (in case max HP limit)
-            int actualHealing = user.Health - healthBefore;
+            // Through the one heal path (Hellfire blocks it; Player.Heal adds the healing bonus)
+            int actualHealing = user.Heal(healAmount);
 
             GameLog.Write($"Restored {actualHealing} HP! ({user.Health}/{user.MaxHealth})");
 
-            if (actualHealing < healAmount)
+            if (actualHealing > 0 && actualHealing < healAmount) // 0 = blocked (Hellfire) or already full
             {
                 GameLog.Write($"(Healed to full health!)");
             }
@@ -57,27 +51,28 @@ namespace GameLogic.Abilities.PlayerAbilities
             GainCombatExperience();
         }
 
-        /// <summary>
-        /// Get the current healing range (for display/info)
-        /// </summary>
-        public (int min, int max) GetHealingRange()
-        {
-            int minHeal = GetScaledValueInt(10, 100);
-            int maxHeal = GetScaledValueInt(20, 150);
-            return (minHeal, maxHeal);
-        }
+        /// <summary>The share of max HP this heals, in % (10% → 30%).</summary>
+        public double GetHealPercent() => GetScaledValue(MinHealPercent, MaxHealPercent);
+
+        /// <summary>What this heals on the given user before bonuses (at least 1).</summary>
+        public int GetHealAmount(Entity user) =>
+            Math.Max(1, (int)Math.Round(user.MaxHealth * GetHealPercent() / 100.0));
+
+        /// <summary>The small always-on bonus to healing received while this is the chosen
+        /// ability, in % (+5% → +15%). Applied in Player.Heal.</summary>
+        public double GetHealingReceivedBonus() => GetScaledValue(MinHealingBonus, MaxHealingBonus);
 
         /// <summary>
-        /// Get info including current healing range
+        /// Get info including the current heal
         /// </summary>
         public override string GetInfo()
         {
-            var (min, max) = GetHealingRange();
             string cooldownInfo = CurrentCooldown > 0 ? $" (Cooldown: {CurrentCooldown})" : "";
 
             return $"{Name} (Lv.{Level}/{MaxLevel}){cooldownInfo}\n" +
                    $"{Description}\n" +
-                   $"Heals: {min}-{max} HP";
+                   $"Heals: {GetHealPercent():0}% of max HP\n" +
+                   $"Always: +{GetHealingReceivedBonus():0}% healing received";
         }
 
         /// <summary>
@@ -85,8 +80,7 @@ namespace GameLogic.Abilities.PlayerAbilities
         /// </summary>
         protected override void OnLevelUp()
         {
-            var (min, max) = GetHealingRange();
-            GameLog.Write($"Healing power increased to {min}-{max} HP!");
+            GameLog.Write($"Healing power increased to {GetHealPercent():0}% of max HP!");
         }
     }
 }

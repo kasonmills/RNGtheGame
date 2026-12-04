@@ -5,13 +5,22 @@ namespace GameLogic.Abilities
 {
     /// <summary>
     /// Executioner - Passive ability that modifies critical hit mechanics
-    /// Level 1: -10% crit chance, 1.1x crit multiplier (drawback)
-    /// Max level: +10% crit chance, 3.0x crit multiplier (powerful)
-    /// Linear scaling between levels - transitions from drawback to advantage
+    /// Level 1: +3% crit chance, 1.8x crit multiplier
+    /// Max level: +10% crit chance, 2.5x crit multiplier (rescaled 2026-12-04)
+    /// Linear scaling between levels - a small bonus from level 1 (no drawback since 2026-12-04)
     /// Affects PLAYER ONLY, not companions
     /// </summary>
     public class ExecutionerAbility : Ability
     {
+        // Level 1 / max values (ability_rescale.md - approved 2026-12-04; placeholders)
+        // Starts with a small bonus, not a penalty (decided 2026-11-19; was -10% → +10%, 1.1x → 3.0x)
+        public const int MinCritChance = 3, MaxCritChance = 10;            // % crit chance
+        public const double MinCritMultiplier = 1.8, MaxCritMultiplier = 2.5; // replaces the normal 1.5x
+
+        /// <summary>XP each player attack - about 2 fights a level (decided 2026-12-04,
+        /// tools/xp_estimate.py).</summary>
+        public override int TriggerXP => 4;
+
         public ExecutionerAbility()
         {
             Name = "Executioner";
@@ -26,26 +35,22 @@ namespace GameLogic.Abilities
 
         /// <summary>
         /// Get the critical hit chance modifier based on level
-        /// Scales from -10% to +10% linearly
-        /// Negative at low levels (drawback), positive at high levels (bonus)
+        /// Scales from +3% to +10% linearly
+        /// Always a bonus
         /// </summary>
         public int GetCritChanceModifier()
         {
-            // Linear scaling: -10% at level 1, +10% at max level
-            return GetScaledValueInt(-10, 10);
+            return GetScaledValueInt(MinCritChance, MaxCritChance);
         }
 
         /// <summary>
         /// Get the critical hit damage multiplier based on level
-        /// Scales from 1.1x to 3.0x linearly
+        /// Scales from 1.8x to 2.5x linearly
         /// Default game crit is 1.5x, this replaces it
         /// </summary>
         public double GetCritMultiplier()
         {
-            // Linear scaling: 1.1x at level 1, 3.0x at max level
-            double minMultiplier = 1.1;
-            double maxMultiplier = 3.0;
-            return GetScaledValue(minMultiplier, maxMultiplier);
+            return GetScaledValue(MinCritMultiplier, MaxCritMultiplier);
         }
 
         /// <summary>
@@ -70,12 +75,6 @@ namespace GameLogic.Abilities
             {
                 string chanceText = critChanceMod >= 0 ? $"+{critChanceMod}%" : $"{critChanceMod}%";
                 GameLog.Write($"Your execution technique improves! Crit chance: {chanceText}, Crit multiplier: {critMultiplier:F2}x!");
-            }
-
-            // Special message when transitioning from penalty to bonus (about halfway to the cap)
-            if (critChanceMod >= 0 && (int)Math.Round(GetScaledValueAt(Level - 1, -10, 10)) < 0)
-            {
-                GameLog.Write("You've mastered the basics! Your critical hit chance is no longer penalized!");
             }
         }
 

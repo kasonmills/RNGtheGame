@@ -292,8 +292,8 @@ namespace GameLogic.Systems
         }
 
         /// <summary>
-        /// The XP multiplier for this difficulty (Normal 80%, Hard 100%, Difficult 130%, Unfair
-        /// 160%). The numbers live in LevelingSystem.GetDifficultyMultiplier - one place for them.
+        /// The XP multiplier for this difficulty (Normal 80%, Hard 100%, Difficult 110%, Unfair
+        /// 115% - lowered 2026-12-04). The numbers live in LevelingSystem.GetDifficultyMultiplier.
         /// </summary>
         public float GetXPMultiplier()
         {

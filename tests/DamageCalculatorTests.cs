@@ -461,56 +461,8 @@ namespace GameLogic.Tests
             Assert.Equal(-50, result);
         }
 
-        [Fact]
-        public void CalculateHealing_BelowMaxHealth_ReturnsFullHealing()
-        {
-            // Arrange
-            var rng = new RNGManager();
-            var calculator = new DamageCalculator(rng);
-            var player = CreateTestPlayer();
-            player.Health = 50;
-            player.MaxHealth = 100;
-
-            // Act
-            int healing = calculator.CalculateHealing(baseHealing: 30, target: player);
-
-            // Assert
-            Assert.Equal(30, healing);
-        }
-
-        [Fact]
-        public void CalculateHealing_AboveMaxHealth_ClampsToMax()
-        {
-            // Arrange
-            var rng = new RNGManager();
-            var calculator = new DamageCalculator(rng);
-            var player = CreateTestPlayer();
-            player.Health = 95;
-            player.MaxHealth = 100;
-
-            // Act
-            int healing = calculator.CalculateHealing(baseHealing: 30, target: player);
-
-            // Assert - Can only heal 5 HP to reach max
-            Assert.Equal(5, healing);
-        }
-
-        [Fact]
-        public void CalculateHealing_AtMaxHealth_ReturnsZero()
-        {
-            // Arrange
-            var rng = new RNGManager();
-            var calculator = new DamageCalculator(rng);
-            var player = CreateTestPlayer();
-            player.Health = 100;
-            player.MaxHealth = 100;
-
-            // Act
-            int healing = calculator.CalculateHealing(baseHealing: 50, target: player);
-
-            // Assert
-            Assert.Equal(0, healing);
-        }
+        // The CalculateHealing tests moved to AbilityRescaleTests (2026-12-04) - the method was
+        // deleted; healing and its bonus go through Player.Heal now.
 
         #endregion
 

@@ -10,6 +10,10 @@ namespace GameLogic.Abilities.PlayerAbilities
     /// </summary>
     public class CriticalStrike : Ability
     {
+        // Level 1 / max values (ability_rescale.md - approved 2026-12-04; placeholders)
+        public const double MinCritBonus = 10, MaxCritBonus = 30;   // % crit while active
+        public const int MinSideAccuracy = 1, MaxSideAccuracy = 4;   // hit chance, always on
+
         public CriticalStrike()
         {
             Name = "Critical Strike";
@@ -27,7 +31,7 @@ namespace GameLogic.Abilities.PlayerAbilities
         {
 
             // Get scaled crit chance percentage based on ability level
-            double critChanceBonus = GetScaledValue(1.0, 50.0);  // 1% to 50%
+            double critChanceBonus = GetScaledValue(MinCritBonus, MaxCritBonus);
 
             // Create and apply the effect
             var effect = new CriticalStrikeEffect(
@@ -51,15 +55,19 @@ namespace GameLogic.Abilities.PlayerAbilities
         /// </summary>
         public double GetCriticalChance()
         {
-            return GetScaledValue(1.0, 50.0);
+            return GetScaledValue(MinCritBonus, MaxCritBonus);
         }
+
+        /// <summary>The small always-on hit chance bonus while this is the chosen ability
+        /// (+1 → +4). Read by the damage calculation.</summary>
+        public int GetSideAccuracyBonus() => GetScaledValueInt(MinSideAccuracy, MaxSideAccuracy);
 
         /// <summary>
         /// Get info including current crit chance
         /// </summary>
         public override string GetInfo()
         {
-            double critChance = GetScaledValue(1.0, 50.0);
+            double critChance = GetScaledValue(MinCritBonus, MaxCritBonus);
             string cooldownInfo = CurrentCooldown > 0 ? $" (Cooldown: {CurrentCooldown})" : "";
 
             return $"{Name} (Lv.{Level}/{MaxLevel}){cooldownInfo}\n" +
@@ -72,7 +80,7 @@ namespace GameLogic.Abilities.PlayerAbilities
         /// </summary>
         protected override void OnLevelUp()
         {
-            GameLog.Write($"Critical strike chance increased to +{GetScaledValue(1.0, 50.0):F1}%!");
+            GameLog.Write($"Critical strike chance increased to +{GetScaledValue(MinCritBonus, MaxCritBonus):F1}%!");
         }
     }
 

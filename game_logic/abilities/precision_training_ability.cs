@@ -5,13 +5,20 @@ namespace GameLogic.Abilities
 {
     /// <summary>
     /// Precision Training - Passive ability that increases accuracy for all allies
-    /// Level 1: +1% accuracy for all allies (including player)
-    /// Max level: +30% accuracy for all allies (including player)
+    /// Level 1: +3% accuracy for all allies (including player)
+    /// Max level: +10% accuracy for all allies (including player) (rescaled 2026-12-04)
     /// Linear scaling between levels
     /// Affects both player and companions
     /// </summary>
     public class PrecisionTrainingAbility : Ability
     {
+        // Level 1 / max values (ability_rescale.md - approved 2026-12-04; placeholders)
+        public const int MinBonus = 3, MaxBonus = 10;   // % hit chance (x base), party-wide (was 1 → 30)
+
+        /// <summary>XP each party attack (party-wide) - about 2 fights a level (decided 2026-12-04,
+        /// tools/xp_estimate.py).</summary>
+        public override int TriggerXP => 1;
+
         public PrecisionTrainingAbility()
         {
             Name = "Precision Training";
@@ -26,12 +33,12 @@ namespace GameLogic.Abilities
 
         /// <summary>
         /// Get the accuracy bonus percentage based on level
-        /// Scales from 1% to 30% linearly
+        /// Scales from 3% to 10% linearly
         /// </summary>
         public override int GetPassiveBonusValue()
         {
             // Linear scaling: 1% at level 1, 30% at max level
-            return GetScaledValueInt(1, 30);
+            return GetScaledValueInt(MinBonus, MaxBonus);
         }
 
         /// <summary>

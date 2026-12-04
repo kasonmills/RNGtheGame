@@ -5,13 +5,20 @@ namespace GameLogic.Abilities
 {
     /// <summary>
     /// Evasion - Passive ability that gives a chance to completely avoid damage
-    /// Level 1: 1% chance to evade
-    /// Max level: 60% chance to evade
+    /// Level 1: 7% chance to evade
+    /// Max level: 20% chance to evade (rescaled 2026-12-04)
     /// Scales linearly between levels
     /// Does NOT work when defending (defending already reduces damage)
     /// </summary>
     public class EvasionAbility : Ability
     {
+        // Level 1 / max values (ability_rescale.md - approved 2026-12-04; placeholders)
+        public const int MinChance = 7, MaxChance = 20;   // % chance to dodge (was 1 → 60)
+
+        /// <summary>XP each time the player is attacked - about 2 fights a level (decided 2026-12-04,
+        /// tools/xp_estimate.py).</summary>
+        public override int TriggerXP => 8;
+
         public EvasionAbility()
         {
             Name = "Evasion";
@@ -30,10 +37,8 @@ namespace GameLogic.Abilities
         /// </summary>
         public override int GetPassiveBonusValue()
         {
-            // Level 1: 1%
-            // Max level: 60%
             // Linear scaling: 1 + ((Level - 1) * 59 / (MaxLevel - 1))
-            return GetScaledValueInt(1, 60);
+            return GetScaledValueInt(MinChance, MaxChance);
         }
 
         /// <summary>
@@ -74,7 +79,7 @@ namespace GameLogic.Abilities
         public override string GetInfo()
         {
             int evasionChance = GetPassiveBonusValue();
-            int nextLevelChance = Level < MaxLevel ? GetScaledValueInt(1, 60) + 1 : evasionChance;
+            int nextLevelChance = Level < MaxLevel ? GetScaledValueInt(MinChance, MaxChance) + 1 : evasionChance;
 
             string info = $"{Name} (Lv.{Level}/{MaxLevel}) [PASSIVE]\n" +
                          $"{Description}\n\n" +
@@ -87,12 +92,11 @@ namespace GameLogic.Abilities
                 // Calculate approximate level for next 5% milestone
                 int currentChance = evasionChance;
                 int nextMilestone = ((currentChance / 5) + 1) * 5; // Round up to next multiple of 5
-                if (nextMilestone > 60) nextMilestone = 60;
+                if (nextMilestone > MaxChance) nextMilestone = MaxChance;
 
                 // Calculate level needed for next milestone
-                // Formula: Level = 1 + ((Chance - 1) * (MaxLevel - 1) / 59)
                 int levelsNeeded = nextMilestone - currentChance;
-                double levelsPerPercent = (MaxLevel - 1) / 59.0; // ~0.49 levels per 1% at a cap of 30
+                double levelsPerPercent = (MaxLevel - 1) / (double)(MaxChance - MinChance);
                 int approxLevelForMilestone = Level + (int)Math.Ceiling(levelsNeeded * levelsPerPercent);
 
                 if (approxLevelForMilestone > MaxLevel) approxLevelForMilestone = MaxLevel;

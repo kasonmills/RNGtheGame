@@ -89,6 +89,10 @@ namespace GameLogic.Combat
         public CombatOutcome Outcome { get; set; }
         public int RoundsFought { get; set; }
         public int ExperienceGained { get; set; }
+        /// <summary>The fight's random XP bonus tier and its percent, already in ExperienceGained
+        /// (for a "Good fight!" / "Lucky!" pop-up - decided 2026-11-19, built 2026-12-04).</summary>
+        public Progression.XPRewardTier ExperienceTier { get; set; }
+        public int ExperienceBonusPercent { get; set; }
         public int GoldGained { get; set; }
         public List<Item> ItemsGained { get; } = new List<Item>();
         public List<Enemy> DefeatedEnemies { get; } = new List<Enemy>();
