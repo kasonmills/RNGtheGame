@@ -14,6 +14,16 @@ What is finished. The other half of `to_do_list.md`: that file is what is still 
 
 ## Decisions resolved
 
+### Staves and wands come back as spell foci; component amounts (section 1, Items, loot and magic)
+- **Moved here**: 2026-12-03
+- ✅ **Decided 2026-12-03** (replaces the staff, wand and mastery parts of "Staves and wands parked until after the MVP" below):
+  - **Staves and wands give the holder's spells a bonus**, by type and bigger with rarity: staves +spell damage, wands +spell hit and crit (placeholder numbers in `to_do_list.md`). **In the MVP** - all 12 rejoin the keep-list when magic is built.
+  - **Not needed to cast:** magic still needs only components; the staff or wand is a bonus.
+  - **The Arcane Mastery comes back**, reworked to strengthen the staff/wand spell bonus.
+  - **Recipes take an amount of each component by rarity:** Common x3, Uncommon x2, Rare x1, the "any X" slot too.
+  - **Difficulty adds to the Common and Uncommon amounts**, rolled per component per spell: Normal +0, Hard +0-1, Difficult +1-2, Unfair +2-3 (2 bugs become 2-3 / 3-4 / 4-5). **Rare components** get +1 on Unfair only, +0 otherwise. Rolled once per save is my default, not yet confirmed.
+- **Still to build**: Phase 6 (`to_do_list.md` section 1, "Staves and wands are spell foci" and "Every spell needs components").
+
 ### Staves and wands parked until after the MVP (new decision)
 - **Moved here**: 2026-12-01
 - ✅ **Decided 2026-12-01**: magic needs only components, not a weapon, so staves and wands have no job in the MVP. They go **dormant** (kept, not deleted - they may come back in another role after the MVP). Follow-ups:
@@ -23,6 +33,7 @@ What is finished. The other half of `to_do_list.md`: that file is what is still 
   - the **Arcane Mastery** (staff + wand) goes dormant like Leadership
   - Fiery and Felicity get a **"prefers the back row"** flag for placement only, so their melee weapons don't put them in the front row; their plain swings from the back still take the 70% cut
 - **Still to build**: with the catalog trim (`to_do_list.md` section 1, "Apply the catalog trim", and build order Phase 3); listed under "Parked until after the MVP".
+- **Replaced 2026-12-03** for staves, wands and the Arcane Mastery - they come back as spell foci (entry above). The Stiletto, Wooden Club, Hunting Spear and back-row parts still stand.
 
 ### Fixed map - who draws it, shape and backtracking (section 2, Story and world)
 - **Moved here**: 2026-11-24

@@ -5,7 +5,7 @@
 **Armor defense is a % reduction** (decided 2026-11-24): each hit is cut by defense / (defense + 100), so the defense numbers below stay as they are. Plate 25 = 20%, 30 = 23%, Legendary plate 103 = 51%. The total with Defend, Defense Boost and Bulwark is capped at 75%. Items not on this list stay in `item_database.cs` but dormant (no drops, no shop stock), so they can come back later.
 
 **The shape** (decided 2026-11-19 - see `done.md`, "Catalog trim"):
-- **Weapons:** 9 types, 6 each = **54** - but **Staff and Wand are dormant for the MVP (decided 2026-12-01), so 42 are in play**: 2 Common, 2 Uncommon, 1 Rare, 1 Legendary per type. Boon's Crossbow is a signature item on top of that (not a drop).
+- **Weapons:** 9 types, 6 each = **54** - but **Staff and Wand are dormant for the MVP (decided 2026-12-01), so 42 are in play** - **they come back as spell foci when magic is built (decided 2026-12-03, Phase 6), making it 54 again**: 2 Common, 2 Uncommon, 1 Rare, 1 Legendary per type. Boon's Crossbow is a signature item on top of that (not a drop).
 - **Armor:** 4 weight types, 6 each = **24**: 2 Common, 2 Uncommon, 1 Rare, 1 Legendary per type. Robe and Shield go dormant. Speed cost (placeholders): Cloth 0%, Leather -5%, Chainmail -10%, Plate -20%.
 
 **How I picked**
@@ -94,7 +94,7 @@ Stats are at level 1: damage, crit %, accuracy %.
 
 Boon's Crossbow is 6-12 in the code today. It goes to 10-20 (the Heavy Crossbow's damage), keeping its signature 95% accuracy (decided 2026-11-24).
 
-### Staff (Arcane) - DORMANT for the MVP (2026-12-01)
+### Staff (Arcane) - dormant until magic is built (back as spell foci - 2026-12-03)
 | Rarity | Item | Damage | Crit | Acc |
 |---|---|---|---|---|
 | Common | Wooden Staff (the starting weapon and Fiery's until 2026-12-01) | 2-6 | 3 | 85 |
@@ -104,7 +104,7 @@ Boon's Crossbow is 6-12 in the code today. It goes to 10-20 (the Heavy Crossbow'
 | Rare | Stormcaller Staff | 12-26 | 11 | 95 |
 | Legendary | Cosmos Staff | 27-54 | 21 | 100 |
 
-### Wand (Arcane) - DORMANT for the MVP (2026-12-01)
+### Wand (Arcane) - dormant until magic is built (back as spell foci - 2026-12-03)
 | Rarity | Item | Damage | Crit | Acc |
 |---|---|---|---|---|
 | Common | Apprentice Wand | 4-7 | 8 | 82 |
