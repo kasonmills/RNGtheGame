@@ -9,6 +9,7 @@ using GameLogic.Abilities;
 using GameLogic.Abilities.PlayerAbilities;
 using GameLogic.Abilities.EnemyAbilities;
 using GameLogic.Abilities.WeaponMasteries;
+using GameLogic.Magic;
 using Enemy = GameLogic.Entities.Enemies.EnemyBase;
 
 namespace GameLogic.Combat
@@ -95,31 +96,7 @@ namespace GameLogic.Combat
             int baseDamage = RollWithLuck(() => GetBaseDamage(attacker), higherIsBetter: true, goodLuck, badLuck);
 
             // Step 3: Active effects on the attacker
-            // (every % on damage rounds by chance - RNGManager.RoundByChance)
-            if (attacker.HasEffect<AttackBoostEffect>())
-            {
-                var attackBoost = attacker.GetEffect<AttackBoostEffect>();
-                baseDamage = _rngManager.RoundByChance(baseDamage * attackBoost.GetDamageMultiplier());
-            }
-
-            if (attacker.HasEffect<StrengthBoostEffect>())
-            {
-                var strengthBoost = attacker.GetEffect<StrengthBoostEffect>();
-                baseDamage += strengthBoost.GetDamageBonus();
-            }
-
-            if (attacker.HasEffect<RageEffect>())
-            {
-                var rage = attacker.GetEffect<RageEffect>();
-                baseDamage = _rngManager.RoundByChance(baseDamage * rage.GetDamageMultiplier());
-            }
-
-            // Weakened (the Demon Prince, imps - 2026-12-02)
-            if (attacker.HasEffect<WeakenedEffect>())
-            {
-                var weakened = attacker.GetEffect<WeakenedEffect>();
-                baseDamage = _rngManager.RoundByChance(baseDamage * weakened.GetDamageMultiplier());
-            }
+            baseDamage = ApplyAttackerEffects(attacker, baseDamage);
 
             // Step 4: Check for critical hit (a low roll is good)
             int critRoll = RollWithLuck(() => _rngManager.Roll(1, 100), higherIsBetter: false, goodLuck, badLuck);
@@ -159,6 +136,114 @@ namespace GameLogic.Combat
         }
 
         /// <summary>
+        /// The attacker's damage buffs and debuffs, for attacks and spells alike (every % rounds
+        /// by chance - RNGManager.RoundByChance).
+        /// </summary>
+        private int ApplyAttackerEffects(Entity attacker, int baseDamage)
+        {
+            if (attacker.HasEffect<AttackBoostEffect>())
+            {
+                var attackBoost = attacker.GetEffect<AttackBoostEffect>();
+                baseDamage = _rngManager.RoundByChance(baseDamage * attackBoost.GetDamageMultiplier());
+            }
+
+            if (attacker.HasEffect<StrengthBoostEffect>())
+            {
+                var strengthBoost = attacker.GetEffect<StrengthBoostEffect>();
+                baseDamage += strengthBoost.GetDamageBonus();
+            }
+
+            if (attacker.HasEffect<RageEffect>())
+            {
+                var rage = attacker.GetEffect<RageEffect>();
+                baseDamage = _rngManager.RoundByChance(baseDamage * rage.GetDamageMultiplier());
+            }
+
+            // Weakened (the Demon Prince, imps - 2026-12-02)
+            if (attacker.HasEffect<WeakenedEffect>())
+            {
+                var weakened = attacker.GetEffect<WeakenedEffect>();
+                baseDamage = _rngManager.RoundByChance(baseDamage * weakened.GetDamageMultiplier());
+            }
+
+            // Combat Elixir (the spell - 2026-12-04)
+            if (attacker.HasEffect<CombatElixirEffect>())
+            {
+                var elixir = attacker.GetEffect<CombatElixirEffect>();
+                baseDamage = _rngManager.RoundByChance(baseDamage * elixir.GetDamageMultiplier());
+            }
+
+            return baseDamage;
+        }
+
+        /// <summary>
+        /// A spell aimed at one enemy (Phase 6 step 2, 2026-12-04): a hit roll with the caster's
+        /// accuracy (rows don't matter to spells; Hexed and Fortune's Favor do), then - for a
+        /// damage spell - damageMultiplier x a basic hit for the caster's level
+        /// (SpellEffects.RollDamage), the caster's damage effects, a crit roll with the caster's
+        /// crit chance, and the target's defense. Luck (Unfair, Doom) applies to every roll.
+        /// </summary>
+        /// <param name="damageMultiplier">0 for a spell that only lands an effect - then only the
+        /// hit is rolled.</param>
+        /// <param name="canMiss">False for Mage Blast - no hit roll.</param>
+        /// <param name="canCrit">False for Mage Blast.</param>
+        public DamageResult CalculateSpell(Entity caster, Entity target, Player partyLeader, double damageMultiplier,
+            bool canMiss = true, bool canCrit = true, bool targetDefending = false)
+        {
+            var result = new DamageResult();
+            int goodLuck = GetGoodLuckChance(caster);
+            int badLuck = GetBadLuckChance(caster);
+
+            if (canMiss)
+            {
+                int hitRoll = RollWithLuck(() => _rngManager.Roll(1, 100), higherIsBetter: false, goodLuck, badLuck);
+                int hitChance = GetAccuracy(caster, partyLeader);
+                if (caster.HasEffect<HexedEffect>())
+                {
+                    hitChance = Math.Max(1, hitChance - caster.GetEffect<HexedEffect>().HitPenalty);
+                }
+                if (hitRoll > hitChance)
+                {
+                    result.Missed = true;
+                    return result;
+                }
+            }
+
+            if (damageMultiplier <= 0)
+            {
+                return result; // Landed - an effect-only spell does no damage
+            }
+
+            int baseDamage = RollWithLuck(() => SpellEffects.RollDamage(_rngManager, caster.Level, damageMultiplier),
+                higherIsBetter: true, goodLuck, badLuck);
+            baseDamage = ApplyAttackerEffects(caster, baseDamage);
+
+            if (canCrit)
+            {
+                int critRoll = RollWithLuck(() => _rngManager.Roll(1, 100), higherIsBetter: false, goodLuck, badLuck);
+                if (critRoll <= GetCritChance(caster))
+                {
+                    result.IsCritical = true;
+                    baseDamage = _rngManager.RoundByChance(baseDamage * GetCritMultiplier(caster));
+                }
+            }
+
+            if (target.HasEffect<RageEffect>())
+            {
+                baseDamage = _rngManager.RoundByChance(baseDamage * target.GetEffect<RageEffect>().GetDefenseMultiplier());
+            }
+
+            int finalDamage = target is Enemy enemyTarget
+                ? ApplyEnemyDefenseReduction(baseDamage, enemyTarget, false, targetDefending)
+                : ApplyArmorReduction(baseDamage, target, false, targetDefending, partyLeader);
+
+            result.RawDamage = baseDamage;
+            result.FinalDamage = finalDamage;
+            result.DamageReduced = baseDamage - finalDamage;
+            return result;
+        }
+
+        /// <summary>
         /// On Unfair, about 1 in 4 of the party's hit, crit and damage rolls are rolled twice
         /// and the worse is kept (decided 2026-11-23).
         /// </summary>
@@ -170,6 +255,11 @@ namespace GameLogic.Combat
         /// </summary>
         private int GetBadLuckChance(Entity attacker)
         {
+            // Doom (the spell, 2026-12-04): every roll is rolled twice, the worse kept
+            if (attacker.HasEffect<DoomEffect>())
+            {
+                return 100;
+            }
             return Difficulty == DifficultyLevel.Unfair && !(attacker is Enemy) ? UnfairBadLuckChance : 0;
         }
 
@@ -229,13 +319,16 @@ namespace GameLogic.Combat
         /// </summary>
         private int GetAccuracy(Entity attacker, Player partyLeader)
         {
+            // Fortune's Favor (the spell, 2026-12-04) adds hit chance after the difficulty penalty
+            int fortune = attacker.GetEffect<FortunesFavorEffect>()?.HitBonus ?? 0;
+
             if (attacker is Enemy || (attacker is CompanionBoon boon && boon.HasOwnCrossbow))
             {
-                return GetBaseAccuracy(attacker, partyLeader);
+                return GetBaseAccuracy(attacker, partyLeader) + fortune;
             }
 
             int penalty = GameSettings.GetPartyAccuracyPenalty(Difficulty);
-            return Math.Max(1, GetBaseAccuracy(attacker, partyLeader) - penalty);
+            return Math.Max(1, GetBaseAccuracy(attacker, partyLeader) - penalty) + fortune;
         }
 
         /// <summary>
@@ -319,8 +412,10 @@ namespace GameLogic.Combat
                 return PolymorphEffect.ChickenCritChance;
             }
 
-            // Hexed can take points off the crit chance too (Ill Omen - 0 for the Demon Prince's)
+            // Hexed can take points off the crit chance too (Ill Omen - 0 for the Demon Prince's),
+            // and Fortune's Favor adds to it (folded in here as a negative penalty)
             int hexCrit = attacker.HasEffect<HexedEffect>() ? attacker.GetEffect<HexedEffect>().CritPenalty : 0;
+            hexCrit -= attacker.GetEffect<FortunesFavorEffect>()?.CritBonus ?? 0;
 
             if (attacker is Player player)
             {
@@ -534,6 +629,12 @@ namespace GameLogic.Combat
                 {
                     var defenseBoost = target.GetEffect<DefenseBoostEffect>();
                     damageMultiplier *= defenseBoost.GetDamageMultiplier();
+                }
+
+                // Combat Elixir (the spell - % reduction, 2026-12-04)
+                if (target.HasEffect<CombatElixirEffect>())
+                {
+                    damageMultiplier *= target.GetEffect<CombatElixirEffect>().GetDefenseMultiplier();
                 }
 
                 // ResistanceEffect from consumables (flat reduction, after the %)

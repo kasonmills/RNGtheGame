@@ -388,6 +388,10 @@ namespace GameLogic.Core
             _questGiver = result.QuestGiver;
             _combatManager.Difficulty = difficulty; // Harder difficulties lower the party's hit chance
 
+            // This save's spell costs - the difficulty extra is rolled once, here (a save's
+            // difficulty never changes; fights don't roll it, as the tutorial caps its difficulty)
+            _player.SpellCosts.EnsureRolled(difficulty, _rngManager);
+
             ChangeState(GameState.Cutscene); // Opening intro; FinishIntro() then starts the tutorial fight
             _isRunning = true;
         }
@@ -505,6 +509,7 @@ namespace GameLogic.Core
                 SetPlayer(result.Player);
                 _gameSettings = result.GameSettings;
                 _combatManager.Difficulty = _gameSettings.Difficulty; // Harder difficulties lower the party's hit chance
+                _player.SpellCosts.EnsureRolled(_gameSettings.Difficulty, _rngManager); // Only rolls for a save made before spells
                 SetStatistics(result.Statistics);
                 _bossManager = result.BossManager;
                 SetQuestManager(result.QuestManager);

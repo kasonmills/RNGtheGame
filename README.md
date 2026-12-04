@@ -122,6 +122,12 @@ RNGtheGame/
 │   │   ├── quest_item.cs
 │   │   └── item_database.cs             # Every item definition
 │   │
+│   ├── magic/                           # Spells (Phase 6)
+│   │   ├── spell.cs                     # The 11 spells + Mage Blast: recipes, targets, cooldowns
+│   │   ├── spell_costs.cs               # Amounts by rarity and the save's difficulty extra
+│   │   ├── spell_book.cs                # A caster's known spells and cooldowns
+│   │   └── spell_effects.cs             # Spell numbers, and the Doom / Fortune's Favor / Combat Elixir effects
+│   │
 │   ├── world/
 │   │   ├── map_manager.cs               # Map generation and navigation
 │   │   ├── map_node.cs                  # One map location
@@ -225,6 +231,8 @@ RNGtheGame/
 │   ├── LootGeneratorTests.cs
 │   ├── CombatManagerTests.cs
 │   ├── AbilityRescaleTests.cs           # Every ability's level 1 / max values, side bonuses, rank names
+│   ├── SpellCoreTests.cs                # The spell list, costs, spellbooks, casting and paying
+│   ├── SpellEffectTests.cs              # What each spell does, hit rolls, Doom's luck
 │   ├── NewAbilitiesTests.cs             # Gambler's Strike, Second Chance, Lifesteal, Riposte, Bulwark
 │   ├── GearXPTests.cs                   # Weapon and armor XP from hits, the flat cost, the blacksmith flag
 │   ├── AbilityXPTests.cs                # Ability XP: flat costs, active/passive XP, the companions' half share

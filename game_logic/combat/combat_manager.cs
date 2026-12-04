@@ -345,6 +345,12 @@ namespace GameLogic.Combat
             // Count this fight's ability XP from zero (the companions' half share reads it)
             ResetAbilityCombatUsage();
 
+            // No spell cooldowns carry over from another fight
+            foreach (var member in _party.Concat(_sittingOut))
+            {
+                GetSpellBook(member)?.ResetCooldowns();
+            }
+
             // The formation: everyone starts in their saved slot (anyone without one - an old
             // save, a test, the army camp lineup - gets the first free one)
             _positions.Clear();
@@ -563,6 +569,9 @@ namespace GameLogic.Combat
                     }
                     return true;
 
+                case ActionType.CastSpell:
+                    return ValidateSpell(action, out reason);
+
                 case ActionType.UseItem:
                     if (!_rules.ItemsAllowed)
                     {
@@ -660,7 +669,7 @@ namespace GameLogic.Combat
         /// For abilities, pass the ability when the combatant has more than one (otherwise
         /// their main ability is used).
         /// </summary>
-        public List<Entity> GetValidTargets(Entity actor, ActionType actionType, Items.Item item = null, Ability ability = null)
+        public List<Entity> GetValidTargets(Entity actor, ActionType actionType, Items.Item item = null, Ability ability = null, Magic.SpellId? spell = null)
         {
             var targets = new List<Entity>();
             if (actor == null) return targets;
@@ -698,6 +707,23 @@ namespace GameLogic.Combat
                             targets.AddRange(GetFallenAllies(actor));
                         else
                             targets.AddRange(GetAllies(actor));
+                    }
+                    break;
+
+                case ActionType.CastSpell:
+                    if (spell == null) break;
+                    switch (Magic.Spells.Get(spell.Value).Target)
+                    {
+                        case Magic.SpellTarget.SingleAlly:
+                        case Magic.SpellTarget.AllAllies:
+                            targets.AddRange(GetAllies(actor));
+                            break;
+                        case Magic.SpellTarget.FallenAlly:
+                            targets.AddRange(GetFallenAllies(actor));
+                            break;
+                        default:
+                            targets.AddRange(GetOpponents(actor));
+                            break;
                     }
                     break;
 
@@ -1434,6 +1460,7 @@ namespace GameLogic.Combat
             {
                 if (ability.CurrentCooldown > 0) _coolingAtTurnStart.Add(ability);
             }
+            GetSpellBook(entity)?.MarkTurnStart();
         }
 
         /// <summary>
@@ -1467,6 +1494,7 @@ namespace GameLogic.Combat
                             ability.CurrentCooldown--;
                         }
                     }
+                    GetSpellBook(entity)?.TickAtTurnEnd();
                 }
             }
             _coolingAtTurnStart.Clear();
@@ -1779,6 +1807,9 @@ namespace GameLogic.Combat
                     break;
                 case ActionType.UseItem:
                     ProcessItem(action);
+                    break;
+                case ActionType.CastSpell:
+                    ProcessCastSpell(action);
                     break;
                 case ActionType.Defend:
                     ProcessDefend(action);
@@ -2219,6 +2250,452 @@ namespace GameLogic.Combat
             }
         }
 
+        // ----- Spells (Phase 6, built 2026-12-04 - spell_list.md) -----
+
+        /// <summary>The caster's spellbook - the player's (Fiery's and Fluke's come in Phase 7), or
+        /// null for someone who can't cast.</summary>
+        public Magic.SpellBook GetSpellBook(Entity caster) => caster is Player player ? player.Spells : null;
+
+        /// <summary>
+        /// What a spell costs in this fight (one line per component, with this save's amounts).
+        /// Empty for Mage Blast, and in the army camp's waves, where spells are free.
+        /// </summary>
+        public IReadOnlyList<Magic.SpellCostLine> GetSpellCost(Magic.SpellId spell)
+        {
+            if (_rules.ComponentsAreFree || _player == null) return new List<Magic.SpellCostLine>();
+            return _player.SpellCosts.GetCost(spell);
+        }
+
+        /// <summary>
+        /// The components the player could spend on a spell's "any X" 4th slot right now (enough
+        /// of them left after the spell's own components) - for the pick prompt. Empty when the
+        /// spell has no 4th slot or spells are free.
+        /// </summary>
+        public List<Items.SpellComponentType> GetSpellGroupOptions(Magic.SpellId spell)
+        {
+            var cost = GetSpellCost(spell);
+            var groupLine = cost.FirstOrDefault(line => line.Group.HasValue);
+            if (groupLine == null) return new List<Items.SpellComponentType>();
+
+            var reserved = ReservedForFixedComponents(cost);
+            var pouch = _player.Inventory.Pouch;
+            return Items.SpellComponent.GetGroupTypes(groupLine.Group.Value)
+                .Where(type => pouch.GetCount(type) - reserved.GetValueOrDefault(type) >= groupLine.Amount)
+                .ToList();
+        }
+
+        /// <summary>
+        /// What's missing to cast a spell, one line each ("2 Rubeetles (have 1)") - empty when it
+        /// can be paid. For greying the spell out in the menu.
+        /// </summary>
+        public List<string> GetMissingComponents(Magic.SpellId spell, Items.SpellComponentType? groupPick = null)
+        {
+            TryPlanSpellPayment(spell, groupPick, out _, out var missing);
+            return missing;
+        }
+
+        /// <summary>
+        /// True when the caster can cast this spell now: they know it, it's off cooldown and the
+        /// components are there (or free). The reason says why not. (The target is checked when
+        /// the action is submitted.)
+        /// </summary>
+        public bool CanCastSpell(Entity caster, Magic.SpellId spell, out string reason)
+        {
+            reason = null;
+            var book = GetSpellBook(caster);
+            var definition = Magic.Spells.Get(spell);
+            if (book == null)
+            {
+                reason = $"{caster?.Name ?? "They"} can't cast spells.";
+                return false;
+            }
+            if (!book.Knows(spell))
+            {
+                reason = $"{caster.Name} doesn't know {definition.Name}.";
+                return false;
+            }
+            if (book.IsOnCooldown(spell))
+            {
+                int left = book.GetCooldown(spell);
+                reason = $"{definition.Name} is on cooldown ({left} more round{(left == 1 ? "" : "s")}).";
+                return false;
+            }
+            if (!TryPlanSpellPayment(spell, null, out _, out var missing))
+            {
+                reason = $"Not enough components for {definition.Name} - missing {string.Join(", ", missing)}.";
+                return false;
+            }
+            return true;
+        }
+
+        private static Dictionary<Items.SpellComponentType, int> ReservedForFixedComponents(IReadOnlyList<Magic.SpellCostLine> cost)
+        {
+            var reserved = new Dictionary<Items.SpellComponentType, int>();
+            foreach (var line in cost.Where(line => line.Component.HasValue))
+            {
+                reserved[line.Component.Value] = reserved.GetValueOrDefault(line.Component.Value) + line.Amount;
+            }
+            return reserved;
+        }
+
+        /// <summary>
+        /// Work out what a cast would take from the pouch: the spell's own components, then the
+        /// 4th slot from groupPick (or, with none, the group's component the party has most of -
+        /// what auto does). False with what's missing when the pouch can't pay. Always true when
+        /// spells are free.
+        /// </summary>
+        private bool TryPlanSpellPayment(Magic.SpellId spell, Items.SpellComponentType? groupPick,
+            out Dictionary<Items.SpellComponentType, int> payment, out List<string> missing)
+        {
+            missing = new List<string>();
+            var cost = GetSpellCost(spell);
+            payment = ReservedForFixedComponents(cost);
+            if (cost.Count == 0) return true;
+
+            var pouch = _player.Inventory.Pouch;
+            foreach (var line in cost.Where(line => line.Component.HasValue))
+            {
+                int have = pouch.GetCount(line.Component.Value);
+                int need = payment[line.Component.Value];
+                if (have < need)
+                {
+                    missing.Add($"{line.Label} (have {have})");
+                }
+            }
+
+            var groupLine = cost.FirstOrDefault(line => line.Group.HasValue);
+            if (groupLine != null)
+            {
+                var group = groupLine.Group.Value;
+                var reserved = new Dictionary<Items.SpellComponentType, int>(payment);
+                int Left(Items.SpellComponentType type) => pouch.GetCount(type) - reserved.GetValueOrDefault(type);
+
+                Items.SpellComponentType? chosen = null;
+                if (groupPick.HasValue)
+                {
+                    if (Items.SpellComponent.GetGroup(groupPick.Value) != group)
+                    {
+                        missing.Add($"{Items.SpellComponent.GetName(groupPick.Value)} isn't one of the {group.ToString().ToLowerInvariant()}");
+                    }
+                    else if (Left(groupPick.Value) >= groupLine.Amount)
+                    {
+                        chosen = groupPick.Value;
+                    }
+                    else
+                    {
+                        missing.Add($"{groupLine.Amount} {Items.SpellComponent.GetName(groupPick.Value)} (have {Math.Max(0, Left(groupPick.Value))})");
+                    }
+                }
+                else
+                {
+                    var best = Items.SpellComponent.GetGroupTypes(group).OrderByDescending(Left).First();
+                    if (Left(best) >= groupLine.Amount)
+                    {
+                        chosen = best;
+                    }
+                    else
+                    {
+                        missing.Add($"{groupLine.Label} (have {Math.Max(0, Left(best))} of one kind)");
+                    }
+                }
+
+                if (chosen.HasValue)
+                {
+                    payment[chosen.Value] = payment.GetValueOrDefault(chosen.Value) + groupLine.Amount;
+                }
+            }
+
+            return missing.Count == 0;
+        }
+
+        /// <summary>Check a CastSpell action (and fill in an obvious target).</summary>
+        private bool ValidateSpell(CombatAction action, out string reason)
+        {
+            if (action.Spell == null)
+            {
+                reason = "Choose a spell to cast.";
+                return false;
+            }
+            if (!CanCastSpell(action.Actor, action.Spell.Value, out reason))
+            {
+                return false;
+            }
+
+            var spell = Magic.Spells.Get(action.Spell.Value);
+            var targets = GetValidTargets(action.Actor, ActionType.CastSpell, spell: spell.Id);
+            if (action.Target == null)
+            {
+                action.Target = spell.Target switch
+                {
+                    Magic.SpellTarget.SingleAlly or Magic.SpellTarget.AllAllies => action.Actor,
+                    Magic.SpellTarget.AllEnemies => targets.FirstOrDefault(),
+                    _ => null
+                };
+            }
+            if (!targets.Contains(action.Target))
+            {
+                reason = spell.Target == Magic.SpellTarget.FallenAlly
+                    ? $"Choose a fallen party member for {spell.Name}."
+                    : $"Choose a valid target for {spell.Name}.";
+                return false;
+            }
+            if (!TryPlanSpellPayment(spell.Id, action.GroupPick, out _, out var missing))
+            {
+                reason = $"Not enough components for {spell.Name} - missing {string.Join(", ", missing)}.";
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Cast a spell (checked by ValidateSpell): spend its components - even if it then misses
+        /// (decided 2026-11-20) - start its cooldown, then its effect. Counts like an ability for
+        /// next round's speed.
+        /// </summary>
+        private void ProcessCastSpell(CombatAction action)
+        {
+            var caster = action.Actor;
+            caster.LastAction = SpeedActionKind.UseAbility;
+            var spell = Magic.Spells.Get(action.Spell.Value);
+            var target = action.Target;
+
+            Log(spell.Target switch
+            {
+                Magic.SpellTarget.AllEnemies => $"\n{caster.Name} casts {spell.Name} on every enemy!",
+                Magic.SpellTarget.AllAllies => $"\n{caster.Name} casts {spell.Name} on the whole party!",
+                _ => target == null || target == caster
+                    ? $"\n{caster.Name} casts {spell.Name}!"
+                    : $"\n{caster.Name} casts {spell.Name} on {target.Name}!"
+            });
+
+            if (TryPlanSpellPayment(spell.Id, action.GroupPick, out var payment, out _) && payment.Count > 0)
+            {
+                var pouch = _player.Inventory.Pouch;
+                foreach (var pair in payment)
+                {
+                    pouch.Remove(pair.Key, pair.Value);
+                }
+                Log($"(Spent {string.Join(", ", payment.Select(pair => $"{pair.Value} {Items.SpellComponent.GetName(pair.Key)}"))})");
+            }
+
+            GetSpellBook(caster)?.StartCooldown(spell.Id);
+
+            Raise(new CombatEvent
+            {
+                Type = CombatEventType.SpellCast,
+                Actor = caster,
+                Target = target,
+                Spell = spell.Id
+            });
+
+            CastSpellEffect(action, spell);
+        }
+
+        /// <summary>
+        /// The spell's effect (Phase 6 step 2, 2026-12-04 - spell_list.md; numbers in
+        /// Magic.SpellEffects). Spells aimed at enemies roll to hit once per enemy (SpellHit);
+        /// heals and buffs on allies always land.
+        /// </summary>
+        private void CastSpellEffect(CombatAction action, Magic.SpellDefinition spell)
+        {
+            var caster = action.Actor;
+            var target = action.Target;
+
+            switch (spell.Id)
+            {
+                // ----- Damage -----
+                case Magic.SpellId.MageBlast:
+                    SpellHit(caster, target, spell, Magic.SpellEffects.MageBlastMultiplier, canMiss: false, canCrit: false);
+                    break;
+
+                case Magic.SpellId.Fireball:
+                    if (SpellHit(caster, target, spell, Magic.SpellEffects.FireballMultiplier)
+                        && target.IsAlive() && _rngManager.Roll(1, 100) <= Magic.SpellEffects.FireballBurnChance)
+                    {
+                        target.AddEffect(new BurnEffect(Magic.SpellEffects.EffectTurns, Magic.SpellEffects.BurnPotency(caster.Level)));
+                    }
+                    break;
+
+                case Magic.SpellId.FrostLance:
+                    if (SpellHit(caster, target, spell, Magic.SpellEffects.FrostLanceMultiplier) && target.IsAlive())
+                    {
+                        target.AddEffect(new Abilities.EnemyAbilities.SlowedEffect(Magic.SpellEffects.EffectTurns, Magic.SpellEffects.FrostLanceSlow));
+                    }
+                    break;
+
+                case Magic.SpellId.ChainLightning:
+                    foreach (var struck in PickChainTargets(caster, target))
+                    {
+                        SpellHit(caster, struck, spell, Magic.SpellEffects.ChainLightningMultiplier);
+                    }
+                    break;
+
+                case Magic.SpellId.PoisonCloud:
+                    var (minPoison, maxPoison, poisonTurns) = Abilities.EnemyAbilities.PoisonAttack.GetPoisonStatsForLevel(caster.Level);
+                    foreach (var enemy in GetOpponents(caster))
+                    {
+                        if (SpellHit(caster, enemy, spell, 0))
+                        {
+                            enemy.AddEffect(new Abilities.EnemyAbilities.PoisonedEffect(poisonTurns, minPoison, maxPoison));
+                        }
+                    }
+                    break;
+
+                // ----- Support -----
+                case Magic.SpellId.Mend:
+                    int healed = target.Heal(_rngManager.RoundByChance(target.MaxHealth * Magic.SpellEffects.MendShare));
+                    Log(healed > 0 ? $"{target.Name} recovers {healed} HP!" : $"The healing does nothing for {target.Name}.");
+                    break;
+
+                case Magic.SpellId.CombatElixir:
+                    target.AddEffect(new Magic.CombatElixirEffect(Magic.SpellEffects.EffectTurns,
+                        Magic.SpellEffects.CombatElixirDamagePercent, Magic.SpellEffects.CombatElixirDefensePercent));
+                    break;
+
+                case Magic.SpellId.Purify:
+                    target.RemoveNegativeEffects();
+                    break;
+
+                case Magic.SpellId.Rekindle:
+                    if (!target.IsAlive())
+                    {
+                        target.Health = Math.Max(1, (int)(target.MaxHealth * Magic.SpellEffects.RekindleShare));
+                        Log($"{target.Name} rises from the embers with {target.Health}/{target.MaxHealth} HP!");
+                        ApplyRevivalPenalty(target);
+                    }
+                    break;
+
+                // ----- Luck -----
+                case Magic.SpellId.FortunesFavor:
+                    foreach (var ally in GetAllies(caster))
+                    {
+                        ally.AddEffect(new Magic.FortunesFavorEffect(Magic.SpellEffects.EffectTurns,
+                            Magic.SpellEffects.FortunesFavorHitBonus, Magic.SpellEffects.FortunesFavorCritBonus));
+                    }
+                    break;
+
+                case Magic.SpellId.IllOmen:
+                    if (SpellHit(caster, target, spell, 0))
+                    {
+                        target.AddEffect(new HexedEffect(Magic.SpellEffects.EffectTurns,
+                            Magic.SpellEffects.IllOmenHitPenalty, Magic.SpellEffects.IllOmenCritPenalty));
+                    }
+                    break;
+
+                case Magic.SpellId.Doom:
+                    foreach (var enemy in GetOpponents(caster))
+                    {
+                        if (SpellHit(caster, enemy, spell, 0))
+                        {
+                            enemy.AddEffect(new Magic.DoomEffect(Magic.SpellEffects.DoomTurns));
+                        }
+                    }
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Chain Lightning's targets: the chosen enemy first, then up to 2 other enemies picked
+        /// at random (my default).
+        /// </summary>
+        private List<Entity> PickChainTargets(Entity caster, Entity first)
+        {
+            var targets = new List<Entity> { first };
+            var others = GetOpponents(caster).Where(enemy => enemy != first).ToList();
+            targets.AddRange(_rngManager.SelectRandomUnique(others,
+                Math.Min(others.Count, Magic.SpellEffects.ChainLightningTargets - 1)));
+            return targets;
+        }
+
+        /// <summary>
+        /// One enemy struck by a spell (DamageCalculator.CalculateSpell): a hit roll, then the
+        /// damage - a defending target halves it, a raised shield takes its share, Risk's armor
+        /// doesn't stop magic. A miss raises AttackMissed; a damage spell that lands raises
+        /// AttackLanded. Returns true if it landed (an effect-only spell, damageMultiplier 0,
+        /// then puts on its effect).
+        /// </summary>
+        private bool SpellHit(Entity caster, Entity target, Magic.SpellDefinition spell, double damageMultiplier,
+            bool canMiss = true, bool canCrit = true)
+        {
+            if (target == null || IsOutOfFight(target))
+            {
+                return false;
+            }
+
+            bool isDefending = IsDefending(target);
+            DamageResult result = _damageCalculator.CalculateSpell(caster, target, _player, damageMultiplier, canMiss, canCrit, isDefending);
+
+            if (result.Missed)
+            {
+                Log($"{spell.Name} missed {target.Name}!");
+                Raise(CombatEventType.AttackMissed, caster, target);
+                return false;
+            }
+
+            if (damageMultiplier <= 0)
+            {
+                return true;
+            }
+
+            if (result.IsCritical)
+            {
+                Log("CRITICAL HIT!");
+            }
+
+            var shield = target.GetEffect<ShieldEffect>();
+            if (shield != null && result.FinalDamage > 0)
+            {
+                int blocked = shield.Absorb(result.FinalDamage);
+                if (blocked > 0)
+                {
+                    result.FinalDamage -= blocked;
+                    Log($"{target.Name}'s shield blocked {blocked} damage!");
+                    Raise(new CombatEvent { Type = CombatEventType.ShieldBlocked, Actor = caster, Target = target, Amount = blocked });
+                }
+                if (shield.IsBroken)
+                {
+                    target.ActiveEffects.Remove(shield);
+                    Log($"{target.Name}'s shield shatters!");
+                }
+            }
+
+            Raise(new CombatEvent
+            {
+                Type = CombatEventType.AttackLanded,
+                Actor = caster,
+                Target = target,
+                Amount = result.FinalDamage,
+                IsCritical = result.IsCritical,
+                Spell = spell.Id
+            });
+
+            if (result.FinalDamage > 0)
+            {
+                target.TakeDamage(result.FinalDamage);
+                Log($"{target.Name} took {result.FinalDamage} damage!");
+
+                if (IsPartyMember(caster) != IsPartyMember(target))
+                {
+                    _lastAttackerOf[target] = caster;
+                    _damageDealtBy[caster] = (_damageDealtBy.TryGetValue(caster, out int dealt) ? dealt : 0) + result.FinalDamage;
+                }
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Revival penalty (a revival potion or Rekindle): the revived are disoriented and slower
+        /// next round. Stored until EndRound, which resets SpeedModifier before working out the
+        /// next round's speeds. Whatever they did before falling no longer counts.
+        /// </summary>
+        private void ApplyRevivalPenalty(Entity revived)
+        {
+            int speedPenalty = _rngManager.Roll(2, 4);
+            _pendingRevivePenalties[revived] = speedPenalty;
+            revived.LastAction = SpeedActionKind.None;
+            Log($"{revived.Name} is disoriented from revival! Speed -{speedPenalty} next round.");
+        }
+
         /// <summary>
         /// Gambler's Strike (2026-12-04): a normal attack on the target with a rolled damage
         /// multiplier (0x-3x) - the ability starts its cooldown and earns its XP when used.
@@ -2353,13 +2830,7 @@ namespace GameLogic.Combat
             {
                 if (consumable.UseRevivePotion(action.Actor, target))
                 {
-                    // Revival penalty: revived entities are disoriented and slower next round.
-                    // Stored until EndRound, which resets SpeedModifier before working out the
-                    // next round's speeds. Whatever they did before falling no longer counts.
-                    int speedPenalty = _rngManager.Roll(2, 4);
-                    _pendingRevivePenalties[target] = speedPenalty;
-                    target.LastAction = SpeedActionKind.None;
-                    Log($"{target.Name} is disoriented from revival! Speed -{speedPenalty} next round.");
+                    ApplyRevivalPenalty(target);
                 }
             }
             else

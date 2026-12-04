@@ -21,7 +21,7 @@
 - **Permanent stat potions** (bottom of this file) need 4 components each and can share components with spells. The magic component seller crafts them for a fee.
 - **How spells are learned** (decided 2026-11-20): from scrolls, bought or given by NPCs. Each town has one spell NPC. It offers up to 3 spells the player doesn't know yet (fewer if fewer are left). The player gets one of them at random, but can read all the descriptions first. It's rolled once per save. Scrolls teach the player only. Fiery has her own starting set, and Fluke knows the luck spells.
 
-"A basic hit" means an average weapon hit for the caster's level (the same yardstick as Mage Blast, which does about half of one). Durations are 3 turns unless noted (decided 2026-11-20) - they depend on the buff-timing fix (section 1, Combat).
+"A basic hit" means an average weapon hit for the caster's level (the same yardstick as Mage Blast, which does about half of one) - **10 + 2.5 x the caster's level** (decided 2026-12-04: about 12 at level 1, 60 at 20, 110 at 40). Durations are 3 turns unless noted (decided 2026-11-20) - they depend on the buff-timing fix (section 1, Combat).
 
 ---
 
@@ -55,7 +55,7 @@
 
 ## Permanent stat potions (crafted by the magic component seller)
 
-The player brings the 4 components and pays her crafting fee. She doesn't sell these as shop stock. Components can be shared with spells. **The amounts, caps, fee and names are decided (2026-11-23).** The recipes are still a draft, for review.
+The player brings the 4 components and pays her crafting fee. **Amounts (decided 2026-12-04): one more than a spell's, as they're permanent - Common x4, Uncommon x3, Rare x2** (no difficulty extra). She doesn't sell these as shop stock. Components can be shared with spells. **The amounts, caps, fee and names are decided (2026-11-23).** The recipes are still a draft, for review.
 
 **Fee:** 100 gold, plus 50 for each potion of that stat the character has already drunk (the 10th costs 550).
 

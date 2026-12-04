@@ -275,6 +275,13 @@ namespace GameLogic.Data
                 data.SelectedAbilityExperience = player.SelectedAbility.Experience;
             }
 
+            // Spells: what the player knows, and this save's rolled spell costs
+            data.KnownSpells = player.Spells.ToSave();
+            data.SpellCostsRolledFor = player.SpellCosts.RolledFor?.ToString();
+            data.SpellCostExtras = player.SpellCosts.ToSave()
+                .Select(extra => new SavedSpellCostExtra { Spell = extra.Spell, Slot = extra.Slot, Extra = extra.Extra })
+                .ToList();
+
             // Save inventory with full item details
             if (player.Inventory != null && player.Inventory.Items != null)
             {
@@ -554,6 +561,11 @@ namespace GameLogic.Data
             player.Gold = saveData.Gold;
             player.FormationSlot = saveData.PlayerFormationSlot ?? Combat.Formation.NoSlot;
             player.PlayTime = saveData.PlayTime;
+
+            // Spells (an older save has none - its costs are rolled on load by GameManager)
+            player.Spells.Restore(saveData.KnownSpells);
+            DifficultyLevel? rolledFor = Enum.TryParse(saveData.SpellCostsRolledFor, out DifficultyLevel parsed) ? parsed : null;
+            player.SpellCosts.Restore(rolledFor, saveData.SpellCostExtras?.Select(extra => (extra.Spell, extra.Slot, extra.Extra)));
 
             // Restore equipped weapon (try new format first, fallback to legacy)
             if (saveData.EquippedWeapon != null)

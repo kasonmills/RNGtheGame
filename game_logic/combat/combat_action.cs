@@ -20,6 +20,8 @@ namespace GameLogic.Combat
         // Optional data depending on action type
         public Ability Ability { get; set; }     // If using an ability
         public Item Item { get; set; }           // If using an item
+        public Magic.SpellId? Spell { get; set; } // If casting a spell
+        public SpellComponentType? GroupPick { get; set; } // Which component pays a spell's "any X" slot (null - the one the party has most of)
 
         // Optional, generically reusable by any boss mechanic:
         public double DamageMultiplier { get; set; } = 1.0;  // Applied to attack damage before defend/evasion (e.g. a charge attack)
@@ -63,6 +65,20 @@ namespace GameLogic.Combat
             };
         }
         
+        /// <summary>
+        /// Cast a known spell (Phase 6). For a spell with an "any X" 4th slot, groupPick is the
+        /// component the player chose to spend (CombatManager.GetSpellGroupOptions); null spends
+        /// the one the party has most of, as auto does.
+        /// </summary>
+        public static CombatAction CastSpell(Entity caster, Magic.SpellId spell, Entity target = null, SpellComponentType? groupPick = null)
+        {
+            return new CombatAction(ActionType.CastSpell, caster, target)
+            {
+                Spell = spell,
+                GroupPick = groupPick
+            };
+        }
+
         public static CombatAction Defend(Entity defender)
         {
             return new CombatAction(ActionType.Defend, defender);
@@ -147,6 +163,7 @@ namespace GameLogic.Combat
         Summon,         // Bring SummonedEnemies into the fight
 
         // Party only
-        Reposition      // Move to TargetSlot in the formation (swapping with whoever is there)
+        Reposition,     // Move to TargetSlot in the formation (swapping with whoever is there)
+        CastSpell       // Cast Spell on Target (Phase 6) - components from the party's pouch
     }
 }

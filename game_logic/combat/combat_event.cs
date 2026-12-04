@@ -31,6 +31,7 @@ namespace GameLogic.Combat
                             // joined attack's own AttackLanded/AttackMissed follows
         AbilityUsed,        // Actor used Ability on Target
         ItemUsed,           // Actor used Item on Target
+        SpellCast,          // Actor cast Spell on Target (its components are already spent)
 
         Damaged,            // Target lost Amount health (from any source - attack, ability, poison)
         Healed,             // Target gained Amount health
@@ -65,6 +66,7 @@ namespace GameLogic.Combat
         public bool IsCritical { get; set; }
         public Ability Ability { get; set; }
         public Item Item { get; set; }
+        public Magic.SpellId? Spell { get; set; }
         public string EffectName { get; set; }
         public string Message { get; set; }
     }

@@ -49,6 +49,14 @@ namespace GameLogic.Entities.Player
         // Selected Ability (permanent choice made at character creation)
         public Abilities.Ability SelectedAbility { get; set; }
 
+        /// <summary>The spells the player knows, and their cooldowns this fight (Phase 6, 2026-12-04).
+        /// Learned from scrolls; Mage Blast once the magic component seller is unlocked.</summary>
+        public Magic.SpellBook Spells { get; } = new Magic.SpellBook();
+
+        /// <summary>What spells cost in this save - the difficulty extra, rolled once per save. Kept on
+        /// the player with the party's shared component pouch.</summary>
+        public Magic.SpellCosts SpellCosts { get; } = new Magic.SpellCosts();
+
         private Random rd = new Random();
 
         // Inventory

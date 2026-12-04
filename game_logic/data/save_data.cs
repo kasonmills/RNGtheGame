@@ -45,6 +45,14 @@ namespace GameLogic.Data
     /// <summary>
     /// Serializable representation of a recruited companion (fighting or benched)
     /// </summary>
+    /// <summary>One rolled difficulty extra on a spell's cost (SpellCosts).</summary>
+    public class SavedSpellCostExtra
+    {
+        public string Spell { get; set; }
+        public int Slot { get; set; }   // 0-2 the spell's own components, 3 the "any X" slot
+        public int Extra { get; set; }
+    }
+
     public class SerializedCompanion
     {
         public string CompanionType { get; set; }  // Class name, e.g. "CompanionRisk"
@@ -118,6 +126,11 @@ namespace GameLogic.Data
         public string SelectedAbilityName { get; set; }
         public int SelectedAbilityLevel { get; set; }
         public int SelectedAbilityExperience { get; set; }
+
+        // Spells (Phase 6, 2026-12-04) - null in older saves
+        public List<string> KnownSpells { get; set; }
+        public string SpellCostsRolledFor { get; set; }              // The difficulty the extras were rolled for
+        public List<SavedSpellCostExtra> SpellCostExtras { get; set; } // Only the non-zero ones
         
         // Equipment (store full details to reconstruct later)
         public SerializedItem EquippedWeapon { get; set; }
