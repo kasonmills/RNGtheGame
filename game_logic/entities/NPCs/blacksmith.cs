@@ -215,6 +215,19 @@ namespace GameLogic.Entities.NPCs
         // }
 
         /// <summary>
+        /// The gold cost to upgrade this weapon, with this blacksmith's skill discount -
+        /// for a screen to show before the player confirms (the confirmation itself is the
+        /// screen's job, before calling UpgradeWeapon).
+        /// </summary>
+        public int GetWeaponUpgradeCost(Weapon weapon) => CalculateUpgradeCost(weapon);
+
+        /// <summary>
+        /// The gold cost to upgrade this armor, with this blacksmith's skill discount - same
+        /// as GetWeaponUpgradeCost, for armor.
+        /// </summary>
+        public int GetArmorUpgradeCost(Armor armor) => CalculateUpgradeCost(armor);
+
+        /// <summary>
         /// Calculate the upgrade cost with blacksmith skill discount
         /// </summary>
         private int CalculateUpgradeCost(Weapon weapon)

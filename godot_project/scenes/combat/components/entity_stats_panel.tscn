@@ -1,0 +1,50 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/combat/components/EntityStatsPanel.cs" id="1_script"]
+
+[node name="EntityStatsPanel" type="Control" unique_id=715078025]
+custom_minimum_size = Vector2(150, 80)
+layout_mode = 3
+size_flags_horizontal = 4
+size_flags_vertical = 4
+script = ExtResource("1_script")
+anchors_preset = 0
+
+[node name="Layout" type="VBoxContainer" parent="." unique_id=1730459454]
+layout_mode = 0
+theme_override_constants/separation = 2
+
+[node name="NameLabel" type="Label" parent="Layout" unique_id=3217740004]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+mouse_filter = 1
+theme_override_font_sizes/font_size = 18
+text = "Name"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="LevelLabel" type="Label" parent="Layout" unique_id=3217740001]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Lv. 1"
+horizontal_alignment = 1
+
+[node name="HpNumberLabel" type="Label" parent="Layout" unique_id=3217740002]
+unique_name_in_owner = true
+layout_mode = 2
+text = "0/0 HP"
+horizontal_alignment = 1
+
+[node name="MiniHPBar" type="ProgressBar" parent="Layout" unique_id=60268436]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(130, 8)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="ExpLabel" type="Label" parent="Layout" unique_id=3217740003]
+unique_name_in_owner = true
+layout_mode = 2
+text = "EXP: 0/0"
+horizontal_alignment = 1

@@ -67,6 +67,12 @@ namespace GameLogic.Tests
             var enemies = Enumerable.Range(0, enemyCount)
                 .Select(_ => (EnemyBase)new Goblin(5) { MaxHealth = 100000, Health = 100000 })
                 .ToList();
+            // Only companions in the fighting party join a fight
+            foreach (var companion in (companions ?? new List<Entity>()).OfType<GameLogic.Entities.NPCs.NPCBase>())
+            {
+                companion.JoinParty();
+            }
+
             var events = new List<CombatEvent>();
             combat.CombatEventOccurred += e => events.Add(e);
             combat.StartCombat(player, enemies, companions);

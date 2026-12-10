@@ -1,0 +1,21 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/World.cs" id="1_world"]
+[ext_resource type="PackedScene" path="res://scenes/world/areas/test_area.tscn" id="2_area"]
+[ext_resource type="PackedScene" path="res://scenes/world/actors/player_actor.tscn" id="3_player"]
+[ext_resource type="Script" path="res://scenes/world/ui/WorldHud.cs" id="4_hud"]
+
+[node name="World" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1_world")
+
+[node name="Area" parent="." instance=ExtResource("2_area")]
+unique_name_in_owner = true
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+unique_name_in_owner = true
+position = Vector2(400, 900)
+
+[node name="Hud" type="CanvasLayer" parent="."]
+unique_name_in_owner = true
+script = ExtResource("4_hud")
