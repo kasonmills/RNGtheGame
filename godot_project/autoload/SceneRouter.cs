@@ -57,9 +57,17 @@ namespace RNGtheGame.Godot.Autoload
 
         public static SceneRouter Instance { get; private set; } = null!;
 
+        /// <summary>True once Initialize (or AdoptCurrentScreen) has run.</summary>
+        public bool IsInitialized { get; private set; }
+
         private Control _screenLayer = null!;
         private Control _overlayLayer = null!;
         private GameState? _currentFixedState;
+
+        // A screen that has asked to stay up after the game has moved on (the combat scene
+        // finishing its playback and outcome banner). The newest fixed state waits here.
+        private Node? _holdingScreen;
+        private GameState? _pendingFixedState;
 
         // Mirrors the overlay side of GameManager's own state stack, bottom to top, so this
         // router can tell a push (open one more overlay) from a pop back to a shallower one
@@ -83,9 +91,60 @@ namespace RNGtheGame.Godot.Autoload
         {
             _screenLayer = screenLayer;
             _overlayLayer = overlayLayer;
+            IsInitialized = true;
 
             Game.Manager.StateChanged += OnStateChanged;
             ShowFixedState(Game.Manager.CurrentState);
+        }
+
+        /// <summary>
+        /// For a screen run straight from the editor (F6) instead of through Boot: builds the
+        /// two layers itself, moves the running screen into ScreenLayer as the given state's
+        /// screen, and starts routing - so state changes (an overworld fight starting) swap
+        /// scenes the same way they will in the full game. Call deferred, not from _Ready.
+        /// </summary>
+        public void AdoptCurrentScreen(Node screen, GameState state)
+        {
+            if (IsInitialized) return;
+
+            var root = GetTree().Root;
+            var screenLayer = new Control { Name = "ScreenLayer", MouseFilter = Control.MouseFilterEnum.Ignore };
+            var overlayLayer = new Control { Name = "OverlayLayer", MouseFilter = Control.MouseFilterEnum.Ignore };
+            root.AddChild(screenLayer);
+            root.AddChild(overlayLayer);
+            // Full screen: anchors alone left them 0x0 under the root window, so set the size too
+            foreach (var layer in new[] { screenLayer, overlayLayer })
+            {
+                layer.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
+                layer.Size = GetViewport().GetVisibleRect().Size;
+            }
+            screen.Reparent(screenLayer);
+
+            _screenLayer = screenLayer;
+            _overlayLayer = overlayLayer;
+            _currentFixedState = state;
+            IsInitialized = true;
+            Game.Manager.StateChanged += OnStateChanged;
+            GD.Print($"SceneRouter: adopted {screen.Name} as the {state} screen (run on its own).");
+        }
+
+        /// <summary>
+        /// Keep this screen showing even after the game leaves its state, until it calls
+        /// ReleaseHold - e.g. the combat scene finishing its playback and outcome banner,
+        /// since the fight itself is over (and the state changed) before any of it is drawn.
+        /// </summary>
+        public void HoldScreen(Node screen) => _holdingScreen = screen;
+
+        /// <summary>Let the held screen go and show whatever state the game moved to meanwhile.</summary>
+        public void ReleaseHold(Node screen)
+        {
+            if (_holdingScreen != screen) return;
+            _holdingScreen = null;
+            if (_pendingFixedState is { } pending)
+            {
+                _pendingFixedState = null;
+                ShowFixedState(pending);
+            }
         }
 
         private void OnStateChanged(GameState oldState, GameState newState)
@@ -118,6 +177,12 @@ namespace RNGtheGame.Godot.Autoload
                 while (_overlayStack.Count > 0)
                 {
                     PopOverlay();
+                }
+
+                if (_holdingScreen != null && IsInstanceValid(_holdingScreen))
+                {
+                    _pendingFixedState = newState; // shown when the screen lets go
+                    return;
                 }
 
                 ShowFixedState(newState);

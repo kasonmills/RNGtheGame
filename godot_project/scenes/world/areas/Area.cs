@@ -12,6 +12,7 @@ namespace RNGtheGame.Godot.Scenes.World
     ///
     /// Spawn points are Marker2D children of a "SpawnPoints" node, found by name:
     /// "Default" for starting the game or loading, and later one per exit ("FromRoute2").
+    /// Enemy spots are Marker2D children of an "EnemySpawns" node (GetEnemyMarkers).
     ///
     /// Still to come here (see docs/godot_frontend_plan.md): the MapNode this area is,
     /// its exits, and SpawnOverworldEncounters() when the player arrives.
@@ -62,6 +63,18 @@ namespace RNGtheGame.Godot.Scenes.World
             var spawns = GetNodeOrNull<Node>("SpawnPoints");
             var marker = spawns?.GetNodeOrNull<Marker2D>(spawnName) ?? spawns?.GetNodeOrNull<Marker2D>("Default");
             return marker?.GlobalPosition ?? GlobalPosition + _size / 2f;
+        }
+
+        /// <summary>
+        /// The hand-placed enemy spots: Marker2D children of an "EnemySpawns" node. World puts
+        /// one overworld enemy on each (until it's been fought).
+        /// </summary>
+        public System.Collections.Generic.IEnumerable<Marker2D> GetEnemyMarkers()
+        {
+            var spawns = GetNodeOrNull<Node>("EnemySpawns");
+            if (spawns == null) yield break;
+            foreach (var child in spawns.GetChildren())
+                if (child is Marker2D marker) yield return marker;
         }
 
         public override void _Draw()

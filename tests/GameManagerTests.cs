@@ -116,5 +116,59 @@ namespace GameLogic.Tests
         }
 
         #endregion
+
+        #region Overworld enemies
+
+        [Fact]
+        public void SpawnOverworldEnemy_AddsAnActiveSpawn()
+        {
+            var gameManager = CreateStartedGame();
+
+            var spawn = gameManager.SpawnOverworldEnemy();
+
+            Assert.NotNull(spawn.Enemy);
+            Assert.Contains(spawn, gameManager.GetActiveOverworldEnemies());
+        }
+
+        [Fact]
+        public void EvaluateOverworldCharge_OutOfRange_NeverCharges()
+        {
+            var gameManager = CreateStartedGame();
+            var spawn = gameManager.SpawnOverworldEnemy();
+
+            for (int i = 0; i < 50; i++)
+                Assert.False(gameManager.EvaluateOverworldCharge(spawn, spawn.DetectionRange + 10f));
+            Assert.False(spawn.IsCharging);
+        }
+
+        [Fact]
+        public void OverworldEnemyCollision_StartsAFightWithThatEnemyAndRemovesTheSpawn()
+        {
+            var gameManager = CreateStartedGame();
+            gameManager.ChangeState(GameState.Playing);
+            var spawn = gameManager.SpawnOverworldEnemy();
+
+            gameManager.OnOverworldEnemyHitboxCollision(spawn);
+
+            Assert.Equal(GameState.Combat, gameManager.CurrentState);
+            Assert.Contains(spawn.Enemy, gameManager.Combat.Enemies);
+            Assert.DoesNotContain(spawn, gameManager.GetActiveOverworldEnemies());
+        }
+
+        [Fact]
+        public void OverworldEnemyCollision_SameSpawnTwice_SecondDoesNothing()
+        {
+            var gameManager = CreateStartedGame();
+            gameManager.ChangeState(GameState.Playing);
+            var spawn = gameManager.SpawnOverworldEnemy();
+            gameManager.OnOverworldEnemyHitboxCollision(spawn);
+            var fightEnemies = gameManager.Combat.Enemies.Count;
+
+            gameManager.OnOverworldEnemyHitboxCollision(spawn);
+
+            Assert.Equal(fightEnemies, gameManager.Combat.Enemies.Count);
+        }
+
+        #endregion
     }
 }

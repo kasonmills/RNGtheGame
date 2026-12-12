@@ -837,6 +837,30 @@ namespace GameLogic.Core
         }
 
         /// <summary>
+        /// Spawn one overworld enemy for a hand-placed spot in an area scene (an enemy marker),
+        /// rather than the random count SpawnOverworldEncounters() rolls for a map node. The
+        /// enemy is picked the normal way (SpawnEnemy) and joins the active list, so touching
+        /// it goes through OnOverworldEnemyHitboxCollision like any other spawn.
+        /// </summary>
+        public World.OverworldEnemySpawn SpawnOverworldEnemy()
+        {
+            var spawn = new World.OverworldEnemySpawn(SpawnEnemy(), _rngManager);
+            _activeOverworldEnemies.Add(spawn);
+            return spawn;
+        }
+
+        /// <summary>
+        /// Has this overworld enemy decided to charge the player? Rolls through the game's
+        /// RNGManager (so it follows the player's RNG setting like every other roll). The
+        /// area scene calls this every so often with the live distance, in ground squares;
+        /// once it returns true it stays true (OverworldEnemySpawn.IsCharging).
+        /// </summary>
+        public bool EvaluateOverworldCharge(World.OverworldEnemySpawn spawn, float distanceToPlayer)
+        {
+            return spawn != null && spawn.EvaluateCharge(distanceToPlayer, _rngManager);
+        }
+
+        /// <summary>
         /// Resolve an overworld enemy's hitbox colliding with the player's hitbox into a real combat encounter.
         /// TODO-GODOT: call this from the player's Area2D collision signal when it overlaps an overworld enemy's hitbox.
         /// </summary>

@@ -20,9 +20,21 @@ namespace RNGtheGame.Godot.Scenes.World
 
         private Label _status = null!;
         private VBoxContainer _messages = null!;
+        private ColorRect _fade = null!;
 
         public override void _Ready()
         {
+            // Full-screen black for transitions (into a fight, back from one). Added first so
+            // the status line stays readable on top of it.
+            _fade = new ColorRect
+            {
+                Color = Colors.Black,
+                Size = new Vector2(1920, 1080),
+                MouseFilter = Control.MouseFilterEnum.Ignore,
+                Modulate = new Color(1, 1, 1, 0),
+            };
+            AddChild(_fade);
+
             _status = new Label
             {
                 Position = new Vector2(32, 24),
@@ -52,6 +64,17 @@ namespace RNGtheGame.Godot.Scenes.World
                 ? ""
                 : $"Gold: {player.Gold}     Bag: {player.Inventory.Items.Count}/{player.Inventory.MaxCapacity}" +
                   $"     Components: {player.Inventory.Pouch.Stacks.Sum(stack => stack.Quantity)}";
+        }
+
+        /// <summary>Snap the screen fully black (or clear) at once.</summary>
+        public void SetFade(float alpha) => _fade.Modulate = new Color(1, 1, 1, alpha);
+
+        /// <summary>Fade the screen to this much black (0 clear, 1 black) - await the tween's "finished".</summary>
+        public Tween FadeTo(float alpha, float seconds)
+        {
+            var tween = CreateTween();
+            tween.TweenProperty(_fade, "modulate:a", alpha, seconds);
+            return tween;
         }
 
         /// <summary>Show one line of text near the top of the screen for a few seconds.</summary>

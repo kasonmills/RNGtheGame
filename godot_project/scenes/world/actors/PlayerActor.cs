@@ -33,7 +33,9 @@ namespace RNGtheGame.Godot.Scenes.World
         /// <summary>What Interact would use right now (highlighted on screen), or null.</summary>
         public Interactable? InteractTarget { get; private set; }
 
-        private const float HalfBody = 24f; // the 48x48 collision box in player_actor.tscn
+        // Half the collision box's size (width, height) - read from player_actor.tscn so
+        // resizing the box there is all it takes (the interact check and facing marker follow it)
+        private Vector2 _halfBody = new(24f, 24f);
 
         private Control _facingMarker = null!;
         private Camera2D _camera = null!;
@@ -42,6 +44,8 @@ namespace RNGtheGame.Godot.Scenes.World
         {
             _facingMarker = GetNode<Control>("%FacingMarker");
             _camera = GetNode<Camera2D>("%Camera");
+            if (GetNode<CollisionShape2D>("CollisionShape").Shape is RectangleShape2D body)
+                _halfBody = body.Size / 2f;
             UpdateFacingMarker();
         }
 
@@ -98,12 +102,12 @@ namespace RNGtheGame.Godot.Scenes.World
             bool sideways = Facing.X != 0;
             var probe = new RectangleShape2D
             {
-                Size = sideways ? new Vector2(InteractReach, HalfBody * 2) : new Vector2(HalfBody * 2, InteractReach),
+                Size = sideways ? new Vector2(InteractReach, _halfBody.Y * 2) : new Vector2(_halfBody.X * 2, InteractReach),
             };
             var query = new PhysicsShapeQueryParameters2D
             {
                 Shape = probe,
-                Transform = new Transform2D(0f, GlobalPosition + Facing * (HalfBody + InteractReach / 2f)),
+                Transform = new Transform2D(0f, GlobalPosition + Facing * (HalfBodyAlong(Facing) + InteractReach / 2f)),
                 CollisionMask = Interactable.InteractablesLayerBit,
                 CollideWithBodies = true,
                 CollideWithAreas = false,
@@ -134,6 +138,14 @@ namespace RNGtheGame.Godot.Scenes.World
             _camera.LimitBottom = (int)bounds.End.Y;
         }
 
+        /// <summary>Face this way (one of the four directions) - for restoring the player after a fight.</summary>
+        public void SetFacing(Vector2 direction)
+        {
+            if (direction == Vector2.Zero) return;
+            Facing = direction;
+            UpdateFacingMarker();
+        }
+
         /// <summary>Jump straight to a spot (entering an area) without the camera sliding over.</summary>
         public void Teleport(Vector2 position)
         {
@@ -142,11 +154,15 @@ namespace RNGtheGame.Godot.Scenes.World
             _camera.ResetSmoothing();
         }
 
+        // How far the box reaches from its center toward this side (half width or half height)
+        private float HalfBodyAlong(Vector2 direction) =>
+            direction.X != 0 ? _halfBody.X : _halfBody.Y;
+
         // The small square that sits on the side the box is facing
         private void UpdateFacingMarker()
         {
-            const float distance = 20f;
-            Vector2 center = Facing * distance;
+            // Near the edge on the facing side, poking out a little
+            Vector2 center = Facing * (HalfBodyAlong(Facing) - _facingMarker.Size.X / 2f + 3f);
             _facingMarker.Position = center - _facingMarker.Size / 2f;
         }
     }

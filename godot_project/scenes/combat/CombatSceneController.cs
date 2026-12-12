@@ -7,8 +7,10 @@ using GameLogic.Entities.Enemies;
 using GameLogic.Entities.Enemies.EnemyTypes;
 using GameLogic.Entities.NPCs.Companions;
 using GameLogic.Entities.Player;
+using GameLogic.Core;
 using GameLogic.Items;
 using GameLogic.Systems;
+using RNGtheGame.Godot.Autoload;
 
 namespace RNGtheGame.Godot.Scripts
 {
@@ -23,6 +25,13 @@ namespace RNGtheGame.Godot.Scripts
     // sliding down. The action buttons only come back once the queue is empty. Because
     // the fight is already ahead of the animations, the HP shown is tracked here per
     // combatant from the events' amounts, then snapped to the real values at the end.
+    //
+    // Two ways in (2026-12-12):
+    //  - The real game (GameState.Combat, e.g. an overworld enemy touched): binds to the
+    //    game's own fight (Game.Combat), builds the slots when it starts, and keeps this
+    //    screen up after the fight - which the backend ends, and leaves Combat, before any
+    //    of it has played - until the player presses Continue (SceneRouter hold).
+    //  - Run on its own (F6): builds its own test fight, with a Reset button.
     public partial class CombatSceneController : Control
     {
         private static readonly PackedScene EntitySlotScene =
@@ -62,6 +71,11 @@ namespace RNGtheGame.Godot.Scripts
         private int _speedIndex;
         private float Speed => PlaybackSpeeds[_speedIndex];
 
+        // ----- Real game fight -----
+        private bool _realFight;        // Bound to Game.Combat rather than a test fight
+        private bool _fightOver;        // CombatEnded has been played
+        private System.Action<string>? _onCombatMessage;
+
         /// <summary>One thing to play: a combat event or a line for the log.</summary>
         private readonly record struct PlaybackStep(CombatEvent? Event, string? LogLine);
 
@@ -82,11 +96,72 @@ namespace RNGtheGame.Godot.Scripts
             _attackButton.Pressed += OnAttackPressed;
             _defendButton.Pressed += OnDefendPressed;
             _fleeButton.Pressed += OnFleePressed;
-            _resetButton.Pressed += StartNewFight;
+            _resetButton.Pressed += OnResetOrContinuePressed;
             _speedButton.Pressed += CycleSpeed;
             UpdateSpeedButton();
 
-            StartNewFight();
+            _realFight = Game.Manager != null && Game.Manager.CurrentState == GameState.Combat;
+            if (_realFight)
+                BindToGameFight();
+            else
+                StartNewFight();
+        }
+
+        public override void _ExitTree()
+        {
+            // The game's CombatManager outlives this screen - stop listening to it
+            if (_combatManager != null)
+            {
+                _combatManager.CombatEventOccurred -= OnCombatEventRaised;
+                if (_onCombatMessage != null) _combatManager.CombatMessage -= _onCombatMessage;
+            }
+        }
+
+        /// <summary>
+        /// The real game's fight: GameManager changes to Combat (which opened this screen)
+        /// just before starting the fight, so listen now and build the slots on CombatStarted.
+        /// </summary>
+        private void BindToGameFight()
+        {
+            _resetButton.Visible = false;
+            _resetButton.Text = "Continue";
+            SceneRouter.Instance.HoldScreen(this);
+
+            _combatManager = Game.Combat;
+            _onCombatMessage = line => Enqueue(new PlaybackStep(null, line));
+            _combatManager.CombatMessage += _onCombatMessage;
+            _combatManager.CombatEventOccurred += OnCombatEventRaised;
+            SetActionButtonsEnabled(false);
+            FadeInFromBlack();
+        }
+
+        private void OnResetOrContinuePressed()
+        {
+            if (!_realFight)
+            {
+                StartNewFight();
+                return;
+            }
+            // Back to wherever the game went when the fight ended (the overworld, or game over)
+            _resetButton.Disabled = true;
+            SceneRouter.Instance.ReleaseHold(this);
+        }
+
+        private void FadeInFromBlack()
+        {
+            var black = new ColorRect { Color = Colors.Black, MouseFilter = MouseFilterEnum.Ignore };
+            AddChild(black);
+            black.SetAnchorsPreset(LayoutPreset.FullRect);
+            var tween = black.CreateTween();
+            tween.TweenProperty(black, "modulate:a", 0f, 0.4f);
+            tween.TweenCallback(Callable.From(black.QueueFree));
+        }
+
+        // The slots for a fight the game started (the test fight builds its own up front)
+        private void BuildSlotsForGameFight()
+        {
+            foreach (var member in _combatManager.Party) AddSlot(member, isParty: true);
+            foreach (var enemy in _combatManager.Enemies) AddSlot(enemy, isParty: false);
         }
 
         private void StartNewFight()
@@ -306,6 +381,8 @@ namespace RNGtheGame.Godot.Scripts
                 // Difficulty scaling has changed the enemies' stats inside StartCombat, and
                 // no turn has been taken yet: this is everyone's true starting HP.
                 case CombatEventType.CombatStarted:
+                    if (_realFight && _slots.Count == 0)
+                        BuildSlotsForGameFight();
                     foreach (var (entity, slot) in _slots)
                     {
                         _shownHealth[entity] = entity.Health;
@@ -359,6 +436,10 @@ namespace RNGtheGame.Godot.Scripts
             _playing = false;
             SyncToRealState();
             UpdateActionAvailability();
+
+            // Everything has played, outcome banner included - now the player can leave
+            if (_realFight && _fightOver)
+                _resetButton.Visible = true;
         }
 
         /// <summary>Show one event; returns how long to wait before the next step.</summary>
@@ -525,6 +606,7 @@ namespace RNGtheGame.Godot.Scripts
                     return 0.3f;
 
                 case CombatEventType.CombatEnded:
+                    _fightOver = true;
                     SetActiveSlot(null);
                     ShowOutcomeBanner(e.Message);
                     return 0.5f;

@@ -13,8 +13,8 @@ namespace RNGtheGame.Godot.Scenes.World
     /// was full stays in the chest, and interacting again tries to take it.
     ///
     /// Placeholder look (drawn in code, like Obstacle) until the chest sprite exists.
-    /// Not saved yet: an opened chest closes again when the area reloads. ChestId is there
-    /// so the save system can remember opened chests later.
+    /// Opened chests are remembered by ChestId in WorldSession for this play session (so a
+    /// fight doesn't close them); not in the save file yet.
     /// </summary>
     [Tool]
     public partial class Chest : Interactable
@@ -23,7 +23,7 @@ namespace RNGtheGame.Godot.Scenes.World
         private static readonly Color BandColor = new(0.78f, 0.62f, 0.22f);
 
         private bool _opened;
-        private readonly List<Item> _leftBehind = new();
+        private List<Item> _leftBehind = new();
 
         /// <summary>Unique within the game, e.g. "test_area_chest_1" - for remembering it was opened.</summary>
         [Export] public string ChestId { get; set; } = "";
@@ -34,6 +34,18 @@ namespace RNGtheGame.Godot.Scenes.World
         }
 
         public bool IsOpen => _opened;
+
+        public override void _Ready()
+        {
+            // Opened earlier this session (before a fight reloaded the world)? Stay open,
+            // sharing the remembered list so taking items later updates the memory too
+            if (!Engine.IsEditorHint() && ChestId != "" && WorldSession.OpenedChests.TryGetValue(ChestId, out var left))
+            {
+                _opened = true;
+                _leftBehind = left;
+            }
+            base._Ready();
+        }
 
         public override string PromptText => _opened ? "Take the rest" : "Open";
 
@@ -55,6 +67,7 @@ namespace RNGtheGame.Godot.Scenes.World
             _opened = true;
             var loot = Game.Manager.TriggerLootEvent();
             _leftBehind.AddRange(loot.ItemsLeftBehind);
+            if (ChestId != "") WorldSession.OpenedChests[ChestId] = _leftBehind;
 
             var found = new List<string>();
             if (loot.Gold > 0) found.Add($"{loot.Gold} gold");
