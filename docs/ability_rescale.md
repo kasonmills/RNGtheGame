@@ -60,4 +60,4 @@ The old rank names (Novice ≤3, Apprentice ≤6, Adept ≤10, Expert ≤15, Mas
 
 - **Companions' abilities** (Divine Light, Risk's armor, Fiery's and the others') scale with the companion's level, not the ability's - their ability level only shortens the cooldown. They're reworked with each companion (Phase 7).
 - **Leadership** stays dormant (post-MVP).
-- **Arcane Mastery** comes back reworked with magic (Phase 6) - until then it's the same as the other masteries.
+- **Arcane Mastery** came back reworked with magic (2026-12-14, Phase 6 step 3): no accuracy, damage or crit bonus - it multiplies the held staff's or wand's spell bonus, x1.0 at level 1 up to x2.0 at max (`WeaponMasteryAbility.MinFocusMultiplier`/`MaxFocusMultiplier`). Same XP rate, earned per spell cast holding a staff or wand.

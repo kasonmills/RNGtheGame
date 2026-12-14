@@ -173,6 +173,14 @@ namespace GameLogic.Combat
                 baseDamage = _rngManager.RoundByChance(baseDamage * elixir.GetDamageMultiplier());
             }
 
+            // Might Draughts (permanent stat potions): +2% damage each. No extra random numbers
+            // without any, so seeded fights don't shift.
+            int mightPercent = attacker.PotionsDrunk.DamagePercent;
+            if (mightPercent > 0)
+            {
+                baseDamage = _rngManager.RoundByChance(baseDamage * (1.0 + mightPercent / 100.0));
+            }
+
             return baseDamage;
         }
 
@@ -197,7 +205,8 @@ namespace GameLogic.Combat
             if (canMiss)
             {
                 int hitRoll = RollWithLuck(() => _rngManager.Roll(1, 100), higherIsBetter: false, goodLuck, badLuck);
-                int hitChance = GetAccuracy(caster, partyLeader);
+                // A wand adds spell hit chance (SpellFocus - Phase 6 step 3)
+                int hitChance = GetAccuracy(caster, partyLeader) + SpellFocus.GetSpellHitBonus(caster);
                 if (caster.HasEffect<HexedEffect>())
                 {
                     hitChance = Math.Max(1, hitChance - caster.GetEffect<HexedEffect>().HitPenalty);
@@ -216,12 +225,23 @@ namespace GameLogic.Combat
 
             int baseDamage = RollWithLuck(() => SpellEffects.RollDamage(_rngManager, caster.Level, damageMultiplier),
                 higherIsBetter: true, goodLuck, badLuck);
+
+            // A staff adds spell damage, Mage Blast included (SpellFocus - Phase 6 step 3). No
+            // extra random numbers without one, so seeded fights without a staff don't shift.
+            double staffPercent = SpellFocus.GetSpellDamagePercent(caster);
+            if (staffPercent > 0)
+            {
+                baseDamage = _rngManager.RoundByChance(baseDamage * (1.0 + staffPercent / 100.0));
+            }
+
             baseDamage = ApplyAttackerEffects(caster, baseDamage);
 
             if (canCrit)
             {
                 int critRoll = RollWithLuck(() => _rngManager.Roll(1, 100), higherIsBetter: false, goodLuck, badLuck);
-                if (critRoll <= GetCritChance(caster))
+                // A wand adds spell crit chance (SpellFocus)
+                int critChance = Math.Min(100, GetCritChance(caster) + SpellFocus.GetSpellCritBonus(caster));
+                if (critRoll <= critChance)
                 {
                     result.IsCritical = true;
                     baseDamage = _rngManager.RoundByChance(baseDamage * GetCritMultiplier(caster));
@@ -345,7 +365,8 @@ namespace GameLogic.Combat
             switch (attacker)
             {
                 case Player player:
-                    return GetPlayerAccuracy(player);
+                    // Eagle-Eye Draughts (permanent stat potions): +1% each, never past 95% from them
+                    return player.PotionsDrunk.ApplyAccuracy(GetPlayerAccuracy(player));
 
                 case NPCBase companion:
                     int accuracy = companion is CompanionBase partyCompanion
@@ -357,7 +378,7 @@ namespace GameLogic.Combat
                     {
                         accuracy = (int)(accuracy + (accuracy * precisionTraining.GetAccuracyBonus()));
                     }
-                    return accuracy;
+                    return companion.PotionsDrunk.ApplyAccuracy(accuracy);
 
                 case Enemy enemy:
                     return enemy.Accuracy;
@@ -417,9 +438,12 @@ namespace GameLogic.Combat
             int hexCrit = attacker.HasEffect<HexedEffect>() ? attacker.GetEffect<HexedEffect>().CritPenalty : 0;
             hexCrit -= attacker.GetEffect<FortunesFavorEffect>()?.CritBonus ?? 0;
 
+            // Keen Draughts (permanent stat potions): +1% crit each
+            hexCrit -= attacker.PotionsDrunk.CritBonus;
+
             if (attacker is Player player)
             {
-                return Math.Max(0, GetPlayerCritChance(player) - hexCrit);
+                return Math.Max(0, Math.Min(100, GetPlayerCritChance(player) - hexCrit));
             }
 
             int critChance = attacker switch
@@ -504,9 +528,10 @@ namespace GameLogic.Combat
                     baseAccuracy = (int)(baseAccuracy + (baseAccuracy * accuracyBonus));
                 }
                 // Weapon Mastery abilities provide accuracy bonus when wielding correct weapon
+                // (not the Arcane Mastery - it strengthens the staff/wand spell bonus only)
                 else if (player.SelectedAbility is WeaponMasteryAbility weaponMastery)
                 {
-                    if (weaponMastery.IsWieldingCorrectWeapon(player))
+                    if (weaponMastery.GivesAttackBonuses && weaponMastery.IsWieldingCorrectWeapon(player))
                     {
                         double accuracyMultiplier = weaponMastery.GetAccuracyMultiplier();
                         baseAccuracy = (int)(baseAccuracy + (baseAccuracy * accuracyMultiplier));
@@ -557,7 +582,7 @@ namespace GameLogic.Combat
             // Apply Weapon Mastery crit chance bonus
             if (player.SelectedAbility is WeaponMasteryAbility weaponMastery)
             {
-                if (weaponMastery.IsWieldingCorrectWeapon(player))
+                if (weaponMastery.GivesAttackBonuses && weaponMastery.IsWieldingCorrectWeapon(player))
                 {
                     critChance += weaponMastery.GetCritChanceBonus();
                 }
@@ -586,7 +611,7 @@ namespace GameLogic.Combat
             // Weapon Mastery: Provides damage bonus when wielding correct weapon
             else if (player.SelectedAbility is WeaponMasteryAbility weaponMastery)
             {
-                if (weaponMastery.IsWieldingCorrectWeapon(player))
+                if (weaponMastery.GivesAttackBonuses && weaponMastery.IsWieldingCorrectWeapon(player))
                 {
                     damageMultiplier = weaponMastery.GetDamageMultiplier();
                 }
@@ -673,12 +698,15 @@ namespace GameLogic.Combat
             // A chicken (Polymorph) has no armor - defense 0
             if (target.HasEffect<PolymorphEffect>()) return 0;
 
-            return target switch
+            int armorDefense = target switch
             {
                 Player player => player.EquippedArmor?.Defense ?? 0,
                 NPCBase companion => companion.EquippedArmor?.Defense ?? 0,
                 _ => 0
             };
+
+            // Iron Draughts (permanent stat potions): +2 defense each, on top of the armor
+            return armorDefense + target.PotionsDrunk.DefenseBonus;
         }
 
         /// <summary>

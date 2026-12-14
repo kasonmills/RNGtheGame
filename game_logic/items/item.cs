@@ -75,7 +75,9 @@ namespace GameLogic.Items
         Material,
         Treasure,
         Ammunition,
-        SpellComponent
+        SpellComponent,
+        Scroll,         // Teaches a spell (SpellScroll - Phase 6 step 4)
+        StatPotion      // A permanent stat potion made out to one character (StatPotion - Phase 6)
     }
 
     /// <summary>

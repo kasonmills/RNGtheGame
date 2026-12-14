@@ -17,9 +17,8 @@ namespace GameLogic.Tests
         private GameManager CreateStartedGame()
         {
             var gameManager = new GameManager();
-            var weapon = gameManager.GetStarterWeaponChoices()[0];
             var ability = Player.GetAvailableAbilities()[0];
-            gameManager.StartNewGame("TestHero", DifficultyLevel.Normal, ability, weapon);
+            gameManager.StartNewGame("TestHero", DifficultyLevel.Normal, ability);
             return gameManager;
         }
 

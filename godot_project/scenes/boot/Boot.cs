@@ -24,7 +24,7 @@ namespace RNGtheGame.Godot.Scenes.Boot
             try
             {
                 var ability = GameLogic.Entities.Player.Player.GetAvailableAbilities()[0];
-                Game.Manager.StartNewGame("Tester", DifficultyLevel.Normal, ability, ItemDatabase.GetWeapon("rusty sword"));
+                Game.Manager.StartNewGame("Tester", DifficultyLevel.Normal, ability);
                 GD.Print($"[TEST] CurrentState right after StartNewGame: {Game.Manager.CurrentState} (expect Cutscene)");
 
                 var introScene = GD.Load<PackedScene>("res://scenes/tutorial/intro_story.tscn").Instantiate();
@@ -50,7 +50,7 @@ namespace RNGtheGame.Godot.Scenes.Boot
 
                 // Second check: Skip from a fresh page 1 jumps straight to Finished.
                 var ability2 = GameLogic.Entities.Player.Player.GetAvailableAbilities()[0];
-                Game.Manager.StartNewGame("Tester2", DifficultyLevel.Normal, ability2, ItemDatabase.GetWeapon("rusty sword"));
+                Game.Manager.StartNewGame("Tester2", DifficultyLevel.Normal, ability2);
                 var introScene2 = GD.Load<PackedScene>("res://scenes/tutorial/intro_story.tscn").Instantiate();
                 AddChild(introScene2);
                 await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);

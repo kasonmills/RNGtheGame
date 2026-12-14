@@ -6,6 +6,7 @@ using GameLogic.Items;
 using GameLogic.Abilities.WeaponMasteries;
 using GameLogic.Entities.Player;
 using GameLogic.Entities.NPCs.Companions;
+using GameLogic.Systems;
 
 namespace GameLogic.Tests
 {
@@ -17,13 +18,15 @@ namespace GameLogic.Tests
     public class ItemCatalogTests
     {
         [Fact]
-        public void WeaponsInPlay_Are42_SixPerType_NoStavesOrWands()
+        public void WeaponsInPlay_Are54_SixPerType_StavesAndWandsIncluded()
         {
             var weapons = ItemDatabase.GetAllWeapons();
 
-            Assert.Equal(42, weapons.Count);
-            Assert.Equal(42, weapons.Select(w => w.Name).Distinct().Count());
-            Assert.DoesNotContain(weapons, w => w.Type == WeaponType.Staff || w.Type == WeaponType.Wand);
+            Assert.Equal(54, weapons.Count);
+            Assert.Equal(54, weapons.Select(w => w.Name).Distinct().Count());
+            Assert.Equal(9, weapons.Select(w => w.Type).Distinct().Count());
+            Assert.Contains(weapons, w => w.Type == WeaponType.Staff);
+            Assert.Contains(weapons, w => w.Type == WeaponType.Wand);
 
             foreach (var group in weapons.GroupBy(w => w.Type))
             {
@@ -74,10 +77,10 @@ namespace GameLogic.Tests
         [Fact]
         public void DormantItems_StillLoadByName()
         {
-            Assert.False(ItemDatabase.IsWeaponInPlay("Wooden Staff"));
-            Assert.Equal(WeaponType.Staff, ItemDatabase.GetWeapon("wooden staff").Type);
-            Assert.False(ItemDatabase.IsWeaponInPlay("Apprentice Wand"));
-            Assert.Equal(WeaponType.Wand, ItemDatabase.GetWeapon("apprentice wand").Type);
+            Assert.False(ItemDatabase.IsWeaponInPlay("Oak Staff"));
+            Assert.Equal(WeaponType.Staff, ItemDatabase.GetWeapon("oak staff").Type);
+            Assert.False(ItemDatabase.IsWeaponInPlay("Maple Wand"));
+            Assert.Equal(WeaponType.Wand, ItemDatabase.GetWeapon("maple wand").Type);
         }
 
         [Fact]
@@ -243,6 +246,14 @@ namespace GameLogic.Tests
         }
 
         [Fact]
+        public void CombatElixirPotion_IsDormant_ItsASpellNow()
+        {
+            var names = ItemDatabase.GetAllConsumables().Select(c => c.Name).ToList();
+            Assert.DoesNotContain("Combat Elixir", names);
+            Assert.Equal("Combat Elixir", ItemDatabase.GetConsumable("combat elixir").Name); // Old saves still load it
+        }
+
+        [Fact]
         public void Components_Are41_InTheirGroups_WithTheirTraders()
         {
             var all = SpellComponent.GetAllTypes();
@@ -341,22 +352,24 @@ namespace GameLogic.Tests
         }
 
         [Fact]
-        public void StartingGear_HasNoStaves()
+        public void StartingGear_PlayerGetsTheWoodcuttersAxe_CastersGetTheirStaves()
         {
-            var starters = new GameManager().GetStarterWeaponChoices().Select(w => w.Name).ToList();
-            Assert.Equal(new[] { "Rusty Sword", "Hunting Bow", "Rusty Dagger", "Hunting Spear" }, starters);
+            var gameManager = new GameManager();
+            gameManager.StartNewGame("TestHero", DifficultyLevel.Normal, Player.GetAvailableAbilities()[0]);
+            Assert.Equal("Woodcutter's Axe", gameManager.Player.EquippedWeapon.Name);
+            Assert.False(ItemDatabase.IsWeaponInPlay("Woodcutter's Axe")); // Starter only - never drops
 
-            Assert.Equal("Stiletto", new CompanionMage(1).EquippedWeapon.Name);
-            Assert.Equal("Wooden Club", new CompanionFelicity(1).EquippedWeapon.Name);
+            Assert.Equal("Wooden Staff", new CompanionMage(1).EquippedWeapon.Name);
+            Assert.Equal("Quarterstaff", new CompanionFelicity(1).EquippedWeapon.Name);
             Assert.Equal("Royal Guard Mail", new CompanionRisk(1).EquippedArmor.Name);
         }
 
         [Fact]
-        public void ArcaneMastery_IsNotOffered()
+        public void ArcaneMastery_IsOfferedAgain()
         {
             var masteries = Player.GetAvailableAbilities().OfType<WeaponMasteryAbility>().ToList();
-            Assert.Equal(3, masteries.Count);
-            Assert.DoesNotContain(masteries, m => m.Family == WeaponFamily.Arcane);
+            Assert.Equal(4, masteries.Count);
+            Assert.Contains(masteries, m => m.Family == WeaponFamily.Arcane);
         }
     }
 }

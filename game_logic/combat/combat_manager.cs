@@ -1859,7 +1859,7 @@ namespace GameLogic.Combat
                     ability.GainTriggerExperience();
                     break;
                 case Abilities.WeaponMasteries.WeaponMasteryAbility mastery
-                    when attacker == _player && mastery.IsWieldingCorrectWeapon(_player):
+                    when attacker == _player && mastery.GivesAttackBonuses && mastery.IsWieldingCorrectWeapon(_player):
                     ability.GainTriggerExperience();
                     break;
             }
@@ -2479,6 +2479,15 @@ namespace GameLogic.Combat
             }
 
             GetSpellBook(caster)?.StartCooldown(spell.Id);
+
+            // The Arcane Mastery earns its XP from the player's spells cast holding a staff or
+            // wand (Phase 6 step 3) - the other masteries earn theirs from attacks
+            if (caster == _player
+                && _player.SelectedAbility is Abilities.WeaponMasteries.WeaponMasteryAbility arcane
+                && !arcane.GivesAttackBonuses && arcane.IsWieldingCorrectWeapon(_player))
+            {
+                arcane.GainTriggerExperience();
+            }
 
             Raise(new CombatEvent
             {

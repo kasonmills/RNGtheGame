@@ -57,6 +57,35 @@ namespace GameLogic.Entities.Player
         /// the player with the party's shared component pouch.</summary>
         public Magic.SpellCosts SpellCosts { get; } = new Magic.SpellCosts();
 
+        /// <summary>Every town spell NPC's offer in this save (Phase 6 step 4) - rolled once, saved.</summary>
+        public Magic.SpellOffers SpellOffers { get; } = new Magic.SpellOffers();
+
+        /// <summary>
+        /// Read a spell scroll from the bag: learn its spell and use the scroll up. Refused (the
+        /// scroll is kept) if it isn't in the bag or the spell is already known. The message is
+        /// for a pop-up.
+        /// </summary>
+        public bool LearnFromScroll(SpellScroll scroll, out string message)
+        {
+            if (scroll == null || !Inventory.Items.Contains(scroll))
+            {
+                message = "That scroll isn't in your bag.";
+                return false;
+            }
+
+            var spell = Magic.Spells.Get(scroll.Spell);
+            if (Spells.Knows(scroll.Spell))
+            {
+                message = $"You already know {spell.Name}.";
+                return false;
+            }
+
+            Inventory.RemoveItem(scroll);
+            Spells.Learn(scroll.Spell);
+            message = $"You learned {spell.Name}!";
+            return true;
+        }
+
         private Random rd = new Random();
 
         // Inventory
@@ -195,8 +224,8 @@ namespace GameLogic.Entities.Player
                 // Weapon family masteries (passive - bonuses with that family's weapons)
                 new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Blades),  // Sword, dagger
                 new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Heavy),   // Axe, mace, spear
-                new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Ranged)   // Bow, crossbow
-                // new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Arcane) // Staff, wand - dormant with staves and wands until after the MVP (2026-12-01); old saves holding it still load (CreateAbilityFromName)
+                new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Ranged),  // Bow, crossbow
+                new Abilities.WeaponMasteries.WeaponMasteryAbility(Abilities.WeaponMasteries.WeaponFamily.Arcane)   // Staff, wand - back with spell foci (Phase 6 step 3): spell bonus only
             };
         }
 

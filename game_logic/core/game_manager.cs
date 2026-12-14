@@ -373,14 +373,15 @@ namespace GameLogic.Core
 
         /// <summary>
         /// Start a brand new game. TODO-GODOT: call this from the character-creation scene
-        /// once it's collected name/difficulty/ability/weapon via UI (see GetStarterWeaponChoices()
-        /// and Player.GetAvailableAbilities() for the choices to present).
+        /// once it's collected name/difficulty/ability via UI (see Player.GetAvailableAbilities()
+        /// for the choices to present). The player always starts with the Woodcutter's Axe
+        /// (GameStartup.StartingWeaponName - no weapon choice, decided 2026-12-14).
         /// </summary>
-        public void StartNewGame(string playerName, DifficultyLevel difficulty, Abilities.Ability ability, Items.Weapon startingWeapon)
+        public void StartNewGame(string playerName, DifficultyLevel difficulty, Abilities.Ability ability)
         {
             ResetPlaythrough();
 
-            var result = _gameStartup.CreateNewGame(playerName, difficulty, ability, startingWeapon, _rngManager, _mapManager, _gameSettings);
+            var result = _gameStartup.CreateNewGame(playerName, difficulty, ability, _rngManager, _mapManager, _gameSettings);
 
             SetPlayer(result.Player);
             _bossManager = result.BossManager;
@@ -405,14 +406,6 @@ namespace GameLogic.Core
         {
             RecruitStarterCompanion();
             BeginEagleBearEncounter();
-        }
-
-        /// <summary>
-        /// Starter weapon choices for the character-creation scene's weapon-select step.
-        /// </summary>
-        public List<Items.Weapon> GetStarterWeaponChoices()
-        {
-            return _gameStartup.GetStarterWeaponChoices();
         }
 
         /// <summary>
@@ -569,6 +562,7 @@ namespace GameLogic.Core
             LastRefusalReason = null;
             CurrentShop = null;
             CurrentBlacksmith = null;
+            CurrentSpellTeacher = null;
             CurrentDialogueNpc = null;
 
             Entities.NPCs.ShopKeeper.ClearAllShops();
@@ -1178,6 +1172,180 @@ namespace GameLogic.Core
         public bool CloseQuestGiver() => CloseOverlay(GameState.QuestGiver);
 
         /// <summary>
+        /// A town spell NPC's screen (Phase 6 step 4): their offer (GetSpellOffer - up to 3 spells
+        /// with descriptions to read) and the scroll (TakeScrollFromTeacher). Opens from the world.
+        /// Not closed at night (my default - it isn't a shop). Reads CurrentSpellTeacher.
+        /// TODO-GODOT: call this when the player talks to a spell NPC.
+        /// </summary>
+        public bool OpenSpellTeacher(SpellTeacher teacher)
+        {
+            LastRefusalReason = null;
+            if (teacher == null || !OpenOverlay(GameState.SpellTeacher, GameState.Playing))
+            {
+                return false;
+            }
+
+            CurrentSpellTeacher = teacher;
+            return true;
+        }
+
+        public bool CloseSpellTeacher()
+        {
+            if (!CloseOverlay(GameState.SpellTeacher)) return false;
+            CurrentSpellTeacher = null;
+            return true;
+        }
+
+        /// <summary>The spell NPC whose screen is open (null when it isn't open).</summary>
+        public SpellTeacher CurrentSpellTeacher { get; private set; }
+
+        /// <summary>
+        /// The open spell NPC's offer - rolled the first time, then fixed for this save. Show every
+        /// offered spell's name and description, but not the Pick (the player finds out when the
+        /// scroll is handed over). Null when no spell NPC is open or nothing is left to learn.
+        /// </summary>
+        public Magic.SpellOffer GetSpellOffer()
+        {
+            return CurrentSpellTeacher == null || _player == null ? null : CurrentSpellTeacher.GetOffer(_player, _rngManager);
+        }
+
+        /// <summary>What the open spell NPC's scroll costs now (0 when it's a gift).</summary>
+        public int GetScrollPrice() => CurrentSpellTeacher == null || _player == null ? 0 : CurrentSpellTeacher.GetPrice(_player);
+
+        /// <summary>
+        /// Get the open spell NPC's scroll: paid for if they sell it, and it must fit in the bag.
+        /// Returns the scroll (it goes into the bag - read it with ReadScroll), or null with
+        /// LastRefusalReason saying why. The message (for a pop-up) says what happened either way.
+        /// TODO-GODOT: call this from the spell NPC screen's Buy/Take button.
+        /// </summary>
+        public Items.SpellScroll TakeScrollFromTeacher(out string message)
+        {
+            LastRefusalReason = null;
+            if (CurrentSpellTeacher == null || _player == null)
+            {
+                message = "No one is offering you a scroll.";
+                LastRefusalReason = message;
+                return null;
+            }
+
+            if (!CurrentSpellTeacher.TryGiveScroll(_player, _rngManager, out var scroll, out int pricePaid, out message))
+            {
+                LastRefusalReason = message;
+                return null;
+            }
+
+            if (pricePaid > 0)
+            {
+                _gameEvents.Raise(GameEventType.ItemBought, amount: pricePaid, item: scroll);
+            }
+            return scroll;
+        }
+
+        /// <summary>
+        /// The fee to make a stat potion for this character now: 100 gold + 50 for each potion of
+        /// that stat they've drunk or have waiting in the bag (Magic.StatPotions).
+        /// </summary>
+        public int GetStatPotionFee(Entities.Entity character, Magic.PotionStat stat)
+        {
+            return character == null || _player == null ? 0 : Magic.StatPotions.GetFee(character, stat, _player);
+        }
+
+        /// <summary>
+        /// Craft a permanent stat potion made out to one character - the player or a recruited
+        /// companion: takes the 4 components and the fee, puts the potion in the bag. Refused
+        /// (LastRefusalReason set) at the cap, without the gold or components, or with a full bag.
+        /// ⛔ Should only be offered on the magic component seller's screen - she isn't built yet
+        /// (to_do_list.md, "New NPCs"), so nothing here checks for her.
+        /// TODO-GODOT: call this from her crafting screen (pick the potion, then who it's for).
+        /// </summary>
+        public Items.StatPotion CraftStatPotion(Entities.Entity character, Magic.PotionStat stat, out string message)
+        {
+            LastRefusalReason = null;
+            if (_player == null || !IsPartyCharacter(character))
+            {
+                message = "Potions can only be made for you or a companion in your party.";
+                LastRefusalReason = message;
+                return null;
+            }
+
+            if (!Magic.StatPotions.TryCraft(_player, character, stat, out var potion, out int feePaid, out message))
+            {
+                LastRefusalReason = message;
+                return null;
+            }
+
+            _gameEvents.Raise(GameEventType.ItemBought, amount: feePaid, item: potion);
+            return potion;
+        }
+
+        /// <summary>
+        /// Drink a stat potion from the bag - the character it was made for drinks it (the player or
+        /// a recruited companion), for a permanent boost. Not during a fight (my default). Refused
+        /// (LastRefusalReason set) if that character isn't in the party or is at the cap.
+        /// TODO-GODOT: call this from the party menu's Use action on a stat potion.
+        /// </summary>
+        public bool DrinkStatPotion(Items.StatPotion potion, out string message)
+        {
+            LastRefusalReason = null;
+            if (_player == null || potion == null)
+            {
+                message = "There's no potion to drink.";
+                LastRefusalReason = message;
+                return false;
+            }
+
+            if (_currentState == GameState.Combat || _stateStack.Contains(GameState.Combat))
+            {
+                message = "Stat potions can't be drunk during a fight.";
+                LastRefusalReason = message;
+                return false;
+            }
+
+            Entities.Entity character = potion.ForCharacter == Magic.StatPotions.GetCharacterKey(_player)
+                ? _player
+                : _partyManager.RecruitedCompanions.FirstOrDefault(c => Magic.StatPotions.GetCharacterKey(c) == potion.ForCharacter);
+            if (character == null)
+            {
+                message = $"{potion.ForCharacterName} isn't in your party.";
+                LastRefusalReason = message;
+                return false;
+            }
+
+            if (!Magic.StatPotions.TryDrink(_player, potion, character, out message))
+            {
+                LastRefusalReason = message;
+                return false;
+            }
+            return true;
+        }
+
+        private bool IsPartyCharacter(Entities.Entity character) =>
+            character != null && (character == _player || _partyManager.RecruitedCompanions.Contains(character));
+
+        /// <summary>
+        /// Read a spell scroll from the bag: the player learns its spell and the scroll is used up.
+        /// Refused (LastRefusalReason set) if the spell is already known. The message is for a pop-up.
+        /// TODO-GODOT: call this from the party menu's Use action on a scroll.
+        /// </summary>
+        public bool ReadScroll(Items.SpellScroll scroll, out string message)
+        {
+            LastRefusalReason = null;
+            if (_player == null)
+            {
+                message = "There's no game running.";
+                LastRefusalReason = message;
+                return false;
+            }
+
+            if (!_player.LearnFromScroll(scroll, out message))
+            {
+                LastRefusalReason = message;
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
         /// Claim a completed quest's reward and actually give it to the player. QuestManager.
         /// ClaimQuestRewards only marks the quest claimed and hands back the reward data - it
         /// has no reference to the player to apply it, so that happens here. Returns false if
@@ -1468,6 +1636,7 @@ namespace GameLogic.Core
             _stateStack.Clear();
             CurrentShop = null;
             CurrentBlacksmith = null;
+            CurrentSpellTeacher = null;
             CurrentDialogueNpc = null;
             ChangeState(GameState.MainMenu);
         }

@@ -77,7 +77,7 @@ Four passive abilities, one per weapon family (merged from 9 single-weapon maste
 | Blades | Sword, dagger |
 | Heavy | Axe, mace, spear |
 | Ranged | Bow, crossbow |
-| Arcane | Staff, wand - **not offered yet**: it comes back reworked with magic (Phase 6) to strengthen the staff/wand spell bonus |
+| Arcane | Staff, wand - **back 2026-12-14 (Phase 6 step 3), reworked:** no attack bonuses; it multiplies the held staff's or wand's spell bonus, x1.0 at level 1 up to x2.0 at max, and earns XP from spells cast with one |
 
 | Bonus | Level 1 | Max level |
 |---|---|---|

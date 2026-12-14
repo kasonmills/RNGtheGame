@@ -281,6 +281,10 @@ namespace GameLogic.Data
             data.SpellCostExtras = player.SpellCosts.ToSave()
                 .Select(extra => new SavedSpellCostExtra { Spell = extra.Spell, Slot = extra.Slot, Extra = extra.Extra })
                 .ToList();
+            data.SpellOffers = player.SpellOffers.ToSave()
+                .Select(offer => new SavedSpellOffer { TeacherId = offer.TeacherId, Offered = offer.Offered, Pick = offer.Pick, Claimed = offer.Claimed })
+                .ToList();
+            data.StatPotionsDrunk = player.PotionsDrunk.ToSave();
 
             // Save inventory with full item details
             if (player.Inventory != null && player.Inventory.Items != null)
@@ -318,7 +322,8 @@ namespace GameLogic.Data
                 StartingItemsGiven = companion.StartingItemsGiven,
                 PassiveBonusState = companion.PassiveBonusState,
                 EquippedWeapon = companion.EquippedWeapon != null ? SerializeItem(companion.EquippedWeapon) : null,
-                EquippedArmor = companion.EquippedArmor != null ? SerializeItem(companion.EquippedArmor) : null
+                EquippedArmor = companion.EquippedArmor != null ? SerializeItem(companion.EquippedArmor) : null,
+                StatPotionsDrunk = companion.PotionsDrunk.ToSave()
             };
 
             foreach (var ability in companion.GetCombatAbilities())
@@ -364,6 +369,7 @@ namespace GameLogic.Data
                 companion.PassiveBonusState = saved.PassiveBonusState;
                 companion.EquippedWeapon = DeserializeItem(saved.EquippedWeapon) as Weapon;
                 companion.EquippedArmor = DeserializeItem(saved.EquippedArmor) as Armor;
+                companion.PotionsDrunk.Restore(saved.StatPotionsDrunk); // Their Max HP is already in saved.MaxHealth
 
                 var abilities = companion.GetCombatAbilities();
                 for (int i = 0; i < abilities.Count && i < saved.AbilityLevels.Count; i++)
@@ -438,6 +444,18 @@ namespace GameLogic.Data
             else if (item is QuestItem)
             {
                 serialized.ItemType = "QuestItem";
+            }
+            else if (item is SpellScroll scroll)
+            {
+                serialized.ItemType = "SpellScroll";
+                serialized.ScrollSpell = scroll.Spell.ToString();
+            }
+            else if (item is StatPotion potion)
+            {
+                serialized.ItemType = "StatPotion";
+                serialized.PotionStat = potion.Stat.ToString();
+                serialized.PotionFor = potion.ForCharacter;
+                serialized.PotionForName = potion.ForCharacterName;
             }
             else
             {
@@ -518,6 +536,17 @@ namespace GameLogic.Data
                     item = ItemDatabase.GetQuestItem(serialized.Name);
                     break;
 
+                case "SpellScroll":
+                    var scrollSpell = Magic.Spells.FindByName(serialized.ScrollSpell);
+                    item = scrollSpell.HasValue ? new SpellScroll(scrollSpell.Value) : null;
+                    break;
+
+                case "StatPotion":
+                    item = Enum.TryParse(serialized.PotionStat, out Magic.PotionStat potionStat) && !string.IsNullOrEmpty(serialized.PotionFor)
+                        ? new StatPotion(potionStat, serialized.PotionFor, serialized.PotionForName ?? serialized.PotionFor)
+                        : null;
+                    break;
+
                 default:
                     // Fallback to GetItemByName
                     item = ItemDatabase.GetItemByName(serialized.Name, serialized.Level, serialized.Quantity);
@@ -566,6 +595,8 @@ namespace GameLogic.Data
             player.Spells.Restore(saveData.KnownSpells);
             DifficultyLevel? rolledFor = Enum.TryParse(saveData.SpellCostsRolledFor, out DifficultyLevel parsed) ? parsed : null;
             player.SpellCosts.Restore(rolledFor, saveData.SpellCostExtras?.Select(extra => (extra.Spell, extra.Slot, extra.Extra)));
+            player.SpellOffers.Restore(saveData.SpellOffers?.Select(offer => (offer.TeacherId, offer.Offered, offer.Pick, offer.Claimed)));
+            player.PotionsDrunk.Restore(saveData.StatPotionsDrunk); // Their Max HP is already in saveData.MaxHealth
 
             // Restore equipped weapon (try new format first, fallback to legacy)
             if (saveData.EquippedWeapon != null)

@@ -40,6 +40,23 @@ namespace GameLogic.Data
 
         // Spell component-specific
         public string ComponentType { get; set; }
+
+        // Spell scroll-specific: the spell it teaches (SpellId name)
+        public string ScrollSpell { get; set; }
+
+        // Stat potion-specific: the stat (PotionStat name) and who it was made for
+        public string PotionStat { get; set; }
+        public string PotionFor { get; set; }       // "Player" or a companion's class name
+        public string PotionForName { get; set; }   // Their name, for the item's text
+    }
+
+    /// <summary>One town spell NPC's offer (SpellOffers): the spells offered, the hidden pick, and whether the scroll was handed over.</summary>
+    public class SavedSpellOffer
+    {
+        public string TeacherId { get; set; }
+        public List<string> Offered { get; set; }
+        public string Pick { get; set; }
+        public bool Claimed { get; set; }
     }
 
     /// <summary>
@@ -70,6 +87,9 @@ namespace GameLogic.Data
         // In the order of CompanionBase.GetCombatAbilities()
         public List<int> AbilityLevels { get; set; } = new List<int>();
         public List<int> AbilityExperience { get; set; } = new List<int>();
+
+        // Permanent stat potions drunk, by stat (Phase 6) - null in older saves. Max HP from them is already in MaxHealth.
+        public Dictionary<string, int> StatPotionsDrunk { get; set; }
     }
 
     /// <summary>
@@ -131,7 +151,9 @@ namespace GameLogic.Data
         public List<string> KnownSpells { get; set; }
         public string SpellCostsRolledFor { get; set; }              // The difficulty the extras were rolled for
         public List<SavedSpellCostExtra> SpellCostExtras { get; set; } // Only the non-zero ones
-        
+        public List<SavedSpellOffer> SpellOffers { get; set; }         // Each spell NPC's offer (Phase 6 step 4) - null in older saves
+        public Dictionary<string, int> StatPotionsDrunk { get; set; }  // Permanent stat potions drunk, by stat (Phase 6) - null in older saves
+
         // Equipment (store full details to reconstruct later)
         public SerializedItem EquippedWeapon { get; set; }
         public SerializedItem EquippedArmor { get; set; }

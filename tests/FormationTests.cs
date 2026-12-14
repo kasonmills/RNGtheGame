@@ -98,7 +98,7 @@ namespace GameLogic.Tests
             player.EquippedWeapon = ItemDatabase.GetWeapon("hunting bow");
             Assert.Equal(1.0, Formation.BackRowDamageMultiplier(player));
 
-            Assert.Equal(0.7, Formation.BackRowDamageMultiplier(new CompanionMage(1)));  // Stiletto - melee, even for a back-row caster
+            Assert.Equal(1.0, Formation.BackRowDamageMultiplier(new CompanionMage(1)));  // Wooden Staff - ranged
             Assert.Equal(0.7, Formation.BackRowDamageMultiplier(new CompanionChance())); // Cat form is melee
         }
 

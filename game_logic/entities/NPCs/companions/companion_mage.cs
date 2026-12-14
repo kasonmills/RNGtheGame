@@ -16,8 +16,8 @@ namespace GameLogic.Entities.NPCs.Companions
         public override Enemies.EnemyTargetPattern Targeting => Enemies.EnemyTargetPattern.LastAttacker;
 
         /// <summary>
-        /// A caster - placed in the back row when she joins (decided 2026-12-01). Placement
-        /// only: her Stiletto still takes the back row's melee cut.
+        /// A caster - placed in the back row when she joins (decided 2026-12-01). Her Wooden
+        /// Staff is a ranged weapon, so her plain attacks take no back-row cut.
         /// </summary>
         public override bool PrefersBackRow => true;
 
@@ -54,7 +54,7 @@ namespace GameLogic.Entities.NPCs.Companions
             UniqueAbility = new ArcaneBlastAbility(this);
 
             // Equip starting weapon
-            EquippedWeapon = Items.ItemDatabase.GetWeapon("stiletto"); // Staves are dormant (2026-12-01)
+            EquippedWeapon = Items.ItemDatabase.GetWeapon("wooden staff"); // Back from the Stiletto - staves are spell foci again (2026-12-14)
             EquippedArmor = Items.ItemDatabase.GetArmor("tattered cloth set");
         }
 

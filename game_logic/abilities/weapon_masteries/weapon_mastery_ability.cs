@@ -21,6 +21,9 @@ namespace GameLogic.Abilities.WeaponMasteries
     /// its family. Replaces the 9 single-weapon masteries (merged 2026-12-01).
     /// Level 1: +3% accuracy, +7% attack damage, +2% crit chance.
     /// Max level: +10% accuracy, +20% attack damage, +6% crit chance (rescaled 2026-12-04).
+    /// The Arcane Mastery is different (Phase 6 step 3, decided 2026-12-04): no attack bonuses -
+    /// it multiplies the held staff's or wand's spell bonus (Magic.SpellFocus), x1.0 at level 1
+    /// up to x2.0 at max, and earns its XP from the player's spells cast with one.
     /// </summary>
     public class WeaponMasteryAbility : Ability
     {
@@ -29,17 +32,28 @@ namespace GameLogic.Abilities.WeaponMasteries
         public const int MinDamage = 7, MaxDamage = 20;       // % damage
         public const int MinCrit = 2, MaxCrit = 6;            // % crit chance
 
+        // The Arcane Mastery's multiplier on the staff/wand spell bonus (placeholders)
+        public const double MinFocusMultiplier = 1.0, MaxFocusMultiplier = 2.0;
+
         /// <summary>XP each player attack with one of the family's weapons - about 2 fights a level (decided 2026-12-04,
-        /// tools/xp_estimate.py).</summary>
+        /// tools/xp_estimate.py). The Arcane Mastery earns it per spell the player casts holding a staff or wand.</summary>
         public override int TriggerXP => 4;
 
         public WeaponFamily Family { get; }
+
+        /// <summary>
+        /// False for the Arcane Mastery: it gives no accuracy, damage or crit bonus to plain
+        /// attacks, only the stronger spell bonus (GetFocusBonusMultiplier).
+        /// </summary>
+        public bool GivesAttackBonuses => Family != WeaponFamily.Arcane;
 
         public WeaponMasteryAbility(WeaponFamily family)
         {
             Family = family;
             Name = $"{family} Mastery";
-            Description = $"Your skill with {GetFamilyWeaponsText(family)} grants you enhanced accuracy, damage, and critical strike potential when wielding one.";
+            Description = family == WeaponFamily.Arcane
+                ? "Your skill with staves and wands makes the spell bonus of the one you hold stronger."
+                : $"Your skill with {GetFamilyWeaponsText(family)} grants you enhanced accuracy, damage, and critical strike potential when wielding one.";
             IsPassive = true;
             Rarity = AbilityRarity.Rare;
             Cooldown = 0;
@@ -93,6 +107,10 @@ namespace GameLogic.Abilities.WeaponMasteries
         public double GetAccuracyMultiplier() => GetAccuracyBonus() / 100.0;
         public double GetDamageMultiplier() => 1.0 + (GetAttackDamageBonus() / 100.0);
 
+        /// <summary>The Arcane Mastery's multiplier on the staff/wand spell bonus: x1.0 at level 1, x2.0 at max.</summary>
+        public double GetFocusBonusMultiplier() => GetScaledValue(MinFocusMultiplier, MaxFocusMultiplier);
+        private double GetFocusBonusMultiplierAt(int level) => GetScaledValueAt(level, MinFocusMultiplier, MaxFocusMultiplier);
+
         public bool IsWieldingCorrectWeapon(Entity entity)
         {
             if (entity is Entities.Player.Player player)
@@ -105,7 +123,11 @@ namespace GameLogic.Abilities.WeaponMasteries
 
         protected override void OnLevelUp()
         {
-            if (Level % 10 == 0)
+            if (Level % 10 == 0 && !GivesAttackBonuses)
+            {
+                GameLog.Write($"Your arcane mastery improves! Your staff or wand's spell bonus is now x{GetFocusBonusMultiplier():0.##}.");
+            }
+            else if (Level % 10 == 0)
             {
                 GameLog.Write($"Your {Family.ToString().ToLower()} mastery improves! Now: +{GetAccuracyBonus()}% accuracy, +{GetAttackDamageBonus()}% damage, +{GetCritChanceBonus()}% crit chance!");
             }
@@ -113,6 +135,11 @@ namespace GameLogic.Abilities.WeaponMasteries
 
         public override string GetInfo()
         {
+            if (!GivesAttackBonuses)
+            {
+                return GetArcaneInfo();
+            }
+
             string info = $"{Name} (Lv.{Level}/{MaxLevel}) [PASSIVE]\n" +
                          $"{Description}\n\n" +
                          $"Current Bonuses (when wielding {GetFamilyWeaponsText(Family)}):\n" +
@@ -139,8 +166,37 @@ namespace GameLogic.Abilities.WeaponMasteries
             return info;
         }
 
+        private string GetArcaneInfo()
+        {
+            string info = $"{Name} (Lv.{Level}/{MaxLevel}) [PASSIVE]\n" +
+                          $"{Description}\n\n" +
+                          $"Current Bonus (when holding a staff or wand):\n" +
+                          $"  Spell bonus: x{GetFocusBonusMultiplier():0.##}\n";
+
+            if (Level < MaxLevel)
+            {
+                int nextMilestone = Math.Min(((Level / 10) + 1) * 10, MaxLevel);
+                info += $"\nNext Milestone: Level {nextMilestone}\n" +
+                        $"  Spell bonus: x{GetFocusBonusMultiplierAt(nextMilestone):0.##}";
+            }
+            else
+            {
+                info += "\nMax level reached! The spell bonus is doubled.";
+            }
+
+            info += $"\n\nXP: {Experience}/{ExperienceToNextLevel}";
+            return info;
+        }
+
         public override void Execute(Entity user, Entity target, RNGManager rng)
         {
+            if (!GivesAttackBonuses)
+            {
+                GameLog.Write($"{Name} is a passive ability that strengthens the spell bonus of the staff or wand you hold (x{GetFocusBonusMultiplier():0.##}).");
+                GameLog.Write("It is always active and cannot be manually used.");
+                return;
+            }
+
             GameLog.Write($"{Name} is a passive ability providing bonuses when wielding {GetFamilyWeaponsText(Family)}.");
             GameLog.Write($"Current bonuses: +{GetAccuracyBonus()}% accuracy, +{GetAttackDamageBonus()}% damage, +{GetCritChanceBonus()}% crit chance");
             GameLog.Write("It is always active and cannot be manually used.");

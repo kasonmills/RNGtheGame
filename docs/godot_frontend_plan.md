@@ -35,7 +35,7 @@ godot_project/
 │   │
 │   ├── main_menu/
 │   │   ├── main_menu.tscn / MainMenu.cs            # New game, load, settings, quit
-│   │   ├── new_game_panel.tscn / NewGamePanel.cs   # Character creation: name, difficulty, ability, starter weapon -> StartNewGame()
+│   │   ├── new_game_panel.tscn / NewGamePanel.cs   # Character creation: name, difficulty, ability -> StartNewGame() (no weapon choice - always the Woodcutter's Axe, 2026-12-14)
 │   │   └── load_panel.tscn / LoadPanel.cs          # Save file list from SaveManager -> LoadGame()
 │   │
 │   ├── tutorial/
@@ -177,6 +177,7 @@ project starts
 | `Dialogue` | overlay | `scenes/overlays/dialogue/dialogue_box.tscn` - `OpenDialogue(npc)`/`CloseDialogue`, from Playing; reads `CurrentDialogueNpc` |
 | `Shopping` | overlay | `scenes/overlays/shop/shop_screen.tscn` - `OpenShop(shop)`/`CloseShop`, from Playing; reads `CurrentShop` |
 | `Blacksmith` | overlay | `scenes/overlays/blacksmith/blacksmith_screen.tscn` - `OpenBlacksmith(smith)`/`CloseBlacksmith`, from Playing; reads `CurrentBlacksmith` |
+| `SpellTeacher` | overlay | Scene not decided yet (added 2026-12-14, Phase 6 step 4) - `OpenSpellTeacher(teacher)`/`CloseSpellTeacher`, from Playing; reads `CurrentSpellTeacher`, `GetSpellOffer()` (show each offered spell's name and description, never the `Pick`), `GetScrollPrice()`; button calls `TakeScrollFromTeacher` |
 | `QuestGiver` | overlay | `scenes/overlays/quests/quest_giver_screen.tscn` - `OpenQuestGiver`/`CloseQuestGiver`, from Playing |
 
 `Loading` was removed (2026-11-03): if a loading screen is ever needed, Godot shows it itself; the game logic never waits in a loading state. There is no job board in the MVP (decided 2026-11-03): each shop/NPC hands out its own unlock quest, so `job_board_screen.tscn` is not needed. Every Open returns false and changes nothing when called from a state not listed; every Close only works while its screen is on top.
@@ -188,7 +189,7 @@ project starts
 | Screen | Folder | Talks to in `game_logic` |
 |---|---|---|
 | Main menu | `main_menu/` | `GameManager.StartNewGame`, `LoadGame`, `QuitGame` |
-| Character creation | `main_menu/new_game_panel` | `GetStarterWeaponChoices`, `Player.GetAvailableAbilities`, `GameStartup.GetDifficultyDescription` |
+| Character creation | `main_menu/new_game_panel` | `Player.GetAvailableAbilities`, `GameStartup.GetDifficultyDescription` (no weapon choice since 2026-12-14) |
 | Load game | `main_menu/load_panel` | `SaveManager` |
 | Intro + recruit | `tutorial/` | `TutorialManager` texts, `RecruitStarterCompanion`, `BeginEagleBearEncounter` |
 | World / areas | `world/` | `MapManager`, `MapNode`, `SpawnOverworldEncounters`, `GetActiveOverworldEnemies`, `OnOverworldEnemyHitboxCollision` |

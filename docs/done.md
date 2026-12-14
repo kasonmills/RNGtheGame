@@ -20,6 +20,14 @@ What is finished. The other half of `to_do_list.md`: that file is what is still 
 
 ## Decisions resolved
 
+### Staff bonus on Mage Blast, Fiery's and Felicity's gear, the set starting weapon (section 1, Items, loot and magic)
+- **Moved here**: 2026-12-14
+- ✅ **Decided 2026-12-14** (the 3 open questions on staves and wands as spell foci):
+  - **Mage Blast gets the staff's damage bonus** - damage only (it never misses or crits, so a wand does nothing for it).
+  - **Fiery and Felicity get their old starting gear back:** Fiery the **Wooden Staff**, Felicity the **Quarterstaff** (replacing the Stiletto and Wooden Club from 2026-12-01).
+  - **No weapon choice at character creation:** the story needs a set item, so every player starts with the **Woodcutter's Axe**. A choice of starting weapon was liked, but the story wins. The axe stays off the keep-list, so it never drops or is stocked.
+- **Built**: 2026-12-14 with Phase 6 step 3 (`to_do_list.md` section 3, Items and loot, "Staves and wands as spell foci").
+
 ### Staves and wands come back as spell foci; component amounts (section 1, Items, loot and magic)
 - **Moved here**: 2026-12-03
 - ✅ **Decided 2026-12-03** (replaces the staff, wand and mastery parts of "Staves and wands parked until after the MVP" below):
@@ -40,6 +48,7 @@ What is finished. The other half of `to_do_list.md`: that file is what is still 
   - Fiery and Felicity get a **"prefers the back row"** flag for placement only, so their melee weapons don't put them in the front row; their plain swings from the back still take the 70% cut
 - **Still to build**: with the catalog trim (`to_do_list.md` section 1, "Apply the catalog trim", and build order Phase 3); listed under "Parked until after the MVP".
 - **Replaced 2026-12-03** for staves, wands and the Arcane Mastery - they come back as spell foci (entry above). The Stiletto, Wooden Club, Hunting Spear and back-row parts still stand.
+- **Replaced 2026-12-14** for the Stiletto, Wooden Club and Hunting Spear starter: Fiery and Felicity are back on their staves, and the weapon choice is gone - the player always starts with the Woodcutter's Axe (entry at the top). The back-row flag still stands.
 
 ### Fixed map - who draws it, shape and backtracking (section 2, Story and world)
 - **Moved here**: 2026-11-24

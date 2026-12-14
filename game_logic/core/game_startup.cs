@@ -75,12 +75,12 @@ namespace GameLogic.Core
         /// <summary>
         /// Start a brand new game. Takes the player's already-made choices (collected by a
         /// Godot character-creation scene) instead of prompting for them - no console I/O.
+        /// The starting weapon is always the set one (StartingWeaponName).
         /// </summary>
         public GameStartupResult CreateNewGame(
             string playerName,
             DifficultyLevel difficulty,
             Ability ability,
-            Weapon startingWeapon,
             RNGManager rngManager,
             MapManager mapManager,
             GameSettings gameSettings)
@@ -97,7 +97,7 @@ namespace GameLogic.Core
             // copy it when they join (PartyManager.RecruitCompanion)
             player.ApplyMaxHealthMultiplier(GameSettings.GetPartyMaxHealthMultiplier(difficulty));
             player.SetAbility(ability);
-            player.EquipWeapon(startingWeapon);
+            player.EquipWeapon(ItemDatabase.GetWeapon(StartingWeaponName));
 
             // Register the boss roster in fixed story order (only boss #1, the tutorial
             // fight, exists so far). The final boss is always the last one registered -
@@ -125,20 +125,11 @@ namespace GameLogic.Core
         }
 
         /// <summary>
-        /// A small curated set of starter weapons (sword, bow, dagger, spear) for the
-        /// weapon-selection step of character creation.
-        /// TODO-GODOT: render as a weapon-select screen.
+        /// The player's set starting weapon (decided 2026-12-14 - the story needs a set item, so
+        /// there's no weapon choice in character creation any more). It isn't on the keep-list
+        /// (ItemDatabase.WeaponsInPlay), so it never drops or is stocked.
         /// </summary>
-        public List<Weapon> GetStarterWeaponChoices()
-        {
-            return new List<Weapon>
-            {
-                ItemDatabase.GetWeapon("rusty sword"),
-                ItemDatabase.GetWeapon("hunting bow"),
-                ItemDatabase.GetWeapon("rusty dagger"),
-                ItemDatabase.GetWeapon("hunting spear") // Replaced the Wooden Staff (staves are dormant - 2026-12-01)
-            };
-        }
+        public const string StartingWeaponName = "woodcutter's axe";
 
         /// <summary>
         /// Load an existing saved game

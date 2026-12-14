@@ -129,9 +129,8 @@ namespace GameLogic.Tests
         public void Player_GoldAndXp_ReachTheStatistics_ThroughGameManager()
         {
             var gameManager = new GameManager();
-            var weapon = gameManager.GetStarterWeaponChoices()[0];
             var ability = Player.GetAvailableAbilities()[0];
-            gameManager.StartNewGame("TestHero", DifficultyLevel.Normal, ability, weapon);
+            gameManager.StartNewGame("TestHero", DifficultyLevel.Normal, ability);
 
             gameManager.Player.AddGold(75);
             gameManager.Player.SpendGold(20);

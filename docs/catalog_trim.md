@@ -5,11 +5,11 @@
 **Armor defense is a % reduction** (decided 2026-11-24): each hit is cut by defense / (defense + 100), so the defense numbers below stay as they are. Plate 25 = 20%, 30 = 23%, Legendary plate 103 = 51%. The total with Defend, Defense Boost and Bulwark is capped at 75%. Items not on this list stay in `item_database.cs` but dormant (no drops, no shop stock), so they can come back later.
 
 **The shape** (decided 2026-11-19 - see `done.md`, "Catalog trim"):
-- **Weapons:** 9 types, 6 each = **54** - but **Staff and Wand are dormant for the MVP (decided 2026-12-01), so 42 are in play** - **they come back as spell foci when magic is built (decided 2026-12-03, Phase 6), making it 54 again**: 2 Common, 2 Uncommon, 1 Rare, 1 Legendary per type. Boon's Crossbow is a signature item on top of that (not a drop).
+- **Weapons:** 9 types, 6 each = **54** - Staff and Wand were dormant from 2026-12-01 (42 in play) and **came back as spell foci on 2026-12-14 (Phase 6 step 3), so all 54 are in play**: 2 Common, 2 Uncommon, 1 Rare, 1 Legendary per type. Boon's Crossbow is a signature item on top of that, and the Woodcutter's Axe is the player's set starting weapon (neither drops).
 - **Armor:** 4 weight types, 6 each = **24**: 2 Common, 2 Uncommon, 1 Rare, 1 Legendary per type. Robe and Shield go dormant. Speed cost (placeholders): Cloth 0%, Leather -5%, Chainmail -10%, Plate -20%.
 
 **How I picked**
-- Every item the code refers to by name stays (marked 🔒): the four starting weapons (`game_startup.cs`) and the companions' starting gear.
+- Every item the code refers to by name stays (marked 🔒): the player's starting weapon (`game_startup.cs` - the four-weapon choice until 2026-12-14, the Woodcutter's Axe since) and the companions' starting gear.
 - The two Commons and the two Uncommons are spread low/high, so there's an upgrade within each tier.
 - The one Rare per type is a middle regular-Rare item. **Every former-Epic weapon (marked `was Epic` in the code) is cut** - they sat between Rare and Legendary, a tier that no longer exists.
 - Armor has no Legendary items today, so 4 former-Epic armor sets are **promoted to Legendary** to fill that gap (marked ⬆).
@@ -17,14 +17,14 @@
 
 ---
 
-## Weapons (54 - 42 in the MVP, Staff and Wand dormant)
+## Weapons (54 - all in the MVP; Staff and Wand back as spell foci 2026-12-14)
 
 Stats are at level 1: damage, crit %, accuracy %.
 
 ### Sword (Blades)
 | Rarity | Item | Damage | Crit | Acc |
 |---|---|---|---|---|
-| Common | Rusty Sword 🔒 (starting weapon) | 3-7 | 5 | 70 |
+| Common | Rusty Sword 🔒 (a starting weapon until 2026-12-14) | 3-7 | 5 | 70 |
 | Common | Iron Sword | 5-12 | 8 | 75 |
 | Uncommon | Steel Sword | 10-20 | 10 | 80 |
 | Uncommon | Bastard Sword | 13-22 | 10 | 78 |
@@ -34,7 +34,7 @@ Stats are at level 1: damage, crit %, accuracy %.
 ### Dagger (Blades)
 | Rarity | Item | Damage | Crit | Acc |
 |---|---|---|---|---|
-| Common | Rusty Dagger 🔒 (starting weapon) | 2-5 | 15 | 80 |
+| Common | Rusty Dagger 🔒 (a starting weapon until 2026-12-14) | 2-5 | 15 | 80 |
 | Common | Stiletto 🔒 (Fiery, from 2026-12-01) | 3-6 | 17 | 82 |
 | Uncommon | Kris | 5-9 | 22 | 83 |
 | Uncommon | Main Gauche | 6-11 | 21 | 86 |
@@ -64,7 +64,7 @@ Stats are at level 1: damage, crit %, accuracy %.
 ### Spear (Heavy)
 | Rarity | Item | Damage | Crit | Acc |
 |---|---|---|---|---|
-| Common | Hunting Spear 🔒 (starting weapon, from 2026-12-01) | 5-11 | 16 | 85 |
+| Common | Hunting Spear 🔒 (a starting weapon 2026-12-01 to 2026-12-14) | 5-11 | 16 | 85 |
 | Common | Pike | 6-12 | 17 | 86 |
 | Uncommon | War Spear | 8-16 | 18 | 88 |
 | Uncommon | Naginata | 10-18 | 20 | 89 |
@@ -74,7 +74,7 @@ Stats are at level 1: damage, crit %, accuracy %.
 ### Bow (Ranged)
 | Rarity | Item | Damage | Crit | Acc |
 |---|---|---|---|---|
-| Common | Hunting Bow 🔒 (starting weapon) | 4-9 | 10 | 75 |
+| Common | Hunting Bow 🔒 (a starting weapon until 2026-12-14) | 4-9 | 10 | 75 |
 | Common | Yew Bow | 5-11 | 12 | 78 |
 | Uncommon | Longbow | 9-17 | 12 | 80 |
 | Uncommon | Elven Bow | 10-18 | 14 | 82 |
@@ -94,17 +94,17 @@ Stats are at level 1: damage, crit %, accuracy %.
 
 Boon's Crossbow is 6-12 in the code today. It goes to 10-20 (the Heavy Crossbow's damage), keeping its signature 95% accuracy (decided 2026-11-24).
 
-### Staff (Arcane) - dormant until magic is built (back as spell foci - 2026-12-03)
+### Staff (Arcane) - spell focus: +spell damage (back in play 2026-12-14)
 | Rarity | Item | Damage | Crit | Acc |
 |---|---|---|---|---|
-| Common | Wooden Staff (the starting weapon and Fiery's until 2026-12-01) | 2-6 | 3 | 85 |
-| Common | Quarterstaff (Felicity's until 2026-12-01) | 4-8 | 5 | 87 |
+| Common | Wooden Staff (Fiery's - the Stiletto 2026-12-01 to 2026-12-14) | 2-6 | 3 | 85 |
+| Common | Quarterstaff (Felicity's - the Wooden Club 2026-12-01 to 2026-12-14) | 4-8 | 5 | 87 |
 | Uncommon | Battle Staff | 6-14 | 7 | 90 |
 | Uncommon | Moonstone Staff | 8-16 | 8 | 93 |
 | Rare | Stormcaller Staff | 12-26 | 11 | 95 |
 | Legendary | Cosmos Staff | 27-54 | 21 | 100 |
 
-### Wand (Arcane) - dormant until magic is built (back as spell foci - 2026-12-03)
+### Wand (Arcane) - spell focus: +spell hit and crit (back in play 2026-12-14)
 | Rarity | Item | Damage | Crit | Acc |
 |---|---|---|---|---|
 | Common | Apprentice Wand | 4-7 | 8 | 82 |
@@ -168,6 +168,6 @@ Royal Guard Mail is new (decided 2026-11-19): Risk's signature starting armor, r
 ## Notes
 
 - **Names left out on purpose** (tied to other franchises): Elder Wand and Deathstick (Harry Potter), Frostmourne's Grip (Warcraft), Jarnbjorn and Stormbreaker Sword (Marvel), Hellsing, Staff of the Magi and Dragon Lance (D&D). Mjolnir was skipped too, as it's now strongly tied to Marvel. Names from mythology and history (Excalibur, Gae Bolg, Failnaught, Ragnarok) are fine. Some cut items with these names could come back under new names.
-- **Starting weapon choice:** sword, bow, dagger and - since 2026-12-01, replacing the staff - the Hunting Spear. The first three are weak Commons; the Hunting Spear (5-11) hits harder, so retune it if it stands out. No starting axe, mace, crossbow or wand.
+- **Starting weapon:** no choice since 2026-12-14 - the story needs a set item, so every player starts with the **Woodcutter's Axe** (Common, 3-9, crit 10, hit 65 - a little weaker than the Hand Axe). It's starter-only: not on the keep-list, never drops or is stocked. (Before: a choice of sword, bow, dagger and the Hunting Spear, which replaced the staff on 2026-12-01. Those four are still normal drops.)
 - **The Rogue** (post-MVP) uses Rusty Dagger and Worn Leather Armor, which both stay.
 - **Plate's two Commons (25 and 30)** out-defend every Uncommon Cloth and Leather set. That's the speed trade working as intended, but worth checking in play.

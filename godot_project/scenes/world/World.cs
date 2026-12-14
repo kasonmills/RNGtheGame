@@ -147,7 +147,7 @@ namespace RNGtheGame.Godot.Scenes.World
             if (Game.Player != null) return;
 
             var ability = GameLogic.Entities.Player.Player.GetAvailableAbilities()[0];
-            Game.Manager.StartNewGame("Tester", DifficultyLevel.Normal, ability, ItemDatabase.GetWeapon("rusty sword"));
+            Game.Manager.StartNewGame("Tester", DifficultyLevel.Normal, ability);
             Game.Manager.ChangeState(GameState.Playing);
             WorldSession.Clear();
             GD.Print("World: no game running (scene started on its own) - started a test game.");

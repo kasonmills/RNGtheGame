@@ -132,9 +132,8 @@ namespace GameLogic.Tests
         private static GameManager CreateGameInTheWorld()
         {
             var gameManager = new GameManager();
-            var weapon = gameManager.GetStarterWeaponChoices()[0];
             var ability = Player.GetAvailableAbilities()[0];
-            gameManager.StartNewGame("TestHero", DifficultyLevel.Normal, ability, weapon);
+            gameManager.StartNewGame("TestHero", DifficultyLevel.Normal, ability);
             gameManager.DayNight.Rng = new RNGManager(seed: 11);
             gameManager.ChangeState(GameState.Playing); // Past the intro (a cutscene - it rolls)
 

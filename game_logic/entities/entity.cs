@@ -56,8 +56,15 @@ namespace GameLogic.Entities
         public int GetSpeedWithArmor()
         {
             if (HasEffect<PolymorphEffect>()) return PolymorphEffect.ChickenSpeed;
-            return (int)(Speed * (1.0 + ArmorSpeedCost));
+            // Swiftness Draughts add to the base speed (Phase 6 stat potions)
+            return (int)((Speed + PotionsDrunk.SpeedBonus) * (1.0 + ArmorSpeedCost));
         }
+
+        /// <summary>
+        /// The permanent stat potions this character has drunk, and their bonuses (Phase 6 - only
+        /// the player and companions ever have any). Saved per character.
+        /// </summary>
+        public Magic.StatPotionRecord PotionsDrunk { get; } = new Magic.StatPotionRecord();
 
         /// <summary>
         /// Get effective speed for turn order (speed after armor + temporary modifier)

@@ -3410,11 +3410,12 @@ namespace GameLogic.Items
 
         /// <summary>
         /// The weapons in play (the catalog trim - docs/catalog_trim.md, final 2026-11-24):
-        /// 7 types × 6 = 42, two Common, two Uncommon, one Rare and one Legendary each. Only
+        /// 9 types × 6 = 54, two Common, two Uncommon, one Rare and one Legendary each. Only
         /// these drop as loot or appear in shops. Every other weapon in GetWeapon stays
         /// dormant - it can still be made by name (old saves, companions' gear), but it never
-        /// drops. Staves and wands are dormant until after the MVP (decided 2026-12-01).
-        /// Signature items (Boon's Crossbow) are left out on purpose.
+        /// drops. Staves and wands came back as spell foci with magic (Phase 6 step 3 - they
+        /// were dormant 2026-12-01 to 2026-12-14). Signature items (Boon's Crossbow) and the
+        /// player's set starting weapon (the Woodcutter's Axe) are left out on purpose.
         /// </summary>
         public static readonly IReadOnlyList<string> WeaponsInPlay = new[]
         {
@@ -3431,7 +3432,11 @@ namespace GameLogic.Items
             // Bow
             "Hunting Bow", "Yew Bow", "Longbow", "Elven Bow", "Windcaller Bow", "Failnaught",
             // Crossbow
-            "Light Crossbow", "Arbalest", "Heavy Crossbow", "Dwarven Crossbow", "Dragonfire Crossbow", "Ballista Prime"
+            "Light Crossbow", "Arbalest", "Heavy Crossbow", "Dwarven Crossbow", "Dragonfire Crossbow", "Ballista Prime",
+            // Staff (spell focus: +spell damage)
+            "Wooden Staff", "Quarterstaff", "Battle Staff", "Moonstone Staff", "Stormcaller Staff", "Cosmos Staff",
+            // Wand (spell focus: +spell hit and crit)
+            "Apprentice Wand", "Rowan Wand", "Arcane Wand", "Crystal Wand", "Thunderwood Wand", "Reality Warp Wand"
         };
 
         /// <summary>
@@ -5524,7 +5529,7 @@ namespace GameLogic.Items
                 ("Rock Candy", ConsumableType.HealthPotion, ItemRarity.Uncommon),
                 ("Golden Toffee", ConsumableType.HealthPotion, ItemRarity.Rare),   // Never stocked (ConsumablesNeverStocked)
                 // Bread and Cooked Meat are dormant (2026-12-02)
-                ("Combat Elixir", ConsumableType.Elixir, ItemRarity.Rare), // was Epic - becomes a spell in Phase 6
+                // The Combat Elixir is dormant (Phase 6 step 3) - it's a spell now; old saves still load the potion
                 ("Minor Revival Potion", ConsumableType.RevivePotion, ItemRarity.Uncommon),
                 ("Revival Potion", ConsumableType.RevivePotion, ItemRarity.Rare),
                 ("Greater Revival Potion", ConsumableType.RevivePotion, ItemRarity.Legendary),

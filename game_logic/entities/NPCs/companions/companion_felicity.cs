@@ -11,8 +11,8 @@ namespace GameLogic.Entities.NPCs.Companions
     /// Felicity, the Healer - the party's healer (reworked from the old Healer companion, 2026-10-20)
     /// Unique Ability: "Divine Light" - heals one ally (herself included) and removes debuffs
     /// Level 20: also learns "Healing Circle" - heals the whole party
-    /// On auto: heals whenever anyone in the party is below 50% health, otherwise attacks with her club
-    /// Prefers the back row (placement only - her club still takes the back row's melee cut).
+    /// On auto: heals whenever anyone in the party is below 50% health, otherwise attacks with her quarterstaff
+    /// Prefers the back row (her quarterstaff is a ranged weapon, so no back-row cut).
     /// </summary>
     public class CompanionFelicity : CompanionBase
     {
@@ -59,7 +59,7 @@ namespace GameLogic.Entities.NPCs.Companions
             PartyHeal = new HealingCircleAbility(this);
 
             // Equip starting weapon
-            EquippedWeapon = Items.ItemDatabase.GetWeapon("wooden club"); // Staves are dormant (2026-12-01)
+            EquippedWeapon = Items.ItemDatabase.GetWeapon("quarterstaff"); // Back from the Wooden Club - staves are spell foci again (2026-12-14)
             EquippedArmor = Items.ItemDatabase.GetArmor("rough linen set");
         }
 
@@ -82,7 +82,7 @@ namespace GameLogic.Entities.NPCs.Companions
             {
                 return 1; // Heal
             }
-            return 0; // Attack with her club
+            return 0; // Attack with her quarterstaff
         }
 
         /// <summary>
