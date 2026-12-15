@@ -181,6 +181,10 @@ namespace GameLogic.Core
                 // Reconstruct quests with their original RNG values from save
                 QuestSerializationHelper.ReconstructQuests(questManager, saveData.Quests, bossManager);
                 questManager.UpdateBossQuestVisibility(bossManager); // Only the next boss's quest shows
+                ApprenticeQuests.RegisterMissing(questManager, bossManager); // A save from before them (Phase 8 step 3)
+                StoryQuests.RegisterMissing(questManager, bossManager); // Likewise the story quests (Phase 8 step 5)
+                questManager.UpdateLockedQuests(); // A story quest whose earlier quest is done (Phase 8)
+                NpcUnlockQuests.RegisterMissing(questManager); // A save from before the unlock quests: those NPCs start locked
                 if (!string.IsNullOrEmpty(saveData.ActiveQuestId))
                 {
                     questManager.SetActiveQuestId(saveData.ActiveQuestId);
@@ -328,6 +332,11 @@ namespace GameLogic.Core
                 var finalQuest = new FinalBossQuest(finalBoss.BossId, finalBoss.Name);
                 questManager.RegisterQuest(finalQuest);
             }
+
+            // The NPC unlock quests - one per locked NPC, found by talking to them (Phase 8 step 2)
+            NpcUnlockQuests.RegisterMissing(questManager);
+            ApprenticeQuests.RegisterMissing(questManager, bossManager); // The apprentice's 4 steps, locked behind their bosses (Phase 8 step 3)
+            StoryQuests.RegisterMissing(questManager, bossManager); // One story quest after each boss but the last (Phase 8 step 5)
 
             // Only the next boss's quest is shown (Skarn's, at a new game)
             questManager.UpdateBossQuestVisibility(bossManager);

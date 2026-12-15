@@ -8,8 +8,11 @@ using Quest = GameLogic.Quests.Quest;
 namespace GameLogic.Entities.NPCs
 {
     /// <summary>
-    /// NPC that provides boss-related quests to the player
-    /// Located in the town/hub area
+    /// The Veteran Ranger - a dialogue-only NPC for lore since Phase 8 step 1 (decided 2026-11-24:
+    /// "fold the Ranger into the quest log"). Boss quests show up in the quest log on their own when
+    /// the next boss is revealed and are claimed there (GameManager.ClaimQuestReward) - no giver to
+    /// visit. His old boss-quest console screen below stays commented out for reference.
+    /// Located in the town/hub area.
     /// </summary>
     public class QuestGiver
     {
@@ -21,7 +24,7 @@ namespace GameLogic.Entities.NPCs
         public QuestGiver(string name, QuestManager questManager, BossManager bossManager)
         {
             Name = name;
-            Description = "A seasoned warrior who knows the locations of all the bosses in the realm. They offer guidance to those brave enough to seek them out.";
+            Description = "A seasoned warrior who has seen much of the realm, and is happy to talk about it."; // Lore only - text for the writing pass
             _questManager = questManager;
             _bossManager = bossManager;
         }

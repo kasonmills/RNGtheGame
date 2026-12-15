@@ -16,6 +16,12 @@ namespace GameLogic.Entities.Player
         /// gold earned or spent in play goes through AddGold/SpendGold, which raise GoldChanged.
         /// </summary>
         public int Gold { get; set; }
+
+        /// <summary>
+        /// Free weapon or armor upgrades owed by the blacksmith - the Blacksmith's unlock quest thank-you
+        /// gives 1 (Phase 8 step 2). Blacksmith.UpgradeWeapon/UpgradeArmor use one instead of gold. Saved.
+        /// </summary>
+        public int FreeBlacksmithUpgrades { get; set; }
         public TimeSpan PlayTime { get; set; }
 
         // Things that happen to the player (statistics, 2026-12-01). GameManager forwards them

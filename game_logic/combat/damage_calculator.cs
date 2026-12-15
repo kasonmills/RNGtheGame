@@ -83,6 +83,15 @@ namespace GameLogic.Combat
                 hitChanceModifier -= attacker.GetEffect<HexedEffect>().HitPenalty;
             }
 
+            // A weapon enchant (Phase 8 step 3): True adds hit chance, Keen crit chance - weapon
+            // attacks only (spells don't use the weapon)
+            var enchant = Items.Enchanting.GetActiveEnchant(attacker);
+            if (enchant == Items.WeaponEnchant.True)
+            {
+                hitChanceModifier += Items.Enchanting.GetStrength(enchant, EnchantsEmpowered);
+            }
+            int keenBonus = enchant == Items.WeaponEnchant.Keen ? Items.Enchanting.GetStrength(enchant, EnchantsEmpowered) : 0;
+
             int hitChance = hitChanceModifier == 0
                 ? GetAccuracy(attacker, partyLeader)
                 : Math.Max(1, GetAccuracy(attacker, partyLeader) + hitChanceModifier);
@@ -101,7 +110,7 @@ namespace GameLogic.Combat
             // Step 4: Check for critical hit (a low roll is good)
             int critRoll = RollWithLuck(() => _rngManager.Roll(1, 100), higherIsBetter: false, goodLuck, badLuck);
 
-            if (critRoll <= GetCritChance(attacker))
+            if (critRoll <= Math.Min(100, GetCritChance(attacker) + keenBonus))
             {
                 result.IsCritical = true;
                 baseDamage = _rngManager.RoundByChance(baseDamage * GetCritMultiplier(attacker));
@@ -288,6 +297,15 @@ namespace GameLogic.Combat
             }
             return Difficulty == DifficultyLevel.Unfair && !(attacker is Enemy) ? UnfairBadLuckChance : 0;
         }
+
+        /// <summary>
+        /// Whether weapon enchants are at their stronger numbers (the apprentice's 4th step done -
+        /// Phase 8 step 3). The CombatManager passes on the GameManager's answer; null is false.
+        /// </summary>
+        public Func<bool> EnchantsEmpoweredSource { get; set; }
+
+        /// <summary>True when enchants are at their stronger numbers.</summary>
+        public bool EnchantsEmpowered => EnchantsEmpoweredSource?.Invoke() ?? false;
 
         /// <summary>
         /// Where the party's good luck comes from - Fluke's Lucky Aura (Phase 7 step 6). The

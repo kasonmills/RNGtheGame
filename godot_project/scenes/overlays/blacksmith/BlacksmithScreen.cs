@@ -54,7 +54,7 @@ namespace RNGtheGame.Godot.Scripts
 
             foreach (var weapon in _blacksmith!.GetUpgradableWeapons(Game.Player, Game.Party.RecruitedCompanions))
             {
-                int cost = _blacksmith.GetWeaponUpgradeCost(weapon);
+                int cost = _blacksmith.GetWeaponUpgradeCost(weapon, Game.Player); // 0 while a free upgrade is owed
                 var button = new Button { Text = $"{weapon.GetDisplayName()} -> +{weapon.Level + 1} ({cost}g)" };
                 button.Pressed += () => { _blacksmith.UpgradeWeapon(Game.Player, weapon); Refresh(); };
                 _weaponList.AddChild(button);
@@ -71,7 +71,7 @@ namespace RNGtheGame.Godot.Scripts
 
             foreach (var armor in _blacksmith!.GetUpgradableArmor(Game.Player, Game.Party.RecruitedCompanions))
             {
-                int cost = _blacksmith.GetArmorUpgradeCost(armor);
+                int cost = _blacksmith.GetArmorUpgradeCost(armor, Game.Player); // 0 while a free upgrade is owed
                 var button = new Button { Text = $"{armor.GetDisplayName()} -> +{armor.Level + 1} ({cost}g)" };
                 button.Pressed += () => { _blacksmith.UpgradeArmor(Game.Player, armor); Refresh(); };
                 _armorList.AddChild(button);

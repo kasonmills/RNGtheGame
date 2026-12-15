@@ -31,8 +31,9 @@ namespace GameLogic.Core
         Dialogue,    // Talking to an NPC - from Playing
         Shopping,    // In a shop (buy/sell items) - from Playing
         Blacksmith,  // Upgrading weapons and armor - from Playing
-        QuestGiver,  // The quest giver's boss quests - from Playing
-        SpellTeacher // A town spell NPC's offer and scroll (Phase 6 step 4) - from Playing
+        QuestGiver,  // Talking to the Veteran Ranger (lore only since Phase 8 - boss quests are in the QuestLog) - from Playing
+        SpellTeacher, // A town spell NPC's offer and scroll (Phase 6 step 4) - from Playing
+        Apprentice    // The blacksmith's apprentice: his quest steps and weapon enchanting (Phase 8 step 3) - from Playing
 
         // Removed 2026-11-03: Inventory and Stats (merged into PartyMenu); Loading - Godot
         // shows its own loading screen if one is ever needed, so the game logic never has to

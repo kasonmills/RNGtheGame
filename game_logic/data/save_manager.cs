@@ -289,6 +289,7 @@ namespace GameLogic.Data
                 .Select(offer => new SavedSpellOffer { TeacherId = offer.TeacherId, Offered = offer.Offered, Pick = offer.Pick, Claimed = offer.Claimed })
                 .ToList();
             data.StatPotionsDrunk = player.PotionsDrunk.ToSave();
+            data.FreeBlacksmithUpgrades = player.FreeBlacksmithUpgrades;
 
             // Save inventory with full item details
             if (player.Inventory != null && player.Inventory.Items != null)
@@ -394,7 +395,7 @@ namespace GameLogic.Data
         /// <summary>
         /// Convert an Item to a SerializedItem for saving
         /// </summary>
-        private static SerializedItem SerializeItem(Item item)
+        internal static SerializedItem SerializeItem(Item item)
         {
             var serialized = new SerializedItem
             {
@@ -420,6 +421,7 @@ namespace GameLogic.Data
                 serialized.Experience = weapon.Experience;
                 serialized.ExperienceToNextLevel = weapon.ExperienceToNextLevel;
                 serialized.ReadyForUpgrade = weapon.ReadyForUpgrade;
+                serialized.Enchant = weapon.Enchant == WeaponEnchant.None ? null : weapon.Enchant.ToString(); // Phase 8 step 3
             }
             else if (item is Armor armor)
             {
@@ -472,7 +474,7 @@ namespace GameLogic.Data
         /// <summary>
         /// Convert a SerializedItem back to an Item
         /// </summary>
-        private static Item DeserializeItem(SerializedItem serialized)
+        internal static Item DeserializeItem(SerializedItem serialized)
         {
             if (serialized == null)
                 return null;
@@ -497,6 +499,10 @@ namespace GameLogic.Data
                             weapon.Accuracy = serialized.Accuracy.Value;
                         if (serialized.Experience.HasValue)
                             weapon.Experience = serialized.Experience.Value;
+
+                        // The apprentice's enchant (Phase 8 step 3) - none in older saves
+                        if (serialized.Enchant != null && Enum.TryParse<WeaponEnchant>(serialized.Enchant, out var enchant))
+                            weapon.Enchant = enchant;
 
                         // Restore ReadyForUpgrade state if needed
                         weapon.RestoreUpgradeReadyState();
@@ -601,6 +607,7 @@ namespace GameLogic.Data
             player.SpellCosts.Restore(rolledFor, saveData.SpellCostExtras?.Select(extra => (extra.Spell, extra.Slot, extra.Extra)));
             player.SpellOffers.Restore(saveData.SpellOffers?.Select(offer => (offer.TeacherId, offer.Offered, offer.Pick, offer.Claimed)));
             player.PotionsDrunk.Restore(saveData.StatPotionsDrunk); // Their Max HP is already in saveData.MaxHealth
+            player.FreeBlacksmithUpgrades = saveData.FreeBlacksmithUpgrades;
 
             // Restore equipped weapon (try new format first, fallback to legacy)
             if (saveData.EquippedWeapon != null)
@@ -1083,7 +1090,9 @@ namespace GameLogic.Data
                     QuestState = quest.State.ToString(),
                     QuestType = quest.GetType().Name,
                     GoldReward = quest.Reward.Gold,
-                    XPReward = quest.Reward.Experience
+                    XPReward = quest.Reward.Experience,
+                    // The reward items too (Phase 8 step 1 - only gold and XP were saved before)
+                    RewardItems = quest.Reward.Items.Select(SaveManager.SerializeItem).ToList()
                 };
 
                 // Serialize objectives (includes requirements)
@@ -1139,6 +1148,30 @@ namespace GameLogic.Data
                         if (finalBoss != null)
                         {
                             quest = new FinalBossQuest(finalBoss.BossId, finalBoss.Name);
+                        }
+                        break;
+
+                    case "NpcUnlockQuest":
+                        // Rebuilt from its id (Phase 8 step 2); state, progress and reward items follow below
+                        quest = NpcUnlockQuests.CreateById(savedQuest.QuestId);
+                        break;
+
+                    case "ApprenticeQuest":
+                        // Rebuilt from its step and the boss order (Phase 8 step 3)
+                        int apprenticeStep = ApprenticeQuests.StepFromId(savedQuest.QuestId);
+                        if (apprenticeStep >= 1 && apprenticeStep <= ApprenticeQuests.Steps)
+                        {
+                            quest = ApprenticeQuests.Create(apprenticeStep, bossManager);
+                        }
+                        break;
+
+                    case "StoryQuest":
+                        // Rebuilt from its chapter and the boss order (Phase 8 step 5); its stage
+                        // is the objective progress restored below
+                        int storyChapter = StoryQuests.ChapterFromId(savedQuest.QuestId);
+                        if (storyChapter >= 1 && storyChapter <= StoryQuests.ChapterCount(bossManager))
+                        {
+                            quest = StoryQuests.Create(storyChapter, bossManager);
                         }
                         break;
 
@@ -1229,6 +1262,21 @@ namespace GameLogic.Data
                     for (int i = 0; i < savedQuest.Objectives.Count && i < quest.Objectives.Count; i++)
                     {
                         quest.Objectives[i].SetProgress(savedQuest.Objectives[i].CurrentProgress);
+                    }
+
+                    // A story quest shows the text of the stage it reached
+                    if (quest is StoryQuest storyQuest)
+                    {
+                        storyQuest.RefreshText();
+                    }
+
+                    // Restore the reward items as saved (an older save has none - the quest keeps its own)
+                    if (savedQuest.RewardItems != null)
+                    {
+                        quest.Reward.Items = savedQuest.RewardItems
+                            .Select(SaveManager.DeserializeItem)
+                            .Where(item => item != null)
+                            .ToList();
                     }
 
                     // Register the reconstructed quest

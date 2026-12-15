@@ -51,6 +51,12 @@ namespace GameLogic.Items
         public int Accuracy { get; set; }
         public WeaponType Type { get; set; }
 
+        /// <summary>
+        /// The apprentice's enchant on this weapon (Phase 8 step 3) - None until enchanted. One at
+        /// a time; enchanting again replaces it. Saved. Its effect is in Items.Enchanting.
+        /// </summary>
+        public WeaponEnchant Enchant { get; set; } = WeaponEnchant.None;
+
         // Level Properties - the cap depends on rarity (Common 10, Uncommon 20, Rare 30, Legendary 40)
         public int Level { get; set; }
         public int MaxLevel => LevelCaps.ForRarity(Rarity);

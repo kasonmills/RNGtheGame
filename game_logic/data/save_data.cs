@@ -24,6 +24,7 @@ namespace GameLogic.Data
         public int? Experience { get; set; }
         public int? ExperienceToNextLevel { get; set; }
         public bool? ReadyForUpgrade { get; set; }
+        public string Enchant { get; set; }  // The apprentice's enchant (Phase 8 step 3) - null for none / older saves
 
         // Armor-specific
         public int? Defense { get; set; }
@@ -119,6 +120,7 @@ namespace GameLogic.Data
         // Rewards
         public int GoldReward { get; set; }
         public int XPReward { get; set; }
+        public List<SerializedItem> RewardItems { get; set; }  // Phase 8 - null in older saves (the quest's own items are kept)
 
         // Additional data for specific quest types
         public int? TotalGoldEarned { get; set; }  // For GoldCollectionQuest
@@ -156,6 +158,7 @@ namespace GameLogic.Data
         public List<SavedSpellCostExtra> SpellCostExtras { get; set; } // Only the non-zero ones
         public List<SavedSpellOffer> SpellOffers { get; set; }         // Each spell NPC's offer (Phase 6 step 4) - null in older saves
         public Dictionary<string, int> StatPotionsDrunk { get; set; }  // Permanent stat potions drunk, by stat (Phase 6) - null in older saves
+        public int FreeBlacksmithUpgrades { get; set; }  // Owed by the blacksmith (Phase 8) - 0 in older saves
 
         // Equipment (store full details to reconstruct later)
         public SerializedItem EquippedWeapon { get; set; }

@@ -691,7 +691,7 @@ namespace GameLogic.Entities.NPCs
         /// Populate shop with random items based on tier and player level
         /// Also refreshes market conditions and applies per-item price variations
         /// </summary>
-        public void RestockShop(int playerLevel, Random rng)
+        public virtual void RestockShop(int playerLevel, Random rng)
         {
             ShopInventory.Clear();
             _itemPriceModifiers.Clear();

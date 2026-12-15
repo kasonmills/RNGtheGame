@@ -186,6 +186,25 @@ namespace GameLogic.Core
         /// </summary>
         public event Action<GameState, GameState> StateChanged;
 
+        /// <summary>
+        /// Fired with the chapter number when a story quest is completed (Phase 8 step 5).
+        /// TODO-GODOT: play that chapter's closing scene, if it has one.
+        /// </summary>
+        public event Action<int> StoryChapterFinished;
+
+        /// <summary>
+        /// Fired once the last story chapter (the one before the final boss) is completed - the
+        /// story's big moment before the end. TODO-GODOT: play its scene. See to_do_list.md 🤫.
+        /// </summary>
+        public event Action FinalChapterFinished;
+
+        /// <summary>
+        /// When true, each boss after the first can only be fought once the story quest before
+        /// it is done (StoryQuests.StoryAllowsBoss). Off until the story quests are written -
+        /// placeholders have nothing to finish them yet (Phase 8 step 5).
+        /// </summary>
+        public bool StoryGatesBosses { get; set; } = false;
+
         // === Constructor ===
         public GameManager()
         {
@@ -203,6 +222,8 @@ namespace GameLogic.Core
             // (statistics set below, once the combat manager exists to listen to)
             _mapManager = systems.MapManager;
             _combatManager = systems.CombatManager;
+            _combatManager.CombatFinished += OnFightFinishedForQuests; // Unlock-quest progress (Phase 8 step 2)
+            _combatManager.EnchantsEmpoweredSource = () => GetEnchantTier() >= Items.Enchanting.EmpoweredTier; // Phase 8 step 3
             SetStatistics(systems.Statistics);
 
             SetDayNight(new DayNightCycle());
@@ -554,6 +575,7 @@ namespace GameLogic.Core
 
             _partyManager = new Entities.NPCs.Companions.PartyManager();
             PendingCompanionOffer = null;
+            _apprenticeFight = (0, new List<Entities.Enemies.EnemyBase>());
             SetStatistics(new StatisticsTracker());
             _tutorialManager = new TutorialManager();
             _mapManager = map ?? new MapManager();
@@ -1115,6 +1137,10 @@ namespace GameLogic.Core
                 LastRefusalReason = ClosedForTheNightMessage;
                 return false;
             }
+            if (shop != null && RefuseIfLocked(shop is MagicComponentSeller ? LockedNpc.ComponentSeller : LockedNpc.ShopKeeper))
+            {
+                return false;
+            }
 
             if (shop == null || !OpenOverlay(GameState.Shopping, GameState.Playing))
             {
@@ -1147,6 +1173,10 @@ namespace GameLogic.Core
                 LastRefusalReason = ClosedForTheNightMessage;
                 return false;
             }
+            if (blacksmith != null && RefuseIfLocked(LockedNpc.Blacksmith))
+            {
+                return false;
+            }
 
             if (blacksmith == null || !OpenOverlay(GameState.Blacksmith, GameState.Playing))
             {
@@ -1165,7 +1195,8 @@ namespace GameLogic.Core
         }
 
         /// <summary>
-        /// The quest giver's screen (the boss quests). Opens from the world. Reads QuestGiver
+        /// Talking to the Veteran Ranger - lore only since Phase 8 step 1 (boss quests are claimed in
+        /// the quest log). Opens from the world. Reads QuestGiver
         /// and Quests.
         /// TODO-GODOT: call this when the player talks to the quest giver.
         /// </summary>
@@ -1585,11 +1616,54 @@ namespace GameLogic.Core
         }
 
         /// <summary>
+        /// Accept a quest from the quest log (Phase 8 step 4). Refused with LastRefusalReason for a
+        /// quest that's locked, not found yet, already accepted or done, or doesn't exist.
+        /// TODO-GODOT: the quest log's Accept button (QuestView.CanAccept).
+        /// </summary>
+        public bool AcceptQuest(string questId)
+        {
+            LastRefusalReason = null;
+            var quest = _questManager?.GetQuest(questId);
+            string reason = quest?.State switch
+            {
+                null => "There's no such quest.",
+                QuestState.NotDiscovered => "You haven't found that quest yet.",
+                QuestState.Locked => "That quest isn't open yet.",
+                QuestState.Accepted => "You've already accepted that quest.",
+                QuestState.Completed or QuestState.Claimed => "That quest is already done.",
+                _ => null
+            };
+            if (reason == null && _questManager.AcceptQuest(questId))
+            {
+                return true;
+            }
+            LastRefusalReason = reason ?? "That quest can't be accepted.";
+            return false;
+        }
+
+        /// <summary>
+        /// Track a quest (the one the HUD shows) - one that's available or in progress. Refused
+        /// with LastRefusalReason otherwise.
+        /// TODO-GODOT: the quest log's Track button.
+        /// </summary>
+        public bool TrackQuest(string questId)
+        {
+            LastRefusalReason = null;
+            _questManager?.SetActiveQuest(questId);
+            if (_questManager != null && _questManager.ActiveQuestId == questId)
+            {
+                return true;
+            }
+            LastRefusalReason = "Only a quest you can accept or are working on can be tracked.";
+            return false;
+        }
+
+        /// <summary>
         /// Claim a completed quest's reward and actually give it to the player. QuestManager.
         /// ClaimQuestRewards only marks the quest claimed and hands back the reward data - it
         /// has no reference to the player to apply it, so that happens here. Returns false if
         /// the quest isn't claimable (not completed, already claimed, or doesn't exist).
-        /// TODO-GODOT: call this from the Claim button on the quest giver / quest log screen.
+        /// TODO-GODOT: call this from the Claim button on the quest log screen (boss quests too - Phase 8).
         /// </summary>
         public bool ClaimQuestReward(string questId)
         {
@@ -1607,8 +1681,455 @@ namespace GameLogic.Core
             }
 
             GameLog.Write($"Quest reward claimed: {reward.GetRewardSummary()}");
+
+            // An unlock quest's special thank-you (decided 2026-11-24)
+            if (_questManager.GetQuest(questId) is NpcUnlockQuest unlockQuest)
+            {
+                GiveUnlockThankYou(unlockQuest.Npc);
+            }
             return true;
         }
+
+        // ------------------------------------------------------------------
+        // NPC unlock quests (Phase 8 step 2, built 2026-12-15 - content decided 2026-11-24)
+        // ------------------------------------------------------------------
+
+        /// <summary>
+        /// True once this NPC's unlock quest is completed (or claimed) - read from the quest's
+        /// state, so it's saved with the quests. True with no game or no such quest (nothing to lock).
+        /// </summary>
+        public bool IsNpcUnlocked(LockedNpc npc)
+        {
+            var quest = _questManager?.GetQuest(NpcUnlockQuests.IdFor(npc));
+            return quest == null || quest.State == QuestState.Completed || quest.State == QuestState.Claimed;
+        }
+
+        /// <summary>
+        /// A locked NPC refuses to trade: LastRefusalReason says why, and talking to them finds
+        /// their quest (it shows in the quest log to accept). False when they're open.
+        /// </summary>
+        private bool RefuseIfLocked(LockedNpc npc)
+        {
+            if (IsNpcUnlocked(npc)) return false;
+
+            var quest = _questManager.GetQuest(NpcUnlockQuests.IdFor(npc));
+            quest.Discover();
+            LastRefusalReason = $"{NpcUnlockQuests.NpcName(npc)} needs your help before trading with you - \"{quest.QuestName}\" is in your quest log.";
+            return true;
+        }
+
+        /// <summary>
+        /// A fight ended: a won fight with a goblin in it counts for the Shop Keeper's quest, and
+        /// beating the bandit leader finishes the Blacksmith's (both only once accepted).
+        /// </summary>
+        internal void OnFightFinishedForQuests(CombatResult result) // internal for tests
+        {
+            if (_questManager == null || result.Outcome != CombatOutcome.Won) return;
+
+            if (result.DefeatedEnemies.Any(enemy => enemy is Entities.Enemies.EnemyTypes.Goblin)
+                && _questManager.GetQuest(NpcUnlockQuests.IdFor(LockedNpc.ShopKeeper)) is NpcUnlockQuest shopQuest
+                && shopQuest.AddProgress())
+            {
+                NoteUnlockProgress(shopQuest);
+            }
+
+            if (result.DefeatedEnemies.Any(enemy => enemy.GivenName == NpcUnlockQuests.BanditLeaderName)
+                && _questManager.GetQuest(NpcUnlockQuests.IdFor(LockedNpc.Blacksmith)) is NpcUnlockQuest smithQuest
+                && smithQuest.AddProgress())
+            {
+                NoteUnlockProgress(smithQuest);
+            }
+
+            // The apprentice's fight steps (Phase 8 step 3): winning the fight BeginApprenticeFight started
+            if (_apprenticeFight.Enemies.Count > 0 && result.DefeatedEnemies.Any(_apprenticeFight.Enemies.Contains)
+                && _questManager.GetQuest(ApprenticeQuests.IdFor(_apprenticeFight.Step)) is ApprenticeQuest stepQuest
+                && stepQuest.AddProgress())
+            {
+                _apprenticeFight = (0, new List<Entities.Enemies.EnemyBase>());
+                NoteApprenticeProgress(stepQuest);
+            }
+        }
+
+        /// <summary>
+        /// A log line for the progress, then complete the quest through the QuestManager once the
+        /// objective is met (raises QuestStateChanged - statistics - and unlocks anything waiting).
+        /// The NPC is open from then on.
+        /// </summary>
+        private void NoteUnlockProgress(NpcUnlockQuest quest)
+        {
+            var objective = quest.Objectives[0];
+            GameLog.Write($"{quest.QuestName}: {objective.Description} ({objective.CurrentProgress}/{objective.RequiredProgress})");
+            if (_questManager.CompleteQuest(quest.QuestId))
+            {
+                GameLog.Write($"{NpcUnlockQuests.NpcName(quest.Npc)} is open for business! Claim your reward in the quest log.");
+            }
+        }
+
+        /// <summary>
+        /// The Blacksmith's quest fight: the bandit leader (a regular Bandit with a set name - a
+        /// placeholder until the writing pass) and his gang, at about the player's level. Only
+        /// while the quest is accepted and not yet done, from the overworld. Refused otherwise
+        /// (LastRefusalReason set).
+        /// TODO-GODOT: start this where the bandits are met (a set spot on the map).
+        /// </summary>
+        public bool BeginBanditLeaderFight()
+        {
+            LastRefusalReason = null;
+            var quest = _questManager?.GetQuest(NpcUnlockQuests.IdFor(LockedNpc.Blacksmith));
+            if (_player == null || quest == null || quest.State != QuestState.Accepted)
+            {
+                LastRefusalReason = "There's no reason to go after the bandits right now.";
+                return false;
+            }
+            if (_currentState != GameState.Playing)
+            {
+                LastRefusalReason = "Not now.";
+                return false;
+            }
+
+            var leader = new Entities.Enemies.EnemyTypes.Bandit(Math.Max(1, _player.Level + 1));
+            leader.SetGivenName(NpcUnlockQuests.BanditLeaderName);
+            var gang = new List<Entities.Enemies.EnemyBase> { leader };
+            for (int i = 0; i < NpcUnlockQuests.BanditsWithTheLeader; i++)
+            {
+                gang.Add(new Entities.Enemies.EnemyTypes.Bandit(Math.Max(1, _player.Level)));
+            }
+
+            GameLog.Write($"{NpcUnlockQuests.BanditLeaderName} and his gang block the road!\n");
+            ChangeState(GameState.Combat);
+            WatchFightEnd(result => ChangeState(result.Outcome == CombatOutcome.Lost ? GameState.GameOver : GameState.Playing));
+            _combatManager.StartCombat(_player, gang, _partyManager.RecruitedCompanions);
+            return true;
+        }
+
+        /// <summary>
+        /// Hand the magic component seller her samples - one mushroom, one bug and one lucky charm
+        /// from the pouch (whichever of each the party has most of). Only while her quest is
+        /// accepted; refused (LastRefusalReason set, nothing taken) if a sample is missing.
+        /// TODO-GODOT: call this from her screen's "Hand over samples" button (she's locked, so
+        /// her talk screen offers it, not her shop).
+        /// </summary>
+        public bool HandOverComponentSamples(out string message)
+        {
+            LastRefusalReason = null;
+            var quest = _questManager?.GetQuest(NpcUnlockQuests.IdFor(LockedNpc.ComponentSeller)) as NpcUnlockQuest;
+            if (_player == null || quest == null || quest.State != QuestState.Accepted)
+            {
+                message = "She isn't asking for anything right now.";
+                LastRefusalReason = message;
+                return false;
+            }
+
+            var pouch = _player.Inventory.Pouch;
+            var samples = NpcUnlockQuests.PickSamples(pouch);
+            if (samples == null)
+            {
+                message = "You need one mushroom, one bug and one lucky charm - any kind of each.";
+                LastRefusalReason = message;
+                return false;
+            }
+
+            foreach (var type in samples)
+            {
+                pouch.Remove(type, 1);
+            }
+            quest.AddProgress();
+            message = $"You hand over {JoinNames(samples.Select(Items.SpellComponent.GetName).ToList())}.";
+            GameLog.Write(message);
+            NoteUnlockProgress(quest);
+            return true;
+        }
+
+        private static string JoinNames(List<string> names) =>
+            names.Count <= 1 ? string.Join("", names) : string.Join(", ", names.Take(names.Count - 1)) + " and " + names[names.Count - 1];
+
+        /// <summary>
+        /// Each NPC's thank-you beyond the reward's gold, XP and items: the Blacksmith owes a free
+        /// upgrade; the magic component seller teaches the player Mage Blast (decided 2026-11-19).
+        /// The Shop Keeper's Honey Drops are the reward's items.
+        /// </summary>
+        private void GiveUnlockThankYou(LockedNpc npc)
+        {
+            switch (npc)
+            {
+                case LockedNpc.Blacksmith:
+                    _player.FreeBlacksmithUpgrades++;
+                    GameLog.Write("The Blacksmith will do your next upgrade for free.");
+                    break;
+
+                case LockedNpc.ComponentSeller:
+                    if (!_player.Spells.Knows(Magic.SpellId.MageBlast))
+                    {
+                        _player.Spells.Learn(Magic.SpellId.MageBlast);
+                        GameLog.Write("You learned Mage Blast!");
+                    }
+                    break;
+            }
+        }
+
+        // ------------------------------------------------------------------
+        // The blacksmith's apprentice and weapon enchanting (Phase 8 step 3, built 2026-12-15 -
+        // decided 2026-11-24; rules in Items.Enchanting and Quests.ApprenticeQuests)
+        // ------------------------------------------------------------------
+
+        /// <summary>The fight BeginApprenticeFight started (its step and enemies) - empty when none.</summary>
+        private (int Step, List<Entities.Enemies.EnemyBase> Enemies) _apprenticeFight = (0, new List<Entities.Enemies.EnemyBase>());
+
+        /// <summary>
+        /// The apprentice's screen: his current quest step and the enchants. Opens from the world.
+        /// Closed at night, like the blacksmith (my default). He isn't locked - his quest steps are
+        /// how enchanting opens up, so with none done yet his screen just has no enchants.
+        /// TODO-GODOT: call this when the player talks to the apprentice (no scene yet).
+        /// </summary>
+        public bool OpenApprentice()
+        {
+            LastRefusalReason = null;
+            if (_currentState == GameState.Playing && _dayNight.IsNight)
+            {
+                LastRefusalReason = ClosedForTheNightMessage;
+                return false;
+            }
+            return OpenOverlay(GameState.Apprentice, GameState.Playing);
+        }
+
+        public bool CloseApprentice() => CloseOverlay(GameState.Apprentice);
+
+        /// <summary>
+        /// How many of the apprentice's steps are done, in order (0-4) - the enchanting tier. Read
+        /// from the quests' states, so it's saved with them. 4 also makes every enchant stronger.
+        /// </summary>
+        public int GetEnchantTier()
+        {
+            int tier = 0;
+            for (int step = 1; step <= ApprenticeQuests.Steps; step++)
+            {
+                var quest = _questManager?.GetQuest(ApprenticeQuests.IdFor(step));
+                if (quest == null || (quest.State != QuestState.Completed && quest.State != QuestState.Claimed)) break;
+                tier = step;
+            }
+            return tier;
+        }
+
+        /// <summary>The enchants the apprentice can do now (empty before his first step is done).</summary>
+        public List<Items.WeaponEnchant> GetAvailableEnchants() => Items.Enchanting.GetAvailable(GetEnchantTier());
+
+        /// <summary>
+        /// The step being worked on - the first one not done yet (Locked, Available or Accepted), or
+        /// null when all four are done. For his screen.
+        /// </summary>
+        public ApprenticeQuest GetCurrentApprenticeStep()
+        {
+            for (int step = 1; step <= ApprenticeQuests.Steps; step++)
+            {
+                if (_questManager?.GetQuest(ApprenticeQuests.IdFor(step)) is ApprenticeQuest quest
+                    && quest.State != QuestState.Completed && quest.State != QuestState.Claimed)
+                {
+                    return quest;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// Start the fight for the apprentice's current step - 1 (the cave), 3 (the road to the
+        /// forge) or 4 (where the notes are) - once it's accepted. From the overworld. Refused
+        /// (LastRefusalReason set) otherwise. Winning it finishes the step.
+        /// TODO-GODOT: start this at the step's place on the map, once the fixed map has them.
+        /// </summary>
+        public bool BeginApprenticeFight()
+        {
+            LastRefusalReason = null;
+            var quest = GetCurrentApprenticeStep();
+            if (_player == null || quest == null || !quest.IsFight || quest.State != QuestState.Accepted)
+            {
+                LastRefusalReason = "The apprentice doesn't need a fight from you right now.";
+                return false;
+            }
+            if (_currentState != GameState.Playing)
+            {
+                LastRefusalReason = "Not now.";
+                return false;
+            }
+
+            var enemies = ApprenticeQuests.CreateFight(quest.Step, _player.Level);
+            _apprenticeFight = (quest.Step, enemies);
+
+            GameLog.Write($"{quest.QuestName}: enemies ahead!\n");
+            ChangeState(GameState.Combat);
+            WatchFightEnd(result => ChangeState(result.Outcome == CombatOutcome.Lost ? GameState.GameOver : GameState.Playing));
+            _combatManager.StartCombat(_player, enemies, _partyManager.RecruitedCompanions);
+            return true;
+        }
+
+        /// <summary>
+        /// Step 2: hand the apprentice the components for his test enchant (Flame's recipe) from
+        /// the pouch, once the step is accepted. Refused (LastRefusalReason set, nothing taken)
+        /// when any are missing.
+        /// TODO-GODOT: his screen's "Hand over components" button.
+        /// </summary>
+        public bool HandOverTestEnchantComponents(out string message)
+        {
+            LastRefusalReason = null;
+            var quest = GetCurrentApprenticeStep();
+            if (_player == null || quest == null || quest.Step != 2 || quest.State != QuestState.Accepted)
+            {
+                message = "He isn't asking for components right now.";
+                LastRefusalReason = message;
+                return false;
+            }
+
+            var recipe = Items.Enchanting.GetRecipe(ApprenticeQuests.TestEnchant);
+            if (!HasComponents(recipe))
+            {
+                message = $"He needs {ApprenticeQuests.DescribeRecipe(ApprenticeQuests.TestEnchant)}.";
+                LastRefusalReason = message;
+                return false;
+            }
+
+            SpendComponents(recipe);
+            quest.AddProgress();
+            message = $"You hand over {ApprenticeQuests.DescribeRecipe(ApprenticeQuests.TestEnchant)}.";
+            GameLog.Write(message);
+            NoteApprenticeProgress(quest);
+            return true;
+        }
+
+        /// <summary>Complete a step through the QuestManager (statistics, and the next step's unlock).</summary>
+        private void NoteApprenticeProgress(ApprenticeQuest quest)
+        {
+            if (_questManager.CompleteQuest(quest.QuestId))
+            {
+                GameLog.Write($"{quest.QuestName} done! The apprentice can now do more enchants.");
+                if (quest.Step == Items.Enchanting.EmpoweredTier)
+                {
+                    GameLog.Write("Every enchant is stronger now - weapons already enchanted too.");
+                }
+            }
+        }
+
+        // === Story quests (Phase 8 step 5; rules in Quests.StoryQuests) ===
+
+        /// <summary>
+        /// The story quest the player is on: the first chapter that is available, accepted or
+        /// waiting to be claimed - or null (between bosses with the next chapter still locked,
+        /// or the story is done).
+        /// </summary>
+        public StoryQuest GetCurrentStoryQuest()
+        {
+            for (int chapter = 1; chapter <= StoryQuests.ChapterCount(_bossManager); chapter++)
+            {
+                if (_questManager?.GetQuest(StoryQuests.IdFor(chapter)) is StoryQuest quest
+                    && (quest.State == QuestState.Available || quest.State == QuestState.Accepted || quest.State == QuestState.Completed))
+                {
+                    return quest;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// A story moment is done: move this chapter's quest one stage on (its text changes to
+        /// the next stage), completing it after the last stage. False with a message if the
+        /// quest doesn't exist or isn't accepted.
+        /// TODO-GODOT: call from the story's scenes/dialogue when a beat is finished.
+        /// </summary>
+        public bool AdvanceStoryQuest(int chapter, out string message)
+        {
+            message = null;
+            if (!(_questManager?.GetQuest(StoryQuests.IdFor(chapter)) is StoryQuest quest))
+            {
+                message = "There's no such story quest.";
+                return false;
+            }
+            if (!quest.Advance())
+            {
+                message = quest.State switch
+                {
+                    QuestState.Locked or QuestState.NotDiscovered => "The story hasn't reached that quest yet.",
+                    QuestState.Available => $"Accept \"{quest.QuestName}\" first.",
+                    _ => "That story quest is already done."
+                };
+                return false;
+            }
+
+            if (quest.AreObjectivesComplete() && _questManager.CompleteQuest(quest.QuestId))
+            {
+                message = $"{quest.QuestName} done! Claim your reward in the quest log.";
+                StoryChapterFinished?.Invoke(chapter);
+                if (StoryQuests.IsLastChapter(chapter, _bossManager))
+                {
+                    FinalChapterFinished?.Invoke();
+                }
+            }
+            else
+            {
+                message = $"Quest updated: {quest.QuestName}.";
+            }
+            return true;
+        }
+
+        /// <summary>The boss gate (only while StoryGatesBosses is on). True if the fight may happen.</summary>
+        private bool StoryAllowsBossFight(string bossId, out string reason)
+        {
+            reason = null;
+            return !StoryGatesBosses || StoryQuests.StoryAllowsBoss(bossId, _questManager, _bossManager, out reason);
+        }
+
+        private bool HasComponents(IReadOnlyDictionary<Items.SpellComponentType, int> recipe) =>
+            recipe.All(pair => _player.Inventory.Pouch.GetCount(pair.Key) >= pair.Value);
+
+        private void SpendComponents(IReadOnlyDictionary<Items.SpellComponentType, int> recipe)
+        {
+            foreach (var pair in recipe)
+            {
+                _player.Inventory.Pouch.Remove(pair.Key, pair.Value);
+            }
+        }
+
+        /// <summary>
+        /// Enchant a weapon the party has - held by the player or a recruited companion, or in the
+        /// bag. One enchant per weapon: a new one replaces the old (decided 2026-11-24). Costs gold
+        /// (Enchanting.GetGoldCost - rising with rarity) and the enchant's components
+        /// (Enchanting.GetRecipe). Refused (LastRefusalReason set, nothing spent) for an enchant
+        /// not open yet, the one it already has, a weapon the party doesn't have, mid-fight, or not
+        /// enough gold or components.
+        /// TODO-GODOT: the apprentice screen's Enchant button.
+        /// </summary>
+        public bool EnchantWeapon(Items.Weapon weapon, Items.WeaponEnchant enchant, out string message)
+        {
+            LastRefusalReason = null;
+            message = null;
+            if (_player == null) message = "There's no game running.";
+            else if (_currentState == GameState.Combat) message = "Not during a fight.";
+            else if (weapon == null || !PartyHasWeapon(weapon)) message = "That weapon isn't yours.";
+            else if (enchant == Items.WeaponEnchant.None || !GetAvailableEnchants().Contains(enchant)) message = "The apprentice can't do that enchant yet.";
+            else if (weapon.Enchant == enchant) message = $"{weapon.Name} already has {enchant}.";
+            else if (_player.Gold < Items.Enchanting.GetGoldCost(weapon)) message = $"That costs {Items.Enchanting.GetGoldCost(weapon)} gold.";
+            else if (!HasComponents(Items.Enchanting.GetRecipe(enchant))) message = $"That needs {ApprenticeQuests.DescribeRecipe(enchant)}.";
+
+            if (message != null)
+            {
+                LastRefusalReason = message;
+                return false;
+            }
+
+            var replaced = weapon.Enchant;
+            _player.SpendGold(Items.Enchanting.GetGoldCost(weapon));
+            SpendComponents(Items.Enchanting.GetRecipe(enchant));
+            weapon.Enchant = enchant;
+
+            bool empowered = GetEnchantTier() >= Items.Enchanting.EmpoweredTier;
+            message = replaced == Items.WeaponEnchant.None
+                ? $"{weapon.Name} is now enchanted: {Items.Enchanting.Describe(enchant, empowered)}."
+                : $"{weapon.Name}'s {replaced} enchant is replaced: {Items.Enchanting.Describe(enchant, empowered)}.";
+            GameLog.Write(message);
+            return true;
+        }
+
+        private bool PartyHasWeapon(Items.Weapon weapon) =>
+            _player.EquippedWeapon == weapon
+            || _partyManager.RecruitedCompanions.OfType<NPCBase>().Any(companion => companion.EquippedWeapon == weapon)
+            || _player.Inventory.GetAllItems().Contains(weapon);
 
         // ------------------------------------------------------------------
         // The army camp challenge (2026-11-25 - rules in ArmyCampChallenge)
@@ -1904,6 +2425,11 @@ namespace GameLogic.Core
                 GameLog.Write(reason);
                 return;
             }
+            if (!StoryAllowsBossFight(boss.BossId, out string storyReason))
+            {
+                GameLog.Write(storyReason); // The story quest before this boss isn't done (Phase 8 step 5)
+                return;
+            }
 
             // Auto-save right before the fight (decided 2026-11-03).
             // TODO-GODOT: if this returns false, show LastSaveError in a pop-up
@@ -1947,6 +2473,11 @@ namespace GameLogic.Core
             {
                 // TODO-GODOT: show the reason as a message
                 GameLog.Write(reason);
+                return;
+            }
+            if (!StoryAllowsBossFight(_bossManager.GetFinalBoss().BossId, out string storyReason))
+            {
+                GameLog.Write(storyReason); // The last story quest isn't done (Phase 8 step 5)
                 return;
             }
 

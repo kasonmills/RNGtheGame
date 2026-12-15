@@ -57,6 +57,7 @@ RNGtheGame/
 │   │       ├── NPC_base.cs              # Base NPC
 │   │       ├── shop_keeper.cs
 │   │       ├── blacksmith.cs
+│   │       ├── magic_component_seller.cs  # Her shop: her components only, always in stock
 │   │       ├── quest_giver.cs
 │   │       ├── spell_teacher.cs         # A town's spell NPC: their offer and scroll
 │   │       └── companions/
@@ -118,6 +119,7 @@ RNGtheGame/
 │   ├── items/
 │   │   ├── item.cs                      # Base item
 │   │   ├── weapon.cs
+│   │   ├── weapon_enchant.cs            # The apprentice's enchants: tiers, strengths, recipes, prices
 │   │   ├── armor.cs
 │   │   ├── consumable.cs                # Potions and other usable items
 │   │   ├── ammunition.cs                # Special crossbow bolts (Boon's special shots)
@@ -146,15 +148,19 @@ RNGtheGame/
 │   ├── progression/
 │   │   ├── leveling_system.cs           # The one XP curve (player + companions), difficulty XP
 │   │   ├── loot_table.cs                # Loot tables and loot generation
-│   │   └── quest_system.cs              # Second, unused quest system (kept for now)
+│   │   └── quest_system.cs              # The old, unused quest system - commented out (dormant)
 │   │
 │   ├── quests/
 │   │   ├── quest.cs                     # Base quest
 │   │   ├── quest_manager.cs
 │   │   ├── quest_objective.cs
 │   │   ├── quest_reward.cs
+│   │   ├── quest_view.cs                # The quest log as data for Godot (QuestView)
 │   │   └── *_quest.cs                   # Quest types: boss_defeat, final_boss, enemy_kill,
-│   │                                    # gold_collection, level, equipment, weapon_upgrade, challenge
+│   │                                    # gold_collection, level, equipment, weapon_upgrade, challenge,
+│   │                                    # npc_unlock (the locked NPCs' quests and their content)
+│   │                                    # apprentice (the 4-step questline that opens enchanting)
+│   │                                    # story (the Main story quests between bosses, with stages)
 │   │
 │   ├── menus/                           # Old console menus - whole files commented out, reference only
 │   │   ├── job_board.cs
@@ -213,7 +219,7 @@ RNGtheGame/
 │   └── assets/                          # (empty) sprites/, tiles/, maps/, ui/, fonts/, audio/
 │
 ├── tests/                               # Unit tests (xUnit)
-│   ├── GameLogicTests.csproj            # QuestManagerTests is switched off until the quest changes are built
+│   ├── GameLogicTests.csproj            # The test project
 │   ├── xunit.runner.json
 │   ├── RNGManagerTests.cs
 │   ├── LevelingSystemTests.cs
@@ -251,13 +257,18 @@ RNGtheGame/
 │   ├── FieryTests.cs                    # Fiery: her spells, anger, wild magic, backfires, anger damage, auto choices
 │   ├── FlukeTests.cs                    # Fluke: the Lucky Aura, his luck spells, the fizzle-or-backfire gamble, attacking on auto
 │   ├── RecruitmentTests.cs              # Companion offers in story order, declines, recruiting later, Chance and Risk required, late-recruit ability levels, saving
+│   ├── QuestCoreTests.cs                # Main/Side, the Locked state and story-order unlocking, saved reward items
+│   ├── NpcUnlockQuestTests.cs           # Locked NPCs, the three unlock quests, their thank-yous, her shop, saving
+│   ├── EnchantingTests.cs               # Enchant tiers and strengths, the apprentice's steps, enchanting, effects in a fight, saving
+│   ├── QuestViewTests.cs                # The quest log as data: views, order, locked quests title only, accept/track
+│   ├── StoryQuestTests.cs               # Story quests: one per boss gap, hidden while locked, stages, saving, events, the boss gate
 │   ├── NewAbilitiesTests.cs             # Gambler's Strike, Second Chance, Lifesteal, Riposte, Bulwark
 │   ├── GearXPTests.cs                   # Weapon and armor XP from hits, the flat cost, the blacksmith flag
 │   ├── AbilityXPTests.cs                # Ability XP: flat costs, active/passive XP, the companions' half share
 │   ├── CombatAITests.cs                 # The one decision-maker: companion patterns and their 2:1 picks
 │   ├── DamageCalculatorTests.cs
 │   ├── PlayerTests.cs
-│   ├── QuestManagerTests.cs             # Switched off (see the .csproj)
+│   ├── QuestManagerTests.cs             # The quest manager: accept, track, complete, claim, unlocks, boss quests, save setters
 │   ├── SaveManagerTests.cs
 │   └── TurnManagerTests.cs
 │

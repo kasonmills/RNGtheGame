@@ -234,13 +234,15 @@ namespace GameLogic.Entities.NPCs
         /// for a screen to show before the player confirms (the confirmation itself is the
         /// screen's job, before calling UpgradeWeapon).
         /// </summary>
-        public int GetWeaponUpgradeCost(Weapon weapon) => CalculateUpgradeCost(weapon);
+        public int GetWeaponUpgradeCost(Weapon weapon, Player.Player player = null) =>
+            player != null && player.FreeBlacksmithUpgrades > 0 ? 0 : CalculateUpgradeCost(weapon); // 0 while an upgrade is owed (Phase 8)
 
         /// <summary>
         /// The gold cost to upgrade this armor, with this blacksmith's skill discount - same
         /// as GetWeaponUpgradeCost, for armor.
         /// </summary>
-        public int GetArmorUpgradeCost(Armor armor) => CalculateUpgradeCost(armor);
+        public int GetArmorUpgradeCost(Armor armor, Player.Player player = null) =>
+            player != null && player.FreeBlacksmithUpgrades > 0 ? 0 : CalculateUpgradeCost(armor); // 0 while an upgrade is owed (Phase 8)
 
         /// <summary>
         /// Calculate the upgrade cost with blacksmith skill discount
@@ -314,7 +316,9 @@ namespace GameLogic.Entities.NPCs
                 return false;
             }
 
-            int cost = CalculateUpgradeCost(weapon);
+            // The Blacksmith's thank-you (Phase 8 step 2): an owed upgrade costs nothing
+            bool free = player.FreeBlacksmithUpgrades > 0;
+            int cost = free ? 0 : CalculateUpgradeCost(weapon);
 
             // Check if player has enough gold
             if (player.Gold < cost)
@@ -327,7 +331,8 @@ namespace GameLogic.Entities.NPCs
             // call (the typed Y/N and the one-second pause were taken out 2026-11-10)
 
             // Perform upgrade
-            player.SpendGold(cost);
+            if (free) player.FreeBlacksmithUpgrades--;
+            else player.SpendGold(cost);
 
             GameLog.Write("*CLANG* *CLANG* *CLANG*");
             Speak("Let me work my magic...");
@@ -358,7 +363,9 @@ namespace GameLogic.Entities.NPCs
                 return false;
             }
 
-            int cost = CalculateUpgradeCost(armor);
+            // The Blacksmith's thank-you (Phase 8 step 2): an owed upgrade costs nothing
+            bool free = player.FreeBlacksmithUpgrades > 0;
+            int cost = free ? 0 : CalculateUpgradeCost(armor);
 
             // Check if player has enough gold
             if (player.Gold < cost)
@@ -371,7 +378,8 @@ namespace GameLogic.Entities.NPCs
             // call (the typed Y/N and the one-second pause were taken out 2026-11-10)
 
             // Perform upgrade
-            player.SpendGold(cost);
+            if (free) player.FreeBlacksmithUpgrades--;
+            else player.SpendGold(cost);
 
             GameLog.Write("*CLANG* *CLANG* *CLANG*");
             Speak("Let me work my magic...");

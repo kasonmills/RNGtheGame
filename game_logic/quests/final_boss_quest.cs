@@ -23,6 +23,7 @@ namespace GameLogic.Quests
                 requiresAcceptance: true)   // MUST accept before completing
         {
             FinalBossId = finalBossId;
+            Category = QuestCategory.Main; // Phase 8 step 1
             FinalBossName = finalBossName;
 
             // Objectives

@@ -5,6 +5,7 @@ using GameLogic.Entities.NPCs;
 using GameLogic.Entities.Player;
 using GameLogic.Entities.Enemies.EnemyTypes;
 using GameLogic.Systems;
+using GameLogic.Quests;
 
 namespace GameLogic.Tests
 {
@@ -181,6 +182,7 @@ namespace GameLogic.Tests
         {
             var game = CreateGameInTheWorld();
             var blacksmith = new Blacksmith("Smith");
+            game.Quests.SetQuestState(NpcUnlockQuests.IdFor(LockedNpc.Blacksmith), QuestState.Completed); // Unlocked (Phase 8 step 2 - he's locked until his quest is done)
 
             Assert.True(game.SwitchDayNight());
             Assert.True(game.DayNight.IsNight);

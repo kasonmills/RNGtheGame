@@ -469,6 +469,10 @@ What is finished. The other half of `to_do_list.md`: that file is what is still 
 
 ## Code Cleanup
 
+### `QuestManager.SetQuestState` without reflection
+- **Moved here**: 2026-12-15
+- ✅ **Done (2026-12-15, Phase 8 step 1)** It set `Quest.State` through reflection although the property has a public setter (for the save system). It now sets it directly.
+
 ### Weapon masteries merged into 4 families
 - **Moved here**: 2026-12-01
 - ✅ **Done (2026-12-01)** The 9 single-weapon mastery files were replaced by one class, `WeaponMasteryAbility` (`abilities/weapon_masteries/weapon_mastery_ability.cs`), built with a `WeaponFamily`: **Blades** (sword, dagger), **Heavy** (axe, mace, spear), **Ranged** (bow, crossbow), **Arcane** (staff, wand). Names "Blades Mastery" / "Heavy Mastery" / "Ranged Mastery" / "Arcane Mastery" (my default). Numbers unchanged (+1→40% accuracy, +1→70% damage, +1→25% crit, Rare) - they get rescaled with "Rescale every ability for the level-40 cap". The `\\n` typo in the info text is fixed.

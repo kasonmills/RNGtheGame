@@ -13,7 +13,19 @@ namespace GameLogic.Quests
         Available,      // Quest discovered but not accepted
         Accepted,       // Player has accepted the quest
         Completed,      // All objectives met
-        Claimed         // Rewards have been claimed
+        Claimed,        // Rewards have been claimed
+        Locked          // Waits on earlier quests (Quest.UnlockedByQuestIds) - shown as locked, can't be
+                        // accepted or completed until that one is done (Phase 8, saved like the others)
+    }
+
+    /// <summary>
+    /// Main = the boss quests and the story quests, unlocked in story order; Side = NPC unlock
+    /// quests, the apprentice line and everything else (decided 2026-11-24).
+    /// </summary>
+    public enum QuestCategory
+    {
+        Main,
+        Side
     }
 
     /// <summary>
@@ -36,6 +48,50 @@ namespace GameLogic.Quests
 
         // Quest Configuration
         public bool RequiresAcceptanceToComplete { get; protected set; }  // True for final boss quest only
+
+        /// <summary>
+        /// A thank-you that isn't gold, XP or an item, for the quest log ("Your next upgrade is
+        /// free") - null for none (Phase 8 step 4). The reward itself is given elsewhere.
+        /// </summary>
+        public virtual string ExtraRewardText => null;
+
+        /// <summary>
+        /// True if the quest log leaves this quest out while it is Locked (story quests - Phase 8
+        /// step 5), instead of showing its title with "Opens later in the story."
+        /// </summary>
+        public virtual bool HiddenWhileLocked => false;
+
+        /// <summary>Main or Side (Phase 8 step 1). Side unless a quest type says otherwise.</summary>
+        public QuestCategory Category { get; protected set; } = QuestCategory.Side;
+
+        /// <summary>
+        /// The quests this one waits on (empty for none). While any of them isn't completed this
+        /// one is Locked (QuestManager.UpdateLockedQuests unlocks it). Set with LockBehind.
+        /// </summary>
+        public IReadOnlyList<string> UnlockedByQuestIds { get; private set; } = Array.Empty<string>();
+
+        /// <summary>
+        /// Lock this quest until all these quests are completed (story order - e.g. a boss's quest
+        /// and the step before). It starts Locked. Null ids are skipped.
+        /// </summary>
+        protected void LockBehind(params string[] questIds)
+        {
+            UnlockedByQuestIds = questIds.Where(id => id != null).ToList();
+            if (UnlockedByQuestIds.Count > 0)
+            {
+                State = QuestState.Locked;
+            }
+        }
+
+        /// <summary>
+        /// The quest it waited on is done: Locked becomes Available. True if it changed.
+        /// </summary>
+        public bool Unlock()
+        {
+            if (State != QuestState.Locked) return false;
+            State = QuestState.Available;
+            return true;
+        }
 
         protected Quest(string questId, string questName, string description, QuestReward reward, bool requiresAcceptance = false)
         {
@@ -68,8 +124,8 @@ namespace GameLogic.Quests
             if (RequiresAcceptanceToComplete)
                 return State == QuestState.Accepted;
 
-            // Otherwise, can complete from any state except NotDiscovered
-            return State != QuestState.NotDiscovered;
+            // Otherwise, can complete from any state except NotDiscovered and Locked
+            return State != QuestState.NotDiscovered && State != QuestState.Locked;
         }
 
         /// <summary>
@@ -165,6 +221,7 @@ namespace GameLogic.Quests
                 QuestState.Accepted => "In Progress",
                 QuestState.Completed => "Completed",
                 QuestState.Claimed => "Claimed",
+                QuestState.Locked => "Locked",
                 _ => "Unknown"
             };
         }

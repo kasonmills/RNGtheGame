@@ -149,6 +149,15 @@ namespace GameLogic.Entities.Enemies.Bosses
         }
 
         /// <summary>
+        /// The id of the boss at this place in the story order (1 = the first, Skarn), or null
+        /// past the end. Used by quests that open after a given boss (the apprentice's - Phase 8).
+        /// </summary>
+        public string GetBossIdAt(int position)
+        {
+            return position >= 1 && position <= _bossOrder.Count ? _bossOrder[position - 1] : null;
+        }
+
+        /// <summary>
         /// Get the final boss - always the last boss in the fixed story order.
         /// </summary>
         public BossEnemy GetFinalBoss()

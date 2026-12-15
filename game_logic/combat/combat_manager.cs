@@ -2116,6 +2116,9 @@ namespace GameLogic.Combat
                     }
                 }
 
+                // The weapon's enchant (Phase 8 step 3) - weapon attacks only
+                ApplyWeaponEnchant(attacker, target, result.FinalDamage);
+
                 // For the "last attacker" and "biggest threat" targeting - both sides (enemies
                 // and, since 2026-12-02, auto companions)
                 if (IsPartyMember(attacker) != IsPartyMember(target))
@@ -2329,6 +2332,82 @@ namespace GameLogic.Combat
             else
             {
                 action.Ability.Execute(action.Actor, target, _rngManager);
+            }
+        }
+
+        // ----- Weapon enchants (Phase 8 step 3, built 2026-12-15 - Items.Enchanting) -----
+
+        /// <summary>
+        /// Whether weapon enchants are at their stronger numbers (the apprentice's 4th step done).
+        /// Set by the GameManager; null is false. Passed on to the DamageCalculator (Keen, True).
+        /// </summary>
+        public Func<bool> EnchantsEmpoweredSource
+        {
+            get => _damageCalculator.EnchantsEmpoweredSource;
+            set => _damageCalculator.EnchantsEmpoweredSource = value;
+        }
+
+        /// <summary>
+        /// A weapon hit that did damage: its enchant's on-hit effect. Flame, Frost and Venom roll
+        /// to burn, slow or poison a target still standing (the same effects as Fireball, Frost
+        /// Lance and Poison Cloud, at the attacker's level); Vampiric heals the attacker a share of
+        /// the damage (through the one heal path - Hellfire blocks it; it adds to Lifesteal); Storm
+        /// rolls to also hit one other standing enemy - a full attack roll of its own, which can
+        /// miss, with no enchant of its own (no chain). Keen and True work in the DamageCalculator.
+        /// No random numbers are used without an enchant, so seeded fights don't shift.
+        /// </summary>
+        private void ApplyWeaponEnchant(Entity attacker, Entity target, int damageDealt)
+        {
+            var enchant = Items.Enchanting.GetActiveEnchant(attacker);
+            if (enchant == Items.WeaponEnchant.None || !attacker.IsAlive()) return;
+
+            int strength = Items.Enchanting.GetStrength(enchant, _damageCalculator.EnchantsEmpowered);
+            bool Rolls() => _rngManager.Roll(1, 100) <= strength;
+
+            switch (enchant)
+            {
+                case Items.WeaponEnchant.Flame when target.IsAlive() && Rolls():
+                    target.AddEffect(new BurnEffect(Magic.SpellEffects.EffectTurns, Magic.SpellEffects.BurnPotency(attacker.Level)));
+                    Log($"{attacker.Name}'s weapon sets {target.Name} burning!");
+                    break;
+
+                case Items.WeaponEnchant.Frost when target.IsAlive() && Rolls():
+                    target.AddEffect(new Abilities.EnemyAbilities.SlowedEffect(Magic.SpellEffects.EffectTurns, Magic.SpellEffects.FrostLanceSlow));
+                    Log($"{attacker.Name}'s weapon chills {target.Name}!");
+                    break;
+
+                case Items.WeaponEnchant.Venom when target.IsAlive() && Rolls():
+                    var (minPoison, maxPoison, poisonTurns) = Abilities.EnemyAbilities.PoisonAttack.GetPoisonStatsForLevel(attacker.Level);
+                    target.AddEffect(new Abilities.EnemyAbilities.PoisonedEffect(poisonTurns, minPoison, maxPoison));
+                    Log($"{attacker.Name}'s weapon poisons {target.Name}!");
+                    break;
+
+                case Items.WeaponEnchant.Vampiric:
+                    int healed = attacker.Heal(_rngManager.RoundByChance(damageDealt * strength / 100.0));
+                    if (healed > 0)
+                    {
+                        Log($"{attacker.Name}'s weapon drains {healed} HP!");
+                    }
+                    break;
+
+                case Items.WeaponEnchant.Storm when Rolls():
+                    var others = GetOpponents(attacker).Where(other => other != target).ToList();
+                    if (others.Count == 0) break;
+                    var second = others[_rngManager.Roll(0, others.Count - 1)];
+                    var extra = _damageCalculator.CalculateAttack(attacker, second, _player, targetDefending: _defendingEntities.Contains(second));
+                    if (extra.Missed)
+                    {
+                        Log($"Lightning arcs toward {second.Name} - but misses!");
+                        Raise(CombatEventType.AttackMissed, attacker, second);
+                        break;
+                    }
+                    Raise(new CombatEvent { Type = CombatEventType.AttackLanded, Actor = attacker, Target = second, Amount = extra.FinalDamage, IsCritical = extra.IsCritical });
+                    if (extra.FinalDamage > 0)
+                    {
+                        second.TakeDamage(extra.FinalDamage);
+                        Log($"Lightning arcs to {second.Name} for {extra.FinalDamage} damage!");
+                    }
+                    break;
             }
         }
 

@@ -19,6 +19,7 @@ namespace GameLogic.Quests
                 reward: new QuestReward(goldReward, xpReward))
         {
             BossId = bossId;
+            Category = QuestCategory.Main; // Phase 8 step 1
             BossName = bossName;
 
             // Single objective: defeat the boss

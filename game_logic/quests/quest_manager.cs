@@ -103,9 +103,65 @@ namespace GameLogic.Quests
             {
                 quest.Complete();
                 QuestStateChanged?.Invoke(quest.QuestId, QuestState.Completed);
+                UpdateLockedQuests();
                 return true;
             }
             return false;
+        }
+
+        /// <summary>
+        /// Unlock every Locked quest whose earlier quests (UnlockedByQuestIds) are all completed or
+        /// claimed - story order (Phase 8 step 1). Each one unlocked raises QuestStateChanged
+        /// (Available). Runs after completions, boss wins and loading; safe to call any time.
+        /// </summary>
+        public void UpdateLockedQuests()
+        {
+            // One pass is enough - an unlock only makes a quest Available, never completes one
+            foreach (var quest in _allQuests.Values.Where(q => q.State == QuestState.Locked).ToList())
+            {
+                bool allDone = quest.UnlockedByQuestIds.Count > 0 && quest.UnlockedByQuestIds.All(id =>
+                {
+                    var before = GetQuest(id);
+                    return before != null && (before.State == QuestState.Completed || before.State == QuestState.Claimed);
+                });
+                if (allDone && quest.Unlock())
+                {
+                    QuestStateChanged?.Invoke(quest.QuestId, QuestState.Available);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The quest log as data for the Godot screen (Phase 8 step 4): every quest found so far
+        /// (not NotDiscovered), Main first then Side, and within each: rewards to claim, in
+        /// progress, to accept, locked, claimed. Pass a category for one list. Locked quests show
+        /// only their title (QuestView); a locked story quest isn't listed at all. A snapshot - ask again after QuestStateChanged.
+        /// </summary>
+        public List<QuestView> GetQuestLog(QuestCategory? category = null)
+        {
+            return _allQuests.Values
+                .Where(q => q.State != QuestState.NotDiscovered)
+                .Where(q => !(q.State == QuestState.Locked && q.HiddenWhileLocked))
+                .Where(q => category == null || q.Category == category)
+                .OrderBy(q => q.Category)
+                .ThenBy(q => QuestView.SortOrder(q.State))
+                .ThenBy(q => q.QuestName)
+                .Select(q => QuestView.From(q, q.QuestId == _activeQuestId))
+                .ToList();
+        }
+
+        /// <summary>One quest as data for the screen, or null if it doesn't exist or isn't found yet.</summary>
+        public QuestView GetQuestView(string questId)
+        {
+            var quest = GetQuest(questId);
+            return quest == null || quest.State == QuestState.NotDiscovered || (quest.State == QuestState.Locked && quest.HiddenWhileLocked)
+                ? null : QuestView.From(quest, questId == _activeQuestId);
+        }
+
+        /// <summary>Every quest in one category (Main or Side), whatever its state.</summary>
+        public List<Quest> GetQuestsByCategory(QuestCategory category)
+        {
+            return _allQuests.Values.Where(q => q.Category == category).ToList();
         }
 
         /// <summary>
@@ -215,6 +271,7 @@ namespace GameLogic.Quests
                     QuestStateChanged?.Invoke(quest.QuestId, QuestState.Completed);
                 }
             }
+            UpdateLockedQuests();
         }
 
         // Console-only screen, commented out 2026-11-10 (no console output - nothing calls it; the Godot screen replaces it). Kept for reference:
@@ -361,6 +418,7 @@ namespace GameLogic.Quests
                         break;
                 }
             }
+            UpdateLockedQuests(); // A story quest may wait on a boss quest
         }
 
         /// <summary>
@@ -382,9 +440,7 @@ namespace GameLogic.Quests
             var quest = GetQuest(questId);
             if (quest != null)
             {
-                // Use reflection or make State setter public in Quest class
-                // For now, we'll need to add a public setter or a method in Quest class
-                typeof(Quest).GetProperty("State").SetValue(quest, state);
+                quest.State = state; // State has a public setter for the save system (was reflection)
             }
         }
 

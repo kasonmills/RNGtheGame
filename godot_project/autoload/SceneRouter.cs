@@ -40,6 +40,7 @@ namespace RNGtheGame.Godot.Autoload
             GameState.Statistics, GameState.Settings, GameState.SaveScreen, GameState.Dialogue,
             GameState.Shopping, GameState.Blacksmith, GameState.QuestGiver,
             GameState.SpellTeacher, // No scene yet (Phase 6 step 4 backend only)
+            GameState.Apprentice,   // No scene yet (Phase 8 step 3 backend only)
         };
 
         private static readonly Dictionary<GameState, string> OverlayScenes = new()
