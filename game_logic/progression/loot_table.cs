@@ -223,6 +223,13 @@ namespace GameLogic.Progression
                     item = ItemDatabase.GetRandomSpellComponent(_rng, rarity,
                         soldBy: table.SourceType == LootSourceType.Shop ? ComponentTrader.ShopKeeper : (ComponentTrader?)null);
                 }
+                else if (selectedEntry.Category == ItemCategory.Ammunition)
+                {
+                    // Boon's special bolts (decided 2026-11-19): shops sell Piercing and Pinning;
+                    // Fire, Ice and Acid only come from chests and drops
+                    var bolts = table.SourceType == LootSourceType.Shop ? Ammunition.SoldInShops : Ammunition.FoundOnly;
+                    item = new Ammunition(bolts[_rng.Next(bolts.Count)]);
+                }
                 else
                 {
                     // An item that really has the rolled rarity (2026-12-02 - it used to be a
@@ -375,6 +382,7 @@ namespace GameLogic.Progression
             table.AddEntry(new LootEntry(ItemCategory.Weapon, weight: 20, maxRarity: ItemRarity.Uncommon));
             table.AddEntry(new LootEntry(ItemCategory.Armor, weight: 20, maxRarity: ItemRarity.Uncommon));
             table.AddEntry(new LootEntry(ItemCategory.SpellComponent, weight: 30)); // placeholder weight; the amount comes from the rarity (SpellComponent.RollDropAmount)
+            table.AddEntry(new LootEntry(ItemCategory.Ammunition, weight: 8, minQuantity: 1, maxQuantity: 2)); // Fire/Ice/Acid bolts - placeholder weight
 
             return table;
         }
@@ -401,6 +409,7 @@ namespace GameLogic.Progression
             table.AddEntry(new LootEntry(ItemCategory.Armor, weight: 35, maxRarity: ItemRarity.Rare));
             table.AddEntry(new LootEntry(ItemCategory.Consumable, weight: 30, maxLevel: 10, minQuantity: 1, maxQuantity: 3));
             table.AddEntry(new LootEntry(ItemCategory.SpellComponent, weight: 25)); // placeholder weight; the amount comes from the rarity (SpellComponent.RollDropAmount)
+            table.AddEntry(new LootEntry(ItemCategory.Ammunition, weight: 10, minQuantity: 1, maxQuantity: 3)); // Fire/Ice/Acid bolts - placeholder weight
 
             return table;
         }
@@ -427,6 +436,7 @@ namespace GameLogic.Progression
             table.AddEntry(new LootEntry(ItemCategory.Armor, weight: 40, minRarity: ItemRarity.Uncommon));
             table.AddEntry(new LootEntry(ItemCategory.Consumable, weight: 20, minLevel: 5, maxLevel: 10, minQuantity: 2, maxQuantity: 5));
             table.AddEntry(new LootEntry(ItemCategory.SpellComponent, weight: 15)); // placeholder weight; the amount comes from the rarity (SpellComponent.RollDropAmount)
+            table.AddEntry(new LootEntry(ItemCategory.Ammunition, weight: 10, minQuantity: 2, maxQuantity: 4)); // Fire/Ice/Acid bolts - placeholder weight
 
             return table;
         }
@@ -453,6 +463,7 @@ namespace GameLogic.Progression
             table.AddEntry(new LootEntry(ItemCategory.Armor, weight: 30));
             table.AddEntry(new LootEntry(ItemCategory.Consumable, weight: 40, minQuantity: 1, maxQuantity: 5));
             table.AddEntry(new LootEntry(ItemCategory.SpellComponent, weight: 30)); // placeholder weight; the amount comes from the rarity (SpellComponent.RollDropAmount)
+            table.AddEntry(new LootEntry(ItemCategory.Ammunition, weight: 15, minQuantity: 1, maxQuantity: 3)); // Fire/Ice/Acid bolts - placeholder weight
 
             return table;
         }
@@ -496,6 +507,7 @@ namespace GameLogic.Progression
             table.AddEntry(new LootEntry(ItemCategory.Consumable, weight: 30, minQuantity: 1, maxQuantity: 5));
             // Only the components the Shop Keeper sells - LootGenerator filters on the Shop source type
             table.AddEntry(new LootEntry(ItemCategory.SpellComponent, weight: 20, minQuantity: 1, maxQuantity: 5)); // placeholder weight
+            table.AddEntry(new LootEntry(ItemCategory.Ammunition, weight: 15, minQuantity: 3, maxQuantity: 5)); // Piercing/Pinning bolts only - placeholder weight
 
             return table;
         }

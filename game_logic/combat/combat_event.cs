@@ -50,7 +50,14 @@ namespace GameLogic.Combat
         Repositioned,       // Actor moved to formation slot Amount; Target = who swapped into Actor's old
                             // slot (null if it was empty). Read CombatManager.GetSlot for both.
 
-        CombatEnded         // Read the CombatResult from CombatManager.CombatFinished / LastResult
+        FormChanged,        // Actor (Chance) switched form after an attack - read CompanionChance.Form (Phase 7)
+        AngerChanged,       // Actor (Fiery)'s anger changed; Amount = her anger now, 0-100 (Phase 7)
+        WildMagic,          // Actor (Fiery)'s spell came out as a different one: Spell = what came out;
+                            // Amount = 1 if it backfired on the party (Phase 7)
+        SpellFumbled,       // Actor (Fluke) cast a spell outside his luck spells: Spell = the spell;
+                            // Amount = 0 it fizzled, 1 it backfired on him (Phase 7)
+
+        CombatEnded        // Read the CombatResult from CombatManager.CombatFinished / LastResult
     }
 
     /// <summary>

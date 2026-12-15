@@ -61,6 +61,70 @@ namespace GameLogic.Entities.NPCs.Companions
         public virtual EnemyTargetPattern Targeting => EnemyTargetPattern.MostWounded;
 
         /// <summary>
+        /// The player chooses this companion's actions in a fight (direct control) instead of the
+        /// computer. Kept between fights and saved (Phase 7). Set through
+        /// CombatManager.SetDirectControl or GameManager.SetCompanionControl.
+        /// </summary>
+        public bool PlayerControls { get; set; }
+
+        /// <summary>
+        /// The companion's story/signature gear, by item name (decided 2026-11-19): it may be moved
+        /// to someone else, with a warning that it may not be as effective there, and it leaves
+        /// with them if they leave the party for good. None for most companions.
+        /// </summary>
+        public virtual IReadOnlyCollection<string> SignatureItemNames => Array.Empty<string>();
+
+        /// <summary>
+        /// Whether the player can put gear on this companion. Everyone can, except Chance before his
+        /// human form (decided 2026-11-19: no gear in cat form).
+        /// </summary>
+        public virtual bool CanWearGear => true;
+
+        /// <summary>
+        /// The companion's spells, or null for one who can't cast (Phase 7 - Fiery and Fluke).
+        /// Cooldowns reset each fight; the spells themselves are a fixed starting set, not saved.
+        /// </summary>
+        public virtual Magic.SpellBook Spells => null;
+
+        /// <summary>
+        /// Whether this caster casts on auto (Combat.CombatAI). Fiery does; Fluke doesn't - his
+        /// auto just attacks (decided 2026-11-19), so he only casts under direct control.
+        /// </summary>
+        public virtual bool CastsOnAuto => true;
+
+        /// <summary>
+        /// Whether the gear this companion wears does anything right now. Always, except Chance in
+        /// cat form (decided 2026-11-19: his gear does nothing while he's a cat) - then his armor
+        /// gives no defense or speed cost and his gear earns no XP.
+        /// </summary>
+        public virtual bool GearWorks => true;
+
+        /// <summary>
+        /// Remake the starting gear at this companion's level, the weapon with its upgrades pre-rolled
+        /// like a dropped one - so a late recruit isn't a downgrade (decided 2026-11-19). Called once,
+        /// when they're first recruited (PartyManager.RecruitCompanion). Level 1 changes nothing.
+        /// </summary>
+        public void LevelStartingGear(Random rng)
+        {
+            if (Level <= 1) return;
+
+            if (EquippedWeapon != null)
+            {
+                var weapon = ItemDatabase.GetWeapon(EquippedWeapon.Name, Level);
+                weapon.PreRollUpgrades(rng);
+                EquippedWeapon = weapon;
+            }
+            if (EquippedArmor != null)
+            {
+                EquippedArmor = ItemDatabase.GetArmor(EquippedArmor.Name, Level);
+            }
+        }
+
+        /// <summary>True if this item is one of this companion's signature items.</summary>
+        public bool IsSignatureItem(Item item) =>
+            item != null && System.Linq.Enumerable.Any(SignatureItemNames, name => string.Equals(name, item.Name, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
         /// Constructor for companions
         /// </summary>
         protected CompanionBase(string name, int startingLevel, CompanionAIStyle aiStyle)

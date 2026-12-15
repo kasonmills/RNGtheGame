@@ -321,6 +321,9 @@ namespace GameLogic.Data
                 FormationSlot = Combat.Formation.IsValidSlot(companion.FormationSlot) ? companion.FormationSlot : (int?)null,
                 StartingItemsGiven = companion.StartingItemsGiven,
                 PassiveBonusState = companion.PassiveBonusState,
+                PlayerControls = companion.PlayerControls,
+                HumanFormUnlocked = (companion as CompanionChance)?.HumanFormUnlocked ?? false,
+                ChanceForm = (companion as CompanionChance)?.Form.ToString(),
                 EquippedWeapon = companion.EquippedWeapon != null ? SerializeItem(companion.EquippedWeapon) : null,
                 EquippedArmor = companion.EquippedArmor != null ? SerializeItem(companion.EquippedArmor) : null,
                 StatPotionsDrunk = companion.PotionsDrunk.ToSave()
@@ -353,6 +356,7 @@ namespace GameLogic.Data
                     nameof(CompanionBoon) => new CompanionBoon(),
                     nameof(CompanionFelicity) => new CompanionFelicity(),
                     nameof(CompanionMage) => new CompanionMage(),
+                    nameof(CompanionFluke) => new CompanionFluke(),
                     nameof(CompanionRogue) => new CompanionRogue(),
                     _ => null
                 };
@@ -367,6 +371,12 @@ namespace GameLogic.Data
                 companion.FormationSlot = saved.FormationSlot ?? Combat.Formation.NoSlot;
                 companion.StartingItemsGiven = saved.StartingItemsGiven;
                 companion.PassiveBonusState = saved.PassiveBonusState;
+                companion.PlayerControls = saved.PlayerControls;
+                if (companion is CompanionChance chance)
+                {
+                    chance.RestoreForm(saved.HumanFormUnlocked,
+                        Enum.TryParse(saved.ChanceForm, out ChanceForm form) ? form : ChanceForm.Cat);
+                }
                 companion.EquippedWeapon = DeserializeItem(saved.EquippedWeapon) as Weapon;
                 companion.EquippedArmor = DeserializeItem(saved.EquippedArmor) as Armor;
                 companion.PotionsDrunk.Restore(saved.StatPotionsDrunk); // Their Max HP is already in saved.MaxHealth

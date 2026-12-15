@@ -20,6 +20,22 @@ What is finished. The other half of `to_do_list.md`: that file is what is still 
 
 ## Decisions resolved
 
+### Fiery's old passive and Arcane Blast; casting on auto (section 1, Companions)
+- **Moved here**: 2026-12-14
+- ✅ **Decided 2026-12-14** (for her rework, Phase 7 step 5):
+  - **No passive bonus.** Her old "+15% Staff damage" was text only, never wired - dropped. Her anger and wild magic are her thing.
+  - **Arcane Blast is retired** (her old 5-turn-cooldown big hit). Her spells - and the free Mage Blast when the components run out - are her actions. The code is kept commented out.
+  - **On auto she casts freely** from the party's shared component pouch whenever the components are there, and Mage Blast when they're not. To save components, put her on direct control.
+- **Built**: 2026-12-14 (`to_do_list.md` section 3, Companions, "Fiery's rework").
+
+### Chance turns back into a human after the Demon Prince (section 3, Companions)
+- **Moved here**: 2026-12-14
+- ✅ **Decided 2026-12-14** (confirms the defaults in Phase 7 step 4):
+  - **When the Demon Prince is defeated, Chance is changed back into a human** - he was a human all along. He takes his human form straight away.
+  - **The Demon Prince then warns Chance that it isn't permanent.** That's the story reason for the switching: after each of his attacks there's still a 20% chance he turns into a cat (or back) for his next turn.
+  - **Equipment stays on him in cat form** - it just does nothing until he's human again.
+- **Built**: 2026-12-14 (Phase 7 step 4 - `to_do_list.md` section 3, Companions, "Chance's human form"). **Still to write**: the Demon Prince's warning (section 2, Story).
+
 ### Staff bonus on Mage Blast, Fiery's and Felicity's gear, the set starting weapon (section 1, Items, loot and magic)
 - **Moved here**: 2026-12-14
 - ✅ **Decided 2026-12-14** (the 3 open questions on staves and wands as spell foci):

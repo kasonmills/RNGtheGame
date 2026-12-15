@@ -1,17 +1,44 @@
 using System;
 using GameLogic.Abilities;
 using GameLogic.Entities;
+using GameLogic.Magic;
 using GameLogic.Systems;
 
 namespace GameLogic.Entities.NPCs.Companions
 {
     /// <summary>
-    /// Mage companion - Powerful spellcaster with AoE damage
-    /// Unique Ability: "Arcane Blast" - Deals high damage and has chance to hit multiple enemies
-    /// Passive Bonus: +15% spell damage for player (affects staff weapons)
+    /// Fiery, the angry wild-magic Mage (reworked 2026-12-14, Phase 7 step 5 - rules decided
+    /// 2026-11-19, see done.md). The class keeps its old name, CompanionMage, because saves store it.
+    /// - Her spells: Fireball, Frost Lance, Chain Lightning, Poison Cloud and Mage Blast (decided
+    ///   2026-11-20), cast from the party's shared component pouch - on auto too (2026-12-14).
+    /// - Anger, 0-100: rises when she's hit, when an ally goes down and when her spell misses; falls
+    ///   a little each round she isn't hit and a lot when she Defends. It starts each fight at 0.
+    /// - Wild magic: the chance a different spell comes out is half her anger (0% calm, 50% at max).
+    /// - Backfire: only above 75 anger, about 1 in 4 wild spells hits the party instead.
+    /// - Anger adds up to +50% spell damage. On auto she Defends to calm down above 75.
+    /// No passive bonus (her old "+15% Staff damage" was text only - dropped 2026-12-14) and no
+    /// unique ability (Arcane Blast was retired 2026-12-14 - her spells are her actions).
     /// </summary>
     public class CompanionMage : CompanionBase
     {
+        // ----- Anger (placeholder numbers, to retune after playtesting) -----
+
+        public const int MaxAnger = 100;
+        public const int AngerWhenHit = 10;
+        public const int AngerWhenAllyDown = 15;
+        public const int AngerWhenSpellMisses = 10;
+        public const int CalmPerQuietRound = 5;     // A round she wasn't hit
+        public const int CalmWhenDefending = 30;
+
+        /// <summary>Above this anger, wild spells can backfire - and on auto she Defends to calm down.</summary>
+        public const int BackfireAnger = 75;
+
+        /// <summary>The chance (%) a wild spell backfires on the party, above BackfireAnger.</summary>
+        public const int BackfireChance = 25;
+
+        /// <summary>The spell damage anger adds at MaxAnger, in %.</summary>
+        public const int MaxAngerDamagePercent = 50;
+
         /// <summary>Targets on auto: whoever last hit her (decided 2026-11-19).</summary>
         public override Enemies.EnemyTargetPattern Targeting => Enemies.EnemyTargetPattern.LastAttacker;
 
@@ -21,27 +48,33 @@ namespace GameLogic.Entities.NPCs.Companions
         /// </summary>
         public override bool PrefersBackRow => true;
 
-        public override string PassiveBonusDescription => "+15% Spell Damage (Staff weapons)";
+        /// <summary>Her own spellbook - she starts with her set and doesn't learn from scrolls.</summary>
+        public override SpellBook Spells { get; } = new SpellBook();
 
-        private bool _passiveApplied = false;
+        /// <summary>Her anger, 0-100 (shown on screen).</summary>
+        public int Anger { get; private set; }
 
-        // Whether the staff bonus is switched on (1) or off (0), for saves
-        public override int PassiveBonusState
-        {
-            get => _passiveApplied ? 1 : 0;
-            set => _passiveApplied = value != 0;
-        }
+        /// <summary>She was hit this round (no calming at the round's end).</summary>
+        public bool HitThisRound { get; set; }
+
+        /// <summary>The chance (%) a different spell comes out: half her anger.</summary>
+        public int WildMagicChance => Anger / 2;
+
+        /// <summary>True when her wild spells can backfire on the party.</summary>
+        public bool CanBackfire => Anger > BackfireAnger;
+
+        /// <summary>The spell damage her anger adds, in % (0 calm, 50 at max).</summary>
+        public double AngerDamagePercent => Anger * (double)MaxAngerDamagePercent / MaxAnger;
 
         public CompanionMage(int startingLevel = 1)
-            : base("Lyra the Arcane", startingLevel, CompanionAIStyle.Strategic)
+            : base("Fiery", startingLevel, CompanionAIStyle.Strategic)
         {
-            Description = "A talented mage who wields the raw power of arcane magic.";
-            Greeting = "The arcane flows through me!";
+            Description = "A mage with a short temper. The angrier she gets, the wilder - and stronger - her magic.";
+            Greeting = "Stay out of my way and nobody gets singed.";
 
-            // Add some dialogue
-            AddDialogue("Knowledge is power.");
-            AddDialogue("I sense great magical energy here.");
-            AddDialogue("Let me handle this with magic.");
+            AddDialogue("Don't. Push. Me.");
+            AddDialogue("That was supposed to be a fireball. Close enough.");
+            AddDialogue("Deep breaths, Fiery. Deep breaths.");
 
             // Set starting stats (lower health, high damage potential)
             MaxHealth = 80 + (startingLevel * 8);  // Squishier than warrior
@@ -50,8 +83,12 @@ namespace GameLogic.Entities.NPCs.Companions
             // Speed: Average - focused on casting rather than physical movement
             Speed = 9 + (startingLevel / 3); // Mages are moderate speed
 
-            // Initialize unique ability
-            UniqueAbility = new ArcaneBlastAbility(this);
+            // Her spells (decided 2026-11-20)
+            Spells.Learn(SpellId.Fireball);
+            Spells.Learn(SpellId.FrostLance);
+            Spells.Learn(SpellId.ChainLightning);
+            Spells.Learn(SpellId.PoisonCloud);
+            Spells.Learn(SpellId.MageBlast);
 
             // Equip starting weapon
             EquippedWeapon = Items.ItemDatabase.GetWeapon("wooden staff"); // Back from the Stiletto - staves are spell foci again (2026-12-14)
@@ -59,31 +96,20 @@ namespace GameLogic.Entities.NPCs.Companions
         }
 
         /// <summary>
-        /// Apply mage's passive bonus: +15% spell damage (staff weapons)
+        /// Change her anger by an amount (kept within 0-100). Returns how much it really changed.
         /// </summary>
-        public override void ApplyPassiveBonus(Player.Player player)
+        public int ChangeAnger(int amount)
         {
-            // Store flag that we applied the bonus
-            _passiveApplied = true;
-
-            GameLog.Write($"{Name}'s arcane knowledge empowers your spells! (+15% Staff damage)");
+            int before = Anger;
+            Anger = Math.Clamp(Anger + amount, 0, MaxAnger);
+            return Anger - before;
         }
 
-        /// <summary>
-        /// Remove mage's passive bonus
-        /// </summary>
-        public override void RemovePassiveBonus(Player.Player player)
+        /// <summary>A fight starts: she's calm again (my default - the meter is per fight).</summary>
+        public void ResetAnger()
         {
-            _passiveApplied = false;
-            GameLog.Write($"{Name}'s arcane empowerment fades. (-15% Staff damage)");
-        }
-
-        /// <summary>
-        /// Check if passive is active (used by damage calculations)
-        /// </summary>
-        public bool IsPassiveActive()
-        {
-            return _passiveApplied && InParty;
+            Anger = 0;
+            HitThisRound = false;
         }
 
         /// <summary>
@@ -102,69 +128,53 @@ namespace GameLogic.Entities.NPCs.Companions
         }
     }
 
-    /// <summary>
-    /// Arcane Blast - Unique ability for mage companion
-    /// Deals high magical damage with chance to hit multiple enemies (AoE potential)
-    /// </summary>
-    public class ArcaneBlastAbility : Ability
-    {
-        private readonly CompanionMage _mage;
-
-        public ArcaneBlastAbility(CompanionMage mage)
-        {
-            _mage = mage;
-            Name = "Arcane Blast";
-            Description = "Unleash a powerful blast of arcane energy";
-            TargetType = AbilityTarget.SingleEnemy;  // Primary target
-            Rarity = AbilityRarity.Rare;
-
-            Cooldown = 5;  // 5 turn cooldown
-            Level = mage.Level;
-        }
-
-        public override void Execute(Entity user, Entity target, RNGManager rng)
-        {
-
-            // Deal high damage based on mage's level
-            int baseDamage = 10 + (_mage.Level * 3);  // High base damage
-            int damage = rng.Roll(baseDamage, baseDamage + 10);
-
-            target.TakeDamage(damage);
-            GameLog.Write($"💥 Arcane energy explodes! {target.Name} takes {damage} magic damage!");
-
-            // Chance for secondary explosion (scales with level)
-            int explosionChance = 30 + (_mage.Level / 2);  // 30-80% chance
-            int explosionRoll = rng.Roll(1, 100);
-
-            if (explosionRoll <= explosionChance)
-            {
-                int secondaryDamage = damage / 2;
-                target.TakeDamage(secondaryDamage);
-                GameLog.Write($"⚡ The blast resonates! {target.Name} takes an additional {secondaryDamage} damage!");
-            }
-
-            // Set cooldown (uses level-based reduction)
-            CurrentCooldown = GetEffectiveCooldown();
-
-            // Gain scaled combat experience
-            GainCombatExperience();
-        }
-
-        public override string GetInfo()
-        {
-            int baseDamage = 10 + (_mage.Level * 3);
-            int explosionChance = 30 + (_mage.Level / 2);
-            string cooldownInfo = CurrentCooldown > 0 ? $" (Cooldown: {CurrentCooldown})" : "";
-
-            return $"{Name}{cooldownInfo}\n" +
-                   $"{Description}\n" +
-                   $"Damage: {baseDamage}-{baseDamage + 10} magic damage\n" +
-                   $"Effect: {explosionChance}% chance for additional burst ({baseDamage / 2}-{(baseDamage + 10) / 2} dmg)";
-        }
-
-        protected override void OnLevelUp()
-        {
-            GameLog.Write($"{Name}'s power intensifies!");
-        }
-    }
+    // Arcane Blast - the old Mage's unique ability, retired 2026-12-14 (Fiery's spells replace it).
+    // Kept for reference:
+    // /// <summary>
+    // /// Arcane Blast - Unique ability for mage companion
+    // /// Deals high magical damage with chance to hit multiple enemies (AoE potential)
+    // /// </summary>
+    // public class ArcaneBlastAbility : Ability
+    // {
+    //     private readonly CompanionMage _mage;
+    //
+    //     public ArcaneBlastAbility(CompanionMage mage)
+    //     {
+    //         _mage = mage;
+    //         Name = "Arcane Blast";
+    //         Description = "Unleash a powerful blast of arcane energy";
+    //         TargetType = AbilityTarget.SingleEnemy;  // Primary target
+    //         Rarity = AbilityRarity.Rare;
+    //
+    //         Cooldown = 5;  // 5 turn cooldown
+    //         Level = mage.Level;
+    //     }
+    //
+    //     public override void Execute(Entity user, Entity target, RNGManager rng)
+    //     {
+    //         // Deal high damage based on mage's level
+    //         int baseDamage = 10 + (_mage.Level * 3);  // High base damage
+    //         int damage = rng.Roll(baseDamage, baseDamage + 10);
+    //
+    //         target.TakeDamage(damage);
+    //         GameLog.Write($"Arcane energy explodes! {target.Name} takes {damage} magic damage!");
+    //
+    //         // Chance for secondary explosion (scales with level)
+    //         int explosionChance = 30 + (_mage.Level / 2);  // 30-80% chance
+    //         int explosionRoll = rng.Roll(1, 100);
+    //
+    //         if (explosionRoll <= explosionChance)
+    //         {
+    //             int secondaryDamage = damage / 2;
+    //             target.TakeDamage(secondaryDamage);
+    //             GameLog.Write($"The blast resonates! {target.Name} takes an additional {secondaryDamage} damage!");
+    //         }
+    //
+    //         // Set cooldown (uses level-based reduction)
+    //         CurrentCooldown = GetEffectiveCooldown();
+    //
+    //         // Gain scaled combat experience
+    //         GainCombatExperience();
+    //     }
+    // }
 }

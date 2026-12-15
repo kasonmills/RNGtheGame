@@ -15,19 +15,22 @@ namespace GameLogic.Entities.NPCs.Companions
     /// Unique Ability: "Special Shot" - fires a special bolt from the party bag (Piercing, Pinning, Fire, Ice, Acid).
     /// If the chosen bolt type has run out, he throws an axe instead of wasting the turn.
     /// Joins with 5 Piercing and 5 Pinning bolts. Ordinary bolts are unlimited.
-    /// Passive Bonus: +10% accuracy for player
+    /// 95% is his ceiling - nothing takes his hit chance above it (decided 2026-11-19).
+    /// No passive bonus (his unwired +10% accuracy was dropped, 2026-11-19).
     /// </summary>
     public class CompanionBoon : CompanionBase
     {
         /// <summary>Targets on auto: the enemy that has done the most damage (decided 2026-11-19).</summary>
         public override Enemies.EnemyTargetPattern Targeting => Enemies.EnemyTargetPattern.BiggestThreat;
 
-        public override string PassiveBonusDescription => "+10% Accuracy for player";
 
         /// <summary>
         /// His hit chance with his own crossbow, on every difficulty
         /// </summary>
         public const int OwnCrossbowAccuracy = 95;
+
+        /// <summary>His hit chance never goes above this, whatever boosts it (decided 2026-11-19).</summary>
+        public const int AccuracyCeiling = 95;
 
         /// <summary>
         /// Item database name of the crossbow he built himself
@@ -44,7 +47,6 @@ namespace GameLogic.Entities.NPCs.Companions
         /// </summary>
         private const int PiercingDefenseThreshold = 5;
 
-        private int _accuracyBonus = 10;
 
         public SpecialShotAbility SpecialShot { get; }
 
@@ -74,6 +76,9 @@ namespace GameLogic.Entities.NPCs.Companions
             EquippedWeapon = Items.ItemDatabase.GetWeapon(OwnCrossbowName);
             EquippedArmor = Items.ItemDatabase.GetArmor("worn leather armor");
         }
+
+        /// <summary>His crossbow is his signature item (decided 2026-11-19).</summary>
+        public override IReadOnlyCollection<string> SignatureItemNames { get; } = new[] { "Boon's Crossbow" };
 
         /// <summary>
         /// True while he's using the crossbow he built himself
@@ -111,8 +116,9 @@ namespace GameLogic.Entities.NPCs.Companions
         /// <summary>
         /// On auto: which special bolt fits this target, from the types in the party bag, or null
         /// for an ordinary shot. Pinning on a target at least as fast as him that isn't pinned yet;
-        /// Piercing on a well-armored target; Fire on a target that isn't already burning.
-        /// Ice and Acid have no effect designed yet, so he doesn't pick them on his own.
+        /// Piercing on a well-armored target; Acid on a well-armored target when he has no Piercing
+        /// and it isn't corroded yet; Fire on a target that isn't already burning; Ice on a target
+        /// that isn't already losing a turn (my defaults for Acid and Ice).
         /// </summary>
         public BoltType? ChooseBolt(Enemy target, ICollection<BoltType> inStock)
         {
@@ -126,35 +132,19 @@ namespace GameLogic.Entities.NPCs.Companions
             {
                 return BoltType.Piercing;
             }
+            if (inStock.Contains(BoltType.Acid) && target.Defense >= PiercingDefenseThreshold && !target.HasEffect<CorrodedEffect>())
+            {
+                return BoltType.Acid;
+            }
             if (inStock.Contains(BoltType.Fire) && !target.HasEffect<BurnEffect>())
             {
                 return BoltType.Fire;
             }
+            if (inStock.Contains(BoltType.Ice) && !target.HasEffect<SkipTurnEffect>())
+            {
+                return BoltType.Ice;
+            }
             return null;
-        }
-
-        /// <summary>
-        /// Apply Boon's passive bonus: +10% accuracy
-        /// </summary>
-        public override void ApplyPassiveBonus(Player.Player player)
-        {
-            GameLog.Write($"{Name}'s keen eye steadies your aim! (+{_accuracyBonus}% Accuracy)");
-        }
-
-        /// <summary>
-        /// Remove Boon's passive bonus
-        /// </summary>
-        public override void RemovePassiveBonus(Player.Player player)
-        {
-            GameLog.Write($"{Name}'s guidance fades. (-{_accuracyBonus}% Accuracy)");
-        }
-
-        /// <summary>
-        /// Get accuracy bonus amount
-        /// </summary>
-        public int GetAccuracyBonus()
-        {
-            return InParty ? _accuracyBonus : 0;
         }
 
         /// <summary>
@@ -193,6 +183,13 @@ namespace GameLogic.Entities.NPCs.Companions
         // Fire bolt burn - placeholder numbers
         public const int BurnDuration = 3;
 
+        // Ice bolt (decided 2026-11-19): a 25% chance the target freezes and loses its next turn
+        public const int FreezeChance = 25;
+
+        // Acid bolt (decided 2026-11-19): the target's defense drops about 30% for 3 turns
+        public const int AcidDuration = 3;
+        public const int AcidDefenseCutPercent = 30;
+
         private readonly CompanionBoon _boon;
 
         public SpecialShotAbility(CompanionBoon boon)
@@ -227,13 +224,43 @@ namespace GameLogic.Entities.NPCs.Companions
                    $"Piercing: ignores defense\n" +
                    $"Pinning: -{PinSpeedReduction} speed for {PinDuration} rounds\n" +
                    $"Fire: burns for {BurnDuration} rounds\n" +
-                   $"Ice, Acid: effects to come";
+                   $"Ice: {FreezeChance}% chance the target freezes and loses its next turn\n" +
+                   $"Acid: the target's defense drops {AcidDefenseCutPercent}% for {AcidDuration} rounds";
         }
 
         protected override void OnLevelUp()
         {
             GameLog.Write($"{Name} becomes more precise!");
         }
+    }
+
+    /// <summary>
+    /// Corroded (Boon's acid bolt, decided 2026-11-19): the target's defense is cut by a share
+    /// (30%) while it lasts. Read by the damage calculation for enemy defense and party armor.
+    /// A debuff, so an antidote or Iron Will clears it.
+    /// </summary>
+    public class CorrodedEffect : AbilityEffect
+    {
+        public int DefenseCutPercent => Potency;
+
+        public CorrodedEffect(int duration, int defenseCutPercent)
+            : base(duration, defenseCutPercent)
+        {
+            Name = "Corroded";
+            Description = $"Defense down {defenseCutPercent}% - eaten away by acid.";
+            Type = EffectType.Debuff;
+            CanStack = false;
+        }
+
+        /// <summary>A defense value with the cut applied (rounded to the nearest whole point).</summary>
+        public int Apply(int defense) =>
+            defense <= 0 ? defense : (int)Math.Round(defense * (1.0 - DefenseCutPercent / 100.0), MidpointRounding.AwayFromZero);
+
+        public override void ApplyEffect(Entity target, RNGManager rng) { }
+
+        public override void OnApplied(Entity target) => GameLog.Write($"{target.Name}'s armor hisses as the acid eats into it!");
+
+        public override void OnExpired(Entity target) => GameLog.Write($"The acid on {target.Name} has burned out.");
     }
 
     /// <summary>

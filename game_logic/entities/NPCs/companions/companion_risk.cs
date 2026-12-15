@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameLogic.Abilities;
 using GameLogic.Entities;
 using GameLogic.Systems;
@@ -29,6 +30,11 @@ namespace GameLogic.Entities.NPCs.Companions
         }
 
         public RoyalGuardArmorAbility ArmorAbility { get; }
+
+        /// <summary>His Royal Guard Mail - he fights in it as the Captain, so it leaves with him (decided 2026-11-19).</summary>
+        public const string SignatureArmorName = "Royal Guard Mail";
+
+        public override IReadOnlyCollection<string> SignatureItemNames { get; } = new[] { SignatureArmorName };
 
         public CompanionRisk(int startingLevel = 1)
             : base("Risk", startingLevel, CompanionAIStyle.Defensive)
@@ -159,8 +165,21 @@ namespace GameLogic.Entities.NPCs.Companions
 
             int chance = BaseNoDamageChance + _risk.Level / 2;
             if (isDefending) chance *= 2;
+
+            // Better armor helps a little (decided 2026-11-19): +0 / +3 / +6 / +10 for Common /
+            // Uncommon / Rare / Legendary. My default: a flat addition, not doubled by defending.
+            chance += GetArmorRarityBonus(_risk.EquippedArmor.Rarity);
             return Math.Min(MaxNoDamageChance, chance);
         }
+
+        /// <summary>The block chance his armor's rarity adds, in points.</summary>
+        public static int GetArmorRarityBonus(Items.ItemRarity rarity) => rarity switch
+        {
+            Items.ItemRarity.Uncommon => 3,
+            Items.ItemRarity.Rare => 6,
+            Items.ItemRarity.Legendary => 10,
+            _ => 0
+        };
 
         public override string GetInfo()
         {

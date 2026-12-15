@@ -1319,6 +1319,94 @@ namespace GameLogic.Core
             return true;
         }
 
+        /// <summary>
+        /// Switch a recruited companion between direct control and computer control - from the
+        /// party menu or in a fight. Kept on the companion and saved (Phase 7).
+        /// TODO-GODOT: call this from the companion control toggle (party menu and combat scene).
+        /// </summary>
+        public bool SetCompanionControl(Entities.Entity companion, bool playerControls)
+        {
+            if (companion is not Entities.NPCs.Companions.CompanionBase recruited
+                || !_partyManager.RecruitedCompanions.Contains(companion))
+            {
+                return false;
+            }
+
+            recruited.PlayerControls = playerControls;
+            return true;
+        }
+
+        /// <summary>
+        /// A companion leaves the party for good (Risk's story moment between boss #7 and #8):
+        /// worn gear comes back to the bag except their signature items, which leave with them.
+        /// Gear that doesn't fit in the bag is handed back (ItemsLeftBehind-style) for a pop-up.
+        /// TODO-GODOT: call this from the cutscene or quest step where Risk leaves.
+        /// </summary>
+        public bool CompanionLeavesParty(Entities.Entity companion, out List<Items.Item> itemsLeftBehind)
+        {
+            itemsLeftBehind = new List<Items.Item>();
+            return _player != null && _partyManager.LeaveForGood(_player, companion, out itemsLeftBehind);
+        }
+
+        /// <summary>
+        /// Put a weapon or armor from the bag on the player or a recruited companion (the old piece
+        /// goes back to the bag). Refused (LastRefusalReason set) for an item not in the bag, someone
+        /// not in the party, or Chance before his human form. warning is the "may not be as
+        /// effective" note when a signature item moves off its owner - show it, the swap still happens.
+        /// TODO-GODOT: call this from the party menu's Equip action.
+        /// </summary>
+        public bool EquipFromBag(Entities.Entity character, Items.Item item, out string message, out string warning)
+        {
+            LastRefusalReason = null;
+            warning = null;
+            if (_player == null)
+            {
+                message = "There's no game running.";
+                LastRefusalReason = message;
+                return false;
+            }
+            if (!_partyManager.EquipFromBag(_player, character, item, out message, out warning))
+            {
+                LastRefusalReason = message;
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Take a weapon (weaponSlot true) or armor off the player or a recruited companion, into the
+        /// bag. Refused (LastRefusalReason set) with a full bag or an empty slot.
+        /// TODO-GODOT: call this from the party menu's Unequip action.
+        /// </summary>
+        public bool Unequip(Entities.Entity character, bool weaponSlot, out string message, out string warning)
+        {
+            LastRefusalReason = null;
+            warning = null;
+            if (_player == null)
+            {
+                message = "There's no game running.";
+                LastRefusalReason = message;
+                return false;
+            }
+            if (!_partyManager.Unequip(_player, character, weaponSlot, out message, out warning))
+            {
+                LastRefusalReason = message;
+                return false;
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Chance's human form is unlocked (after the Demon Prince): he takes it straight away and
+        /// can wear gear from now on. False if Chance isn't recruited or it already was.
+        /// Called on the Demon Prince win; public so a cutscene can call it instead if the story moves it.
+        /// </summary>
+        public bool UnlockChanceHumanForm()
+        {
+            var chance = _partyManager.RecruitedCompanions.OfType<Entities.NPCs.Companions.CompanionChance>().FirstOrDefault();
+            return chance != null && chance.UnlockHumanForm();
+        }
+
         private bool IsPartyCharacter(Entities.Entity character) =>
             character != null && (character == _player || _partyManager.RecruitedCompanions.Contains(character));
 
@@ -1677,6 +1765,12 @@ namespace GameLogic.Core
                 if (result.Outcome == CombatOutcome.Won)
                 {
                     _questManager?.NotifyBossDefeated(boss.BossId);
+
+                    // Chance's human form comes after the Demon Prince (decided 2026-11-19)
+                    if (boss.BossId == Entities.Enemies.Bosses.BossStatSheet.DemonPrince)
+                    {
+                        UnlockChanceHumanForm();
+                    }
                     // Only the next boss's information is ever shown - reveal the new next boss's quest
                     _questManager?.UpdateBossQuestVisibility(_bossManager);
                 }

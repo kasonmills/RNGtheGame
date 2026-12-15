@@ -63,10 +63,11 @@ RNGtheGame/
 │   │           ├── companion_base.cs
 │   │           ├── companion_chance.cs      # Chance, the first companion (cat form)
 │   │           ├── companion_risk.cs        # Risk, Captain of the Royal Guard (reworked from the Warrior)
-│   │           ├── companion_mage.cs
+│   │           ├── companion_mage.cs        # Fiery, the angry wild-magic Mage (class name kept for saves)
 │   │           ├── companion_rogue.cs
 │   │           ├── companion_felicity.cs    # Felicity, the Healer (reworked from the Healer)
 │   │           ├── companion_boon.cs        # Boon, the Sharpshooter (reworked from the Ranger)
+│   │           ├── companion_fluke.cs       # Fluke, the luck wizard (Lucky Aura, luck spells)
 │   │           └── party_manager.cs     # Party roster and size rules
 │   │
 │   ├── combat/
@@ -242,6 +243,12 @@ RNGtheGame/
 │   ├── SpellFocusTests.cs               # Staff and wand spell bonuses, the Arcane Mastery
 │   ├── SpellScrollTests.cs              # Spell NPC offers, buying and reading scrolls, saving them
 │   ├── StatPotionTests.cs               # Stat potion recipes, fees, caps, crafting, drinking, saving
+│   ├── CompanionPartyTests.cs           # Saved direct control, a companion leaving for good
+│   ├── CompanionGearTests.cs            # Companion gear swaps, signature warnings, join-level gear, Risk's armor bonus
+│   ├── BoonTests.cs                     # Ice and acid bolts, bolt sources, Boon's 95% ceiling, his crossbow at the blacksmith
+│   ├── ChanceFormTests.cs               # Chance's human form: the unlock, the 20% switch, cat gear doing nothing, saving
+│   ├── FieryTests.cs                    # Fiery: her spells, anger, wild magic, backfires, anger damage, auto choices
+│   ├── FlukeTests.cs                    # Fluke: the Lucky Aura, his luck spells, the fizzle-or-backfire gamble, attacking on auto
 │   ├── NewAbilitiesTests.cs             # Gambler's Strike, Second Chance, Lifesteal, Riposte, Bulwark
 │   ├── GearXPTests.cs                   # Weapon and armor XP from hits, the flat cost, the blacksmith flag
 │   ├── AbilityXPTests.cs                # Ability XP: flat costs, active/passive XP, the companions' half share

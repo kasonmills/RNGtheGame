@@ -69,11 +69,19 @@ namespace GameLogic.Entities.NPCs
         // }
 
         /// <summary>
-        /// Get all weapons from player's inventory that are ready for upgrade
+        /// Get all weapons ready for upgrade: the player's, the bag's, and - if given - what the
+        /// companions are holding (their gear levels too - Boon's crossbow upgrades like any weapon,
+        /// decided 2026-11-19). The upgrade is paid by the player wherever the weapon is.
         /// </summary>
-        public List<Weapon> GetUpgradableWeapons(Player.Player player)
+        public List<Weapon> GetUpgradableWeapons(Player.Player player, IEnumerable<Entity> companions = null)
         {
             var upgradableWeapons = new List<Weapon>();
+
+            foreach (var companion in companions?.OfType<NPCBase>() ?? Enumerable.Empty<NPCBase>())
+            {
+                if (companion.EquippedWeapon != null && companion.EquippedWeapon.ReadyForUpgrade)
+                    upgradableWeapons.Add(companion.EquippedWeapon);
+            }
 
             // Check equipped weapon
             if (player.EquippedWeapon != null && player.EquippedWeapon.ReadyForUpgrade)
@@ -98,11 +106,18 @@ namespace GameLogic.Entities.NPCs
         }
 
         /// <summary>
-        /// Get all armor from player's inventory that are ready for upgrade
+        /// Get all armor ready for upgrade: the player's, the bag's, and - if given - what the
+        /// companions are wearing.
         /// </summary>
-        public List<Armor> GetUpgradableArmor(Player.Player player)
+        public List<Armor> GetUpgradableArmor(Player.Player player, IEnumerable<Entity> companions = null)
         {
             var upgradableArmor = new List<Armor>();
+
+            foreach (var companion in companions?.OfType<NPCBase>() ?? Enumerable.Empty<NPCBase>())
+            {
+                if (companion.EquippedArmor != null && companion.EquippedArmor.ReadyForUpgrade)
+                    upgradableArmor.Add(companion.EquippedArmor);
+            }
 
             // Check equipped armor
             if (player.EquippedArmor != null && player.EquippedArmor.ReadyForUpgrade)

@@ -104,6 +104,17 @@ namespace GameLogic.Combat
                 return CombatAction.None(companion);
             }
 
+            // A caster (Fiery) casts on auto - from the shared pouch, freely (decided 2026-12-14).
+            // Fluke doesn't: his auto just attacks (decided 2026-11-19).
+            if (companion.Spells != null && companion.CastsOnAuto)
+            {
+                var spellAction = DecideCasterAction(companion, target);
+                if (spellAction != null)
+                {
+                    return spellAction;
+                }
+            }
+
             // Use companion AI to decide action: 0 = Attack, 1 = Ability, 2 = Defend
             // Boon fires a special bolt when one in the party bag fits this target
             if (companion is CompanionBoon boon)
@@ -137,6 +148,57 @@ namespace GameLogic.Combat
                 default:
                     return CombatAction.Attack(companion, target);
             }
+        }
+
+        /// <summary>
+        /// A casting companion on auto (Phase 7 step 5 - my defaults for the choice). Fiery above
+        /// 75 anger Defends to calm down (decided 2026-11-19). Otherwise: with 2+ enemies, Chain
+        /// Lightning, or Poison Cloud when 2+ aren't poisoned yet; then Fireball on a target that
+        /// isn't burning, Frost Lance on one that isn't slowed, Fireball anyway; then the free
+        /// Mage Blast when the components have run out. Null - nothing to cast (a plain attack then).
+        /// </summary>
+        private CombatAction DecideCasterAction(CompanionBase caster, Enemy target)
+        {
+            if (caster is CompanionMage fiery && fiery.Anger > CompanionMage.BackfireAnger)
+            {
+                return CombatAction.Defend(caster);
+            }
+
+            var book = caster.Spells;
+            bool Can(Magic.SpellId spell) => book.Knows(spell) && _fight.CanCastSpell(caster, spell, out _);
+            CombatAction Cast(Magic.SpellId spell, Entity at) => CombatAction.CastSpell(caster, spell, at);
+
+            var enemies = _fight.GetActiveEnemies();
+            if (enemies.Count >= 2)
+            {
+                if (Can(Magic.SpellId.ChainLightning))
+                {
+                    return Cast(Magic.SpellId.ChainLightning, target);
+                }
+                if (Can(Magic.SpellId.PoisonCloud)
+                    && enemies.Count(enemy => !enemy.HasEffect<Abilities.EnemyAbilities.PoisonedEffect>()) >= 2)
+                {
+                    return Cast(Magic.SpellId.PoisonCloud, null);
+                }
+            }
+
+            if (Can(Magic.SpellId.Fireball) && !target.HasEffect<BurnEffect>())
+            {
+                return Cast(Magic.SpellId.Fireball, target);
+            }
+            if (Can(Magic.SpellId.FrostLance) && !target.HasEffect<Abilities.EnemyAbilities.SlowedEffect>())
+            {
+                return Cast(Magic.SpellId.FrostLance, target);
+            }
+            if (Can(Magic.SpellId.Fireball))
+            {
+                return Cast(Magic.SpellId.Fireball, target);
+            }
+            if (Can(Magic.SpellId.MageBlast))
+            {
+                return Cast(Magic.SpellId.MageBlast, target);
+            }
+            return null;
         }
 
         /// <summary>

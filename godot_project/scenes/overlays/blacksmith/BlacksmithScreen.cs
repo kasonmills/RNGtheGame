@@ -52,7 +52,7 @@ namespace RNGtheGame.Godot.Scripts
                 child.QueueFree();
             }
 
-            foreach (var weapon in _blacksmith!.GetUpgradableWeapons(Game.Player))
+            foreach (var weapon in _blacksmith!.GetUpgradableWeapons(Game.Player, Game.Party.RecruitedCompanions))
             {
                 int cost = _blacksmith.GetWeaponUpgradeCost(weapon);
                 var button = new Button { Text = $"{weapon.GetDisplayName()} -> +{weapon.Level + 1} ({cost}g)" };
@@ -69,7 +69,7 @@ namespace RNGtheGame.Godot.Scripts
                 child.QueueFree();
             }
 
-            foreach (var armor in _blacksmith!.GetUpgradableArmor(Game.Player))
+            foreach (var armor in _blacksmith!.GetUpgradableArmor(Game.Player, Game.Party.RecruitedCompanions))
             {
                 int cost = _blacksmith.GetArmorUpgradeCost(armor);
                 var button = new Button { Text = $"{armor.GetDisplayName()} -> +{armor.Level + 1} ({cost}g)" };

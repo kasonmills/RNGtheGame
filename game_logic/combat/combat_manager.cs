@@ -89,7 +89,6 @@ namespace GameLogic.Combat
         // companions the player controls directly
         private readonly HashSet<Entity> _defendingEntities;
         private readonly HashSet<Enemy> _fledEnemies;
-        private readonly HashSet<Entity> _directlyControlled;
 
         // Speed penalties from being revived, waiting to be added to the next round's speed
         private readonly Dictionary<Entity, int> _pendingRevivePenalties;
@@ -235,11 +234,10 @@ namespace GameLogic.Combat
             _rngManager = rngManager;
             _ai = new CombatAI(this, rngManager);
             _turnManager = new TurnManager();
-            _damageCalculator = new DamageCalculator(rngManager);
+            _damageCalculator = new DamageCalculator(rngManager) { PartyGoodLuckSource = GetLuckyAuraChance };
             _difficultyScaler = new DifficultyScaler(_damageCalculator.Difficulty);
             _defendingEntities = new HashSet<Entity>();
             _fledEnemies = new HashSet<Enemy>();
-            _directlyControlled = new HashSet<Entity>();
             _pendingRevivePenalties = new Dictionary<Entity, int>();
             _party = new List<Entity>();
             _allCombatants = new List<Entity>();
@@ -273,6 +271,67 @@ namespace GameLogic.Combat
             {
                 _pendingReactions.Add(combatEvent);
             }
+
+            UpdateFieryAnger(combatEvent);
+        }
+
+        // ----- Fluke's Lucky Aura (Phase 7 step 6 - CompanionFluke) -----
+
+        /// <summary>
+        /// The party's Lucky Aura chance (%) right now: Fluke's, while he's standing in this fight
+        /// (not down, not sitting out) - 0 otherwise. The DamageCalculator reads it for every party
+        /// hit, crit and damage roll; the combat screen can show it.
+        /// </summary>
+        public int GetLuckyAuraChance()
+        {
+            int best = 0;
+            foreach (var fluke in _party.OfType<CompanionFluke>())
+            {
+                if (fluke.IsAlive())
+                {
+                    best = Math.Max(best, fluke.LuckyAuraChance);
+                }
+            }
+            return best;
+        }
+
+        // ----- Fiery's anger (Phase 7 step 5 - CompanionMage) -----
+
+        /// <summary>
+        /// Fiery gets angrier when she's hit (a landed attack or spell that does damage), when
+        /// another party member goes down, and when one of her spells misses.
+        /// </summary>
+        private void UpdateFieryAnger(CombatEvent e)
+        {
+            switch (e.Type)
+            {
+                case CombatEventType.AttackLanded when e.Target is CompanionMage hitFiery && e.Amount > 0 && hitFiery.IsAlive():
+                    hitFiery.HitThisRound = true;
+                    ChangeAnger(hitFiery, CompanionMage.AngerWhenHit, "being hit");
+                    break;
+
+                case CombatEventType.Defeated when e.Target != null && IsPartyMember(e.Target):
+                    foreach (var fiery in _party.OfType<CompanionMage>().Where(f => f != e.Target && f.IsAlive()))
+                    {
+                        ChangeAnger(fiery, CompanionMage.AngerWhenAllyDown, $"{e.Target.Name} going down");
+                    }
+                    break;
+
+                case CombatEventType.AttackMissed when e.Actor is CompanionMage missedFiery && e.Spell.HasValue:
+                    ChangeAnger(missedFiery, CompanionMage.AngerWhenSpellMisses, "a missed spell");
+                    break;
+            }
+        }
+
+        private void ChangeAnger(CompanionMage fiery, int amount, string reason)
+        {
+            int changed = fiery.ChangeAnger(amount);
+            if (changed == 0) return;
+
+            Log(changed > 0
+                ? $"{fiery.Name}'s anger rises ({reason}) - {fiery.Anger}/{CompanionMage.MaxAnger}."
+                : $"{fiery.Name} calms down a little ({reason}) - {fiery.Anger}/{CompanionMage.MaxAnger}.");
+            Raise(new CombatEvent { Type = CombatEventType.AngerChanged, Actor = fiery, Amount = fiery.Anger });
         }
 
         private void Raise(CombatEventType type, Entity actor = null, Entity target = null, int amount = 0, string message = null)
@@ -349,6 +408,7 @@ namespace GameLogic.Combat
             foreach (var member in _party.Concat(_sittingOut))
             {
                 GetSpellBook(member)?.ResetCooldowns();
+                (member as CompanionMage)?.ResetAnger(); // Fiery starts each fight calm
             }
 
             // The formation: everyone starts in their saved slot (anyone without one - an old
@@ -892,20 +952,19 @@ namespace GameLogic.Combat
         /// <summary>
         /// Switch a companion between direct control (the player chooses their actions, and
         /// combat waits for them like it does for the player) and computer control. Stays set
-        /// between fights. Takes effect from the companion's next turn.
+        /// between fights and saved - it's kept on the companion (CompanionBase.PlayerControls).
+        /// Takes effect from the companion's next turn.
         /// TODO-GODOT: call this from the companion control toggle in the combat scene.
         /// </summary>
         public void SetDirectControl(Entity companion, bool playerControls)
         {
-            if (companion is not CompanionBase) return;
-
-            if (playerControls)
-                _directlyControlled.Add(companion);
-            else
-                _directlyControlled.Remove(companion);
+            if (companion is CompanionBase controlled)
+            {
+                controlled.PlayerControls = playerControls;
+            }
         }
 
-        public bool IsDirectlyControlled(Entity companion) => _directlyControlled.Contains(companion);
+        public bool IsDirectlyControlled(Entity companion) => companion is CompanionBase controlled && controlled.PlayerControls;
 
         // ------------------------------------------------------------------
         // Rounds and turns
@@ -1259,7 +1318,7 @@ namespace GameLogic.Combat
                     }
                 }
 
-                if (entity == _player || _directlyControlled.Contains(entity))
+                if (entity == _player || IsDirectlyControlled(entity))
                 {
                     Log($"\n{entity.Name}'s Turn!");
                     Log($"{entity.Name}'s HP: {entity.Health}/{entity.MaxHealth}");
@@ -1622,6 +1681,16 @@ namespace GameLogic.Combat
         {
             Log("\n--- End of Round ---");
 
+            // Fiery calms a little after a round nobody hit her
+            foreach (var fiery in _party.OfType<CompanionMage>().Where(f => f.IsAlive()))
+            {
+                if (!fiery.HitThisRound)
+                {
+                    ChangeAnger(fiery, -CompanionMage.CalmPerQuietRound, "a quiet round");
+                }
+                fiery.HitThisRound = false;
+            }
+
             // Reset speed modifiers from previous round before calculating new ones
             foreach (var entity in _allCombatants)
             {
@@ -1794,6 +1863,16 @@ namespace GameLogic.Combat
                     if (!IsEndOfRoundTurn)
                     {
                         ProcessJoinedAttacks(action);
+                    }
+
+                    // Chance: after each attack, a 20% chance he switches form for next time
+                    // (only once his human form is unlocked - no roll before that)
+                    if (action.Actor is CompanionChance chance && chance.RollFormSwitch(_rngManager))
+                    {
+                        Log(chance.Form == ChanceForm.Human
+                            ? $"{chance.Name} shifts back into his human form!"
+                            : $"{chance.Name} shifts into a black cat!");
+                        Raise(new CombatEvent { Type = CombatEventType.FormChanged, Actor = chance });
                     }
                     break;
                 case ActionType.InflictEffect:
@@ -2085,7 +2164,9 @@ namespace GameLogic.Combat
         /// </summary>
         private void GiveGearXP(Entity attacker, Entity target)
         {
-            if (IsPartyMember(attacker) && !attacker.HasEffect<PolymorphEffect>())
+            // Gear that does nothing (cat-form Chance) earns nothing either
+            if (IsPartyMember(attacker) && !attacker.HasEffect<PolymorphEffect>()
+                && !(attacker is CompanionBase idleGear && !idleGear.GearWorks))
             {
                 var weapon = attacker switch
                 {
@@ -2096,7 +2177,8 @@ namespace GameLogic.Combat
                 weapon?.GainExperience(Progression.LevelingSystem.WeaponXPPerHit);
             }
 
-            if (IsPartyMember(target) && !target.HasEffect<PolymorphEffect>())
+            if (IsPartyMember(target) && !target.HasEffect<PolymorphEffect>()
+                && !(target is CompanionBase idleArmor && !idleArmor.GearWorks))
             {
                 var armor = target switch
                 {
@@ -2252,9 +2334,14 @@ namespace GameLogic.Combat
 
         // ----- Spells (Phase 6, built 2026-12-04 - spell_list.md) -----
 
-        /// <summary>The caster's spellbook - the player's (Fiery's and Fluke's come in Phase 7), or
-        /// null for someone who can't cast.</summary>
-        public Magic.SpellBook GetSpellBook(Entity caster) => caster is Player player ? player.Spells : null;
+        /// <summary>The caster's spellbook - the player's, or a casting companion's (Fiery - Phase 7),
+        /// or null for someone who can't cast.</summary>
+        public Magic.SpellBook GetSpellBook(Entity caster) => caster switch
+        {
+            Player player => player.Spells,
+            CompanionBase companion => companion.Spells,
+            _ => null
+        };
 
         /// <summary>
         /// What a spell costs in this fight (one line per component, with this save's amounts).
@@ -2497,7 +2584,175 @@ namespace GameLogic.Combat
                 Spell = spell.Id
             });
 
+            // Fiery's wild magic: a different spell may come out (paid with the chosen one's components)
+            if (caster is CompanionMage fiery && TryWildMagic(fiery, action, spell))
+            {
+                return;
+            }
+
+            // Fluke outside his luck spells: a 50/50 fizzle or backfire (components already spent)
+            if (caster is CompanionFluke fluke && !CompanionFluke.CastsCleanly(spell))
+            {
+                FumbleSpell(fluke, spell);
+                return;
+            }
+
             CastSpellEffect(action, spell);
+        }
+
+        /// <summary>
+        /// Fluke casting a spell that isn't a luck spell or Mage Blast (decided 2026-11-19): half the
+        /// time it fizzles - the turn and components are wasted - and half the time it backfires on
+        /// him: a spell meant for enemies hits him, a heal or buff meant for the party goes to a
+        /// random enemy (the same rules as Fiery's backfire, with him as the victim).
+        /// </summary>
+        private void FumbleSpell(CompanionFluke fluke, Magic.SpellDefinition spell)
+        {
+            bool fizzles = _rngManager.Roll(1, 100) <= CompanionFluke.FizzleChance;
+
+            Log(fizzles
+                ? $"{spell.Name} isn't one of {fluke.Name}'s spells - it fizzles out!"
+                : $"{spell.Name} isn't one of {fluke.Name}'s spells - it backfires on him!");
+            Raise(new CombatEvent { Type = CombatEventType.SpellFumbled, Actor = fluke, Target = fluke, Spell = spell.Id, Amount = fizzles ? 0 : 1 });
+
+            if (!fizzles)
+            {
+                CastBackfire(fluke, spell, fluke);
+            }
+        }
+
+        /// <summary>
+        /// Fiery's wild magic (decided 2026-11-19, built 2026-12-14): with a chance of half her
+        /// anger, a random other spell from the whole list comes out instead - the chosen one's
+        /// components and cooldown are already spent. Above 75 anger, 1 in 4 wild spells backfires
+        /// on the party. False when the spell comes out as chosen.
+        /// </summary>
+        private bool TryWildMagic(CompanionMage fiery, CombatAction action, Magic.SpellDefinition chosen)
+        {
+            if (fiery.WildMagicChance <= 0 || _rngManager.Roll(1, 100) > fiery.WildMagicChance)
+            {
+                return false;
+            }
+
+            // Any other spell on the list - Rekindle only when someone is down to bring back
+            var pool = Magic.Spells.All
+                .Where(spell => spell.Id != chosen.Id)
+                .Where(spell => spell.Target != Magic.SpellTarget.FallenAlly || GetFallenAllies(fiery).Count > 0)
+                .ToList();
+            var wild = pool[_rngManager.Roll(0, pool.Count - 1)];
+
+            bool backfire = fiery.CanBackfire && _rngManager.Roll(1, 100) <= CompanionMage.BackfireChance;
+
+            Log(backfire
+                ? $"Wild magic! {chosen.Name} twists into {wild.Name} - and it backfires on the party!"
+                : $"Wild magic! {chosen.Name} twists into {wild.Name}!");
+            Raise(new CombatEvent { Type = CombatEventType.WildMagic, Actor = fiery, Target = action.Target, Spell = wild.Id, Amount = backfire ? 1 : 0 });
+
+            if (backfire)
+            {
+                var party = GetAllies(fiery);
+                CastBackfire(fiery, wild, party.Count == 0 ? null : party[_rngManager.Roll(0, party.Count - 1)]);
+            }
+            else
+            {
+                var wildTarget = PickWildTarget(fiery, wild, action.Target);
+                if (wildTarget == null && wild.Target != Magic.SpellTarget.AllEnemies && wild.Target != Magic.SpellTarget.AllAllies)
+                {
+                    Log($"{wild.Name} fizzles - there's no one for it.");
+                    return true;
+                }
+                CastSpellEffect(CombatAction.CastSpell(fiery, wild.Id, wildTarget), wild);
+            }
+            return true;
+        }
+
+        /// <summary>
+        /// Who a wild spell goes to: a spell for enemies keeps the chosen target if it's still a
+        /// standing enemy (else a random one); a heal goes to the most wounded ally; another ally
+        /// spell to a random ally; Rekindle to a random fallen ally.
+        /// </summary>
+        private Entity PickWildTarget(Entity caster, Magic.SpellDefinition wild, Entity chosenTarget)
+        {
+            switch (wild.Target)
+            {
+                case Magic.SpellTarget.SingleAlly:
+                    var allies = GetAllies(caster);
+                    if (allies.Count == 0) return null;
+                    return wild.Id == Magic.SpellId.Mend ? CombatAI.MostWounded(allies) : allies[_rngManager.Roll(0, allies.Count - 1)];
+
+                case Magic.SpellTarget.AllAllies:
+                    return caster;
+
+                case Magic.SpellTarget.FallenAlly:
+                    var fallen = GetFallenAllies(caster);
+                    return fallen.Count == 0 ? null : fallen[_rngManager.Roll(0, fallen.Count - 1)];
+
+                default:
+                    var opponents = GetOpponents(caster);
+                    if (chosenTarget != null && opponents.Contains(chosenTarget)) return chosenTarget;
+                    return opponents.Count == 0 ? null : opponents[_rngManager.Roll(0, opponents.Count - 1)];
+            }
+        }
+
+        /// <summary>
+        /// A spell that backfires - Fiery's wild spell above 75 anger, or Fluke's fumbled one: a
+        /// spell meant for enemies hits the victim instead (an area spell hits just that one - my
+        /// default); a heal or buff meant for the party goes to one random enemy instead; Rekindle
+        /// fizzles.
+        /// </summary>
+        /// <param name="victim">Who takes a spell meant for enemies: a random standing party member
+        /// for Fiery, Fluke himself for Fluke. Null - nobody.</param>
+        private void CastBackfire(Entity caster, Magic.SpellDefinition wild, Entity victim)
+        {
+            var enemies = GetOpponents(caster);
+            Entity enemy = enemies.Count == 0 ? null : enemies[_rngManager.Roll(0, enemies.Count - 1)];
+
+            switch (wild.Id)
+            {
+                // Meant for enemies - the victim takes it
+                case Magic.SpellId.MageBlast:
+                case Magic.SpellId.Fireball:
+                case Magic.SpellId.FrostLance:
+                case Magic.SpellId.IllOmen:
+                    if (victim != null) CastSpellEffect(CombatAction.CastSpell(caster, wild.Id, victim), wild);
+                    break;
+
+                case Magic.SpellId.ChainLightning:
+                    if (victim != null) SpellHit(caster, victim, wild, Magic.SpellEffects.ChainLightningMultiplier);
+                    break;
+
+                case Magic.SpellId.PoisonCloud:
+                    if (victim != null && SpellHit(caster, victim, wild, 0))
+                    {
+                        var (minPoison, maxPoison, poisonTurns) = Abilities.EnemyAbilities.PoisonAttack.GetPoisonStatsForLevel(caster.Level);
+                        victim.AddEffect(new Abilities.EnemyAbilities.PoisonedEffect(poisonTurns, minPoison, maxPoison));
+                    }
+                    break;
+
+                case Magic.SpellId.Doom:
+                    if (victim != null && SpellHit(caster, victim, wild, 0))
+                    {
+                        victim.AddEffect(new Magic.DoomEffect(Magic.SpellEffects.DoomTurns));
+                    }
+                    break;
+
+                // Meant for the party - one enemy gets it
+                case Magic.SpellId.Mend:
+                case Magic.SpellId.CombatElixir:
+                case Magic.SpellId.Purify:
+                    if (enemy != null) CastSpellEffect(CombatAction.CastSpell(caster, wild.Id, enemy), wild);
+                    break;
+
+                case Magic.SpellId.FortunesFavor:
+                    enemy?.AddEffect(new Magic.FortunesFavorEffect(Magic.SpellEffects.EffectTurns,
+                        Magic.SpellEffects.FortunesFavorHitBonus, Magic.SpellEffects.FortunesFavorCritBonus));
+                    break;
+
+                case Magic.SpellId.Rekindle:
+                default:
+                    Log($"{wild.Name} fizzles.");
+                    break;
+            }
         }
 
         /// <summary>
@@ -2637,7 +2892,7 @@ namespace GameLogic.Combat
             if (result.Missed)
             {
                 Log($"{spell.Name} missed {target.Name}!");
-                Raise(CombatEventType.AttackMissed, caster, target);
+                Raise(new CombatEvent { Type = CombatEventType.AttackMissed, Actor = caster, Target = target, Spell = spell.Id });
                 return false;
             }
 
@@ -2783,7 +3038,17 @@ namespace GameLogic.Combat
                 case Items.BoltType.Fire:
                     attack.AppliesEffect = new BurnEffect(SpecialShotAbility.BurnDuration, shot.BurnPotency);
                     break;
-                // Ice and Acid: effects not designed yet - they hit like an ordinary bolt
+                case Items.BoltType.Ice:
+                    // A 25% chance the hit freezes the target - it loses its next turn (rolled
+                    // before the shot; only a hit that lands applies it)
+                    if (_rngManager.Roll(1, 100) <= SpecialShotAbility.FreezeChance)
+                    {
+                        attack.AppliesEffect = new SkipTurnEffect();
+                    }
+                    break;
+                case Items.BoltType.Acid:
+                    attack.AppliesEffect = new CorrodedEffect(SpecialShotAbility.AcidDuration, SpecialShotAbility.AcidDefenseCutPercent);
+                    break;
             }
 
             ProcessAttack(attack);
@@ -2866,6 +3131,12 @@ namespace GameLogic.Combat
 
             _defendingEntities.Add(action.Actor);
             Raise(CombatEventType.DefendStarted, action.Actor);
+
+            // Defending is how Fiery calms down
+            if (action.Actor is CompanionMage fiery)
+            {
+                ChangeAnger(fiery, -CompanionMage.CalmWhenDefending, "defending");
+            }
 
             Log(IsPartyMember(action.Actor)
                 ? "Incoming attacks deal half damage until their next turn!"
@@ -3108,7 +3379,6 @@ namespace GameLogic.Combat
             _allCombatants.Clear();
             _defendingEntities.Clear();
             _fledEnemies.Clear();
-            _directlyControlled.Clear();
             _pendingRevivePenalties.Clear();
             _pendingReactions.Clear();
             _collectingReactions = false;

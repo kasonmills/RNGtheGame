@@ -68,7 +68,7 @@ namespace GameLogic.Entities.NPCs.Companions
         /// party if there is a free slot and is benched otherwise. Returns false only if
         /// the companion is null or already recruited.
         /// </summary>
-        public bool RecruitCompanion(Player.Player player, Entity companion)
+        public bool RecruitCompanion(Player.Player player, Entity companion, System.Random gearRng = null)
         {
             if (companion == null || RecruitedCompanions.Contains(companion))
             {
@@ -100,6 +100,13 @@ namespace GameLogic.Entities.NPCs.Companions
                 // Items a companion brings into the party bag (e.g. Boon's starting bolts) - once only
                 if (!companionBase.StartingItemsGiven)
                 {
+                    // Their own gear comes at their join level, the weapon pre-rolled like a drop
+                    // (decided 2026-11-19). Without an RNG (tests) it's left as it is.
+                    if (gearRng != null)
+                    {
+                        companionBase.LevelStartingGear(gearRng);
+                    }
+
                     foreach (var item in companionBase.GetStartingPartyItems())
                     {
                         player.Inventory.AddItem(item);
@@ -170,6 +177,197 @@ namespace GameLogic.Entities.NPCs.Companions
                 SetFormationSlot(player, benched, slot);
             }
             return true;
+        }
+
+        /// <summary>
+        /// A companion leaves the party for good - a story moment (Risk, between boss #7 and #8 -
+        /// decided 2026-11-19). Their passive bonus comes off if they were fighting, and they leave
+        /// the roster and the formation. Gear they're wearing comes back to the bag, except their
+        /// signature items (Risk's Royal Guard Mail), which leave with them. Gear that doesn't fit
+        /// in the bag is handed back in itemsLeftBehind. False (nothing changed) if they weren't recruited.
+        /// </summary>
+        public bool LeaveForGood(Player.Player player, Entity companion, out List<Items.Item> itemsLeftBehind)
+        {
+            itemsLeftBehind = new List<Items.Item>();
+            if (companion == null || !RecruitedCompanions.Contains(companion))
+            {
+                return false;
+            }
+
+            if (IsFighting(companion) && companion is CompanionBase fighting)
+            {
+                fighting.RemovePassiveBonus(player);
+            }
+
+            if (companion is NPCBase npc)
+            {
+                npc.LeaveParty();
+
+                var signature = companion as CompanionBase;
+                var worn = new List<Items.Item> { npc.EquippedWeapon, npc.EquippedArmor };
+                foreach (var item in worn)
+                {
+                    if (item == null || (signature != null && signature.IsSignatureItem(item))) continue;
+
+                    if (item == npc.EquippedWeapon) npc.EquippedWeapon = null;
+                    if (item == npc.EquippedArmor) npc.EquippedArmor = null;
+                    if (!player.Inventory.AddItem(item))
+                    {
+                        itemsLeftBehind.Add(item);
+                    }
+                }
+            }
+
+            RecruitedCompanions.Remove(companion);
+            companion.FormationSlot = Formation.NoSlot;
+            FixFormation(player);
+            return true;
+        }
+
+        // ----- Gear (decided 2026-11-19, built 2026-12-14 - Phase 7 step 2) -----
+
+        /// <summary>
+        /// Put a weapon or armor from the bag on the player or a recruited companion. Whatever they
+        /// wore in that slot goes back to the bag. Refused for anyone else, for an item not in the
+        /// bag, and for Chance before his human form. The swap is allowed for signature items too -
+        /// warning (null when there's none) then says it may not be as effective, for a pop-up.
+        /// </summary>
+        public bool EquipFromBag(Player.Player player, Entity character, Items.Item item, out string message, out string warning)
+        {
+            warning = null;
+            if (!IsPartyMember(player, character))
+            {
+                message = "Only you and your companions can wear gear.";
+                return false;
+            }
+            if (item is not Items.Weapon && item is not Items.Armor)
+            {
+                message = $"{item?.Name ?? "That"} isn't a weapon or armor.";
+                return false;
+            }
+            if (!player.Inventory.Items.Contains(item))
+            {
+                message = $"{item.Name} isn't in your bag.";
+                return false;
+            }
+            if (character is CompanionBase wearer && !wearer.CanWearGear)
+            {
+                message = $"{character.Name} can't wear gear in this form.";
+                return false;
+            }
+
+            var old = item is Items.Weapon ? GetWeapon(character) : (Items.Item)GetArmor(character);
+            player.Inventory.Items.Remove(item);
+            if (item is Items.Weapon weapon) SetWeapon(player, character, weapon);
+            else SetArmor(player, character, (Items.Armor)item);
+            if (old != null)
+            {
+                player.Inventory.Items.Add(old); // The new piece's place in the bag is free, so it always fits
+            }
+
+            warning = GetSignatureWarning(item, character) ?? GetTakenOffWarning(old, character);
+            message = $"{character.Name} equipped {item.Name}.";
+            return true;
+        }
+
+        /// <summary>
+        /// Take the weapon (or the armor) off the player or a recruited companion and put it in the
+        /// bag. Refused if the bag is full or the slot is empty. Taking a signature item off its
+        /// owner gives the "may not be as effective" warning.
+        /// </summary>
+        public bool Unequip(Player.Player player, Entity character, bool weaponSlot, out string message, out string warning)
+        {
+            warning = null;
+            if (!IsPartyMember(player, character))
+            {
+                message = "Only you and your companions wear gear.";
+                return false;
+            }
+
+            Items.Item worn = weaponSlot ? GetWeapon(character) : GetArmor(character);
+            if (worn == null)
+            {
+                message = $"{character.Name} has nothing to take off there.";
+                return false;
+            }
+            if (!player.Inventory.AddItem(worn))
+            {
+                message = "Your bag is full.";
+                return false;
+            }
+
+            if (weaponSlot) SetWeapon(player, character, null);
+            else SetArmor(player, character, null);
+
+            warning = GetTakenOffWarning(worn, character);
+            message = $"{character.Name} took off {worn.Name}.";
+            return true;
+        }
+
+        /// <summary>
+        /// The "may not be as effective" warning (decided 2026-11-19) when a signature item goes
+        /// to someone other than its owner. Null when there's nothing to warn about.
+        /// </summary>
+        public string GetSignatureWarning(Items.Item item, Entity newHolder)
+        {
+            var owner = GetSignatureOwner(item);
+            if (owner == null || owner == newHolder) return null;
+            return $"{item.Name} is {owner.Name}'s own - it may not be as effective for anyone else.";
+        }
+
+        /// <summary>The same warning when a signature item comes off its own owner (null otherwise).</summary>
+        public string GetTakenOffWarning(Items.Item item, Entity from)
+        {
+            var owner = GetSignatureOwner(item);
+            if (owner == null || owner != from) return null;
+            return $"{item.Name} is {owner.Name}'s own - it may not be as effective for anyone else.";
+        }
+
+        /// <summary>The recruited companion whose signature item this is, or null.</summary>
+        public CompanionBase GetSignatureOwner(Items.Item item) =>
+            item == null ? null : RecruitedCompanions.OfType<CompanionBase>().FirstOrDefault(c => c.IsSignatureItem(item));
+
+        private bool IsPartyMember(Player.Player player, Entity character) =>
+            character != null && (character == player || RecruitedCompanions.Contains(character));
+
+        private static Items.Weapon GetWeapon(Entity character) => character switch
+        {
+            Player.Player p => p.EquippedWeapon,
+            NPCBase npc => npc.EquippedWeapon,
+            _ => null
+        };
+
+        private static Items.Armor GetArmor(Entity character) => character switch
+        {
+            Player.Player p => p.EquippedArmor,
+            NPCBase npc => npc.EquippedArmor,
+            _ => null
+        };
+
+        private static void SetWeapon(Player.Player player, Entity character, Items.Weapon weapon)
+        {
+            if (character == player)
+            {
+                if (weapon != null) player.EquipWeapon(weapon); // Raises the equip event (statistics)
+                else player.EquippedWeapon = null;
+            }
+            else if (character is NPCBase npc)
+            {
+                npc.EquippedWeapon = weapon;
+            }
+        }
+
+        private static void SetArmor(Player.Player player, Entity character, Items.Armor armor)
+        {
+            if (character == player)
+            {
+                if (armor != null) player.EquipArmor(armor);
+                else player.EquippedArmor = null;
+            }
+            else if (character is NPCBase npc)
+            {
+                npc.EquippedArmor = armor;
+            }
         }
 
         // ----- The formation (decided 2026-11-23 - see GameLogic.Combat.Formation) -----

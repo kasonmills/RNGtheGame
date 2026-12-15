@@ -70,7 +70,7 @@ namespace GameLogic.Combat
         {
             DamageResult result = new DamageResult();
 
-            // Luck on the attacker's rolls - Unfair's bad luck for the party (Fluke's aura later)
+            // Luck on the attacker's rolls - Fluke's aura and Unfair's bad luck for the party, Doom
             int goodLuck = GetGoodLuckChance(attacker);
             int badLuck = GetBadLuckChance(attacker);
 
@@ -234,6 +234,12 @@ namespace GameLogic.Combat
                 baseDamage = _rngManager.RoundByChance(baseDamage * (1.0 + staffPercent / 100.0));
             }
 
+            // Fiery's anger: up to +50% spell damage at full anger (decided 2026-11-19)
+            if (caster is CompanionMage fiery && fiery.AngerDamagePercent > 0)
+            {
+                baseDamage = _rngManager.RoundByChance(baseDamage * (1.0 + fiery.AngerDamagePercent / 100.0));
+            }
+
             baseDamage = ApplyAttackerEffects(caster, baseDamage);
 
             if (canCrit)
@@ -284,13 +290,23 @@ namespace GameLogic.Combat
         }
 
         /// <summary>
-        /// Chance (0-100) that one of this attacker's rolls is rolled twice, keeping the better.
-        /// Nothing gives it yet - Fluke's party aura (10% -> 30% with his level) plugs in here
-        /// when he's built.
+        /// Where the party's good luck comes from - Fluke's Lucky Aura (Phase 7 step 6). The
+        /// CombatManager sets it to its GetLuckyAuraChance; null (a calculator outside a fight) is 0.
+        /// </summary>
+        public Func<int> PartyGoodLuckSource { get; set; }
+
+        /// <summary>
+        /// Chance (0-100) that one of this attacker's rolls is rolled twice, keeping the better:
+        /// Fluke's Lucky Aura (10% -> 30% with his level) for every party member's attacks and
+        /// spells while he's standing. Enemies never get it.
         /// </summary>
         private int GetGoodLuckChance(Entity attacker)
         {
-            return 0;
+            if (attacker is Enemy || PartyGoodLuckSource == null)
+            {
+                return 0;
+            }
+            return Math.Clamp(PartyGoodLuckSource(), 0, 100);
         }
 
         /// <summary>
@@ -344,11 +360,20 @@ namespace GameLogic.Combat
 
             if (attacker is Enemy || (attacker is CompanionBoon boon && boon.HasOwnCrossbow))
             {
-                return GetBaseAccuracy(attacker, partyLeader) + fortune;
+                return CapForBoon(attacker, GetBaseAccuracy(attacker, partyLeader) + fortune);
             }
 
             int penalty = GameSettings.GetPartyAccuracyPenalty(Difficulty);
-            return Math.Max(1, GetBaseAccuracy(attacker, partyLeader) - penalty) + fortune;
+            return CapForBoon(attacker, Math.Max(1, GetBaseAccuracy(attacker, partyLeader) - penalty) + fortune);
+        }
+
+        /// <summary>
+        /// Boon's hit chance never goes above 95%, whatever boosts it (decided 2026-11-19) -
+        /// Precision Training, Fortune's Favor and potions included.
+        /// </summary>
+        internal static int CapForBoon(Entity attacker, int hitChance)
+        {
+            return attacker is CompanionBoon ? Math.Min(CompanionBoon.AccuracyCeiling, hitChance) : hitChance;
         }
 
         /// <summary>
@@ -701,12 +726,16 @@ namespace GameLogic.Combat
             int armorDefense = target switch
             {
                 Player player => player.EquippedArmor?.Defense ?? 0,
+                CompanionBase catChance when !catChance.GearWorks => 0, // Chance's armor does nothing while he's a cat
                 NPCBase companion => companion.EquippedArmor?.Defense ?? 0,
                 _ => 0
             };
 
             // Iron Draughts (permanent stat potions): +2 defense each, on top of the armor
-            return armorDefense + target.PotionsDrunk.DefenseBonus;
+            int defense = armorDefense + target.PotionsDrunk.DefenseBonus;
+
+            // An acid bolt's corrosion cuts it (only Boon fires them today, so only enemies get it)
+            return target.GetEffect<CorrodedEffect>()?.Apply(defense) ?? defense;
         }
 
         /// <summary>
@@ -718,9 +747,11 @@ namespace GameLogic.Combat
         /// still halves it.</param>
         private int ApplyEnemyDefenseReduction(int rawDamage, Enemy target, bool ignoreDefense, bool defending)
         {
-            int damage = ignoreDefense || target.Defense <= 0
+            // Boon's acid bolt eats into the defense (CorrodedEffect)
+            int defense = target.GetEffect<CorrodedEffect>()?.Apply(target.Defense) ?? target.Defense;
+            int damage = ignoreDefense || defense <= 0
                 ? rawDamage
-                : rawDamage - target.Defense;
+                : rawDamage - defense;
 
             if (defending)
             {

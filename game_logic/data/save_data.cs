@@ -81,6 +81,9 @@ namespace GameLogic.Data
         public int? FormationSlot { get; set; }    // 0-1 front, 2-3 back; null (old saves) = placed on load
         public bool StartingItemsGiven { get; set; }
         public int PassiveBonusState { get; set; }
+        public bool PlayerControls { get; set; }    // Direct control in fights (Phase 7) - false in older saves
+        public bool HumanFormUnlocked { get; set; } // Chance only (Phase 7) - false in older saves
+        public string ChanceForm { get; set; }      // Chance only: "Cat" or "Human" - null in older saves (a cat)
         public SerializedItem EquippedWeapon { get; set; }
         public SerializedItem EquippedArmor { get; set; }
 

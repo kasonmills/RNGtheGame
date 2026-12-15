@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace GameLogic.Items
 {
@@ -11,8 +12,8 @@ namespace GameLogic.Items
         Piercing,   // Ignores the target's defense
         Pinning,    // Slows the target so it acts later in the round
         Fire,       // Sets the target burning (damage over time)
-        Ice,        // Effect not designed yet - hits like an ordinary bolt for now
-        Acid        // Effect not designed yet - hits like an ordinary bolt for now
+        Ice,        // 25% chance the target freezes and loses its next turn
+        Acid        // The target's defense drops 30% for 3 turns
     }
 
     /// <summary>
@@ -22,6 +23,12 @@ namespace GameLogic.Items
     public class Ammunition : Item
     {
         public BoltType Type { get; }
+
+        /// <summary>The bolts the Shop Keeper sells (decided 2026-11-19).</summary>
+        public static readonly IReadOnlyList<BoltType> SoldInShops = new[] { BoltType.Piercing, BoltType.Pinning };
+
+        /// <summary>The bolts that only come from chests and enemy drops, never shops (decided 2026-11-19).</summary>
+        public static readonly IReadOnlyList<BoltType> FoundOnly = new[] { BoltType.Fire, BoltType.Ice, BoltType.Acid };
 
         public Ammunition(BoltType type, int quantity = 1)
             : base(GetName(type), GetDescription(type), ItemRarity.Common, ItemCategory.Ammunition, GetValue(type))
@@ -47,8 +54,8 @@ namespace GameLogic.Items
             BoltType.Piercing => "A hardened bolt that punches straight through armor. Ignores the target's defense.",
             BoltType.Pinning => "A barbed bolt that pins the target in place, slowing it down.",
             BoltType.Fire => "A bolt wrapped in burning pitch. Sets the target on fire.",
-            BoltType.Ice => "A bolt tipped with frost.",
-            BoltType.Acid => "A bolt carrying a vial of acid.",
+            BoltType.Ice => "A bolt tipped with frost. It may freeze the target solid for a turn.",
+            BoltType.Acid => "A bolt carrying a vial of acid that eats into the target's armor for a while.",
             _ => "A crossbow bolt."
         };
 
