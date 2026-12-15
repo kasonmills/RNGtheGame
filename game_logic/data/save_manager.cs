@@ -104,6 +104,10 @@ namespace GameLogic.Data
                     {
                         saveData.Companions.Add(SerializeCompanion(companion));
                     }
+
+                    // Who the story has offered, and who was turned down (Phase 7 step 7)
+                    saveData.CompanionsMet = party.Recruitment.Met.ToList();
+                    saveData.CompanionsDeclined = party.Recruitment.Declined.ToList();
                 }
 
                 // Save boss progression data
@@ -349,17 +353,7 @@ namespace GameLogic.Data
 
             foreach (var saved in saveData.Companions)
             {
-                CompanionBase companion = saved.CompanionType switch
-                {
-                    nameof(CompanionChance) => new CompanionChance(),
-                    nameof(CompanionRisk) => new CompanionRisk(),
-                    nameof(CompanionBoon) => new CompanionBoon(),
-                    nameof(CompanionFelicity) => new CompanionFelicity(),
-                    nameof(CompanionMage) => new CompanionMage(),
-                    nameof(CompanionFluke) => new CompanionFluke(),
-                    nameof(CompanionRogue) => new CompanionRogue(),
-                    _ => null
-                };
+                CompanionBase companion = CompanionRecruitment.Create(saved.CompanionType);
                 if (companion == null) continue;
 
                 // Level up from 1 the normal way so speed and level-based abilities match

@@ -513,6 +513,7 @@ namespace GameLogic.Core
                 // is ignored, so it can't lock the player out of saving)
                 _tutorialCompleted = true;
                 _partyManager.RestoreRoster(result.Companions);
+                _partyManager.Recruitment.Restore(result.CompanionsMet, result.CompanionsDeclined, result.Companions);
                 _partyManager.FixFormation(_player); // Old saves have no slots - place everyone
                 SetDayNight(result.DayNight);
                 _currentSaveSlot = saveSlotName;
@@ -552,6 +553,7 @@ namespace GameLogic.Core
             _questGiver = null;
 
             _partyManager = new Entities.NPCs.Companions.PartyManager();
+            PendingCompanionOffer = null;
             SetStatistics(new StatisticsTracker());
             _tutorialManager = new TutorialManager();
             _mapManager = map ?? new MapManager();
@@ -1346,6 +1348,155 @@ namespace GameLogic.Core
         {
             itemsLeftBehind = new List<Items.Item>();
             return _player != null && _partyManager.LeaveForGood(_player, companion, out itemsLeftBehind);
+        }
+
+        // ----- Recruitment (Phase 7 step 7, built 2026-12-15) -----
+
+        /// <summary>
+        /// The companion the story is offering right now (waiting for AcceptCompanionOffer or
+        /// DeclineCompanionOffer), or null. Not saved - an offer left open is made again later.
+        /// </summary>
+        public Entities.NPCs.Companions.CompanionBase PendingCompanionOffer { get; private set; }
+
+        /// <summary>
+        /// The story offers the next companion in order (Fiery, Boon, Risk, Felicity, Fluke - Chance
+        /// joins in the tutorial). Returns them for the offer screen (name, Description, Greeting;
+        /// they join at the player's level minus 1), or null when everyone has been met, no game
+        /// is running or it's mid-fight (LastRefusalReason says why). An offer already open is
+        /// returned again. Check CompanionRecruitment.IsRequired to hide the decline button.
+        /// TODO-GODOT: call this from the story scene where the next companion is met.
+        /// </summary>
+        public Entities.NPCs.Companions.CompanionBase OfferNextCompanion()
+        {
+            LastRefusalReason = null;
+            if (_player == null)
+            {
+                LastRefusalReason = "There's no game running.";
+                return null;
+            }
+            if (_currentState == GameState.Combat)
+            {
+                LastRefusalReason = "Not during a fight.";
+                return null;
+            }
+            if (PendingCompanionOffer != null)
+            {
+                return PendingCompanionOffer;
+            }
+
+            string next = _partyManager.Recruitment.NextInStory;
+            if (next == null)
+            {
+                LastRefusalReason = "There's no one left to meet.";
+                return null;
+            }
+            PendingCompanionOffer = Entities.NPCs.Companions.CompanionRecruitment.Create(next);
+            return PendingCompanionOffer;
+        }
+
+        /// <summary>
+        /// The player accepts the open offer: the companion joins at the player's level minus 1,
+        /// their own gear made at that level with pre-rolled upgrades and their abilities to match;
+        /// fighting if there's room, benched otherwise. False (LastRefusalReason set) with no offer open.
+        /// </summary>
+        public bool AcceptCompanionOffer(out string message)
+        {
+            LastRefusalReason = null;
+            var companion = PendingCompanionOffer;
+            if (_player == null || companion == null)
+            {
+                message = "No one is waiting to join.";
+                LastRefusalReason = message;
+                return false;
+            }
+
+            _partyManager.RecruitCompanion(_player, companion, new RNGManagerRandomAdapter(_rngManager));
+            PendingCompanionOffer = null;
+            message = _partyManager.FightingCompanions.Contains(companion)
+                ? $"{companion.Name} joins the party!"
+                : $"{companion.Name} joins the party - on the bench for now, the party is full.";
+            return true;
+        }
+
+        /// <summary>
+        /// The player turns the open offer down for now: the story moves on to the next companion,
+        /// and this one waits - recruit them any time later with RecruitLater (decided 2026-12-15).
+        /// Refused (LastRefusalReason set) for Chance and Risk, who the story needs, or with no
+        /// offer open.
+        /// </summary>
+        public bool DeclineCompanionOffer(out string message)
+        {
+            LastRefusalReason = null;
+            var companion = PendingCompanionOffer;
+            if (_player == null || companion == null)
+            {
+                message = "No one is waiting to join.";
+                LastRefusalReason = message;
+                return false;
+            }
+            if (!_partyManager.Recruitment.MarkDeclined(companion.GetType().Name))
+            {
+                message = $"{companion.Name} is coming with you whether you like it or not.";
+                LastRefusalReason = message;
+                return false;
+            }
+
+            PendingCompanionOffer = null;
+            message = $"{companion.Name} goes their own way for now - you can still ask them to join later.";
+            return true;
+        }
+
+        /// <summary>
+        /// The companions the player turned down who can still join (story order), as fresh
+        /// level-1 previews for a "recruit" menu (name, Description, Greeting - they join at the
+        /// player's level minus 1). Empty with no game running.
+        /// The player has to go back to the companion's set spot in the overworld to recruit them
+        /// (decided 2026-12-15) - each waiting companion stands at their own spawn location.
+        /// TODO-GODOT: spawn each of these at their overworld location; talking to them calls RecruitLater.
+        /// </summary>
+        public List<Entities.NPCs.Companions.CompanionBase> GetCompanionsToRecruitLater()
+        {
+            if (_player == null) return new List<Entities.NPCs.Companions.CompanionBase>();
+            return _partyManager.Recruitment.Declined
+                .Select(Entities.NPCs.Companions.CompanionRecruitment.Create)
+                .Where(companion => companion != null)
+                .ToList();
+        }
+
+        /// <summary>
+        /// Recruit a companion the player turned down earlier (one from GetCompanionsToRecruitLater)
+        /// - they join exactly like an accepted offer: the player's level minus 1, gear and abilities
+        /// to match, fighting if there's room. Refused (LastRefusalReason set) mid-fight, with no
+        /// game, or for a companion who isn't waiting to join.
+        /// </summary>
+        public bool RecruitLater(Entities.NPCs.Companions.CompanionBase companion, out string message)
+        {
+            LastRefusalReason = null;
+            if (_player == null)
+            {
+                message = "There's no game running.";
+            }
+            else if (_currentState == GameState.Combat)
+            {
+                message = "Not during a fight.";
+            }
+            else if (companion == null
+                || !_partyManager.Recruitment.HasDeclined(companion.GetType().Name)
+                || _partyManager.RecruitedCompanions.Contains(companion))
+            {
+                message = $"{companion?.Name ?? "They"} isn't waiting to join.";
+            }
+            else
+            {
+                _partyManager.RecruitCompanion(_player, companion, new RNGManagerRandomAdapter(_rngManager));
+                message = _partyManager.FightingCompanions.Contains(companion)
+                    ? $"{companion.Name} changes their mind and joins the party!"
+                    : $"{companion.Name} joins the party - on the bench for now, the party is full.";
+                return true;
+            }
+
+            LastRefusalReason = message;
+            return false;
         }
 
         /// <summary>

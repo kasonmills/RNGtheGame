@@ -167,6 +167,11 @@ namespace GameLogic.Data
         // Every recruited companion, fighting or benched (in roster order)
         public List<SerializedCompanion> Companions { get; set; }
 
+        // Companions the story has offered (recruited or declined) and those turned down, by class
+        // name (Phase 7 step 7). Null in older saves - then the roster counts as met.
+        public List<string> CompanionsMet { get; set; }
+        public List<string> CompanionsDeclined { get; set; }
+
         // Legacy support - keep old weapon/armor names for backward compatibility
         public string EquippedWeaponName { get; set; }
         public string EquippedArmorName { get; set; }

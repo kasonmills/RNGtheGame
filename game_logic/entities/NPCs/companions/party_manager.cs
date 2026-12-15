@@ -19,6 +19,12 @@ namespace GameLogic.Entities.NPCs.Companions
         public List<Entity> RecruitedCompanions { get; } = new List<Entity>();
 
         /// <summary>
+        /// Who the story has offered and who was turned down (Phase 7 step 7). Recruiting marks a
+        /// companion met; GameManager's offer methods handle declines.
+        /// </summary>
+        public CompanionRecruitment Recruitment { get; } = new CompanionRecruitment();
+
+        /// <summary>
         /// Companions in the fighting party (appear in combat, max 3)
         /// </summary>
         public List<Entity> FightingCompanions => RecruitedCompanions.Where(IsFighting).ToList();
@@ -85,6 +91,7 @@ namespace GameLogic.Entities.NPCs.Companions
             }
 
             RecruitedCompanions.Add(companion);
+            Recruitment.MarkMet(companion.GetType().Name);
 
             if (CanAddCompanion(player))
             {
@@ -106,6 +113,9 @@ namespace GameLogic.Entities.NPCs.Companions
                     {
                         companionBase.LevelStartingGear(gearRng);
                     }
+
+                    // Their abilities start at a level that fits the join level (decided 2026-12-15)
+                    companionBase.MatchAbilitiesToJoinLevel();
 
                     foreach (var item in companionBase.GetStartingPartyItems())
                     {

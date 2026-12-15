@@ -120,6 +120,38 @@ namespace GameLogic.Entities.NPCs.Companions
             }
         }
 
+        /// <summary>
+        /// A new recruit's abilities start at their join level divided by this (at least 1, within
+        /// each ability's cap) - decided 2026-12-15 that they match the party; the /4 is a placeholder.
+        /// </summary>
+        public const int JoinAbilityLevelDivisor = 4;
+
+        /// <summary>
+        /// Raise this companion's abilities to fit their level (JoinAbilityLevelDivisor), the same
+        /// as levelling them up normally. Called once, when they're first recruited
+        /// (PartyManager.RecruitCompanion). Never lowers a level. Logs nothing.
+        /// </summary>
+        public void MatchAbilitiesToJoinLevel()
+        {
+            void Ignore(string message) { }
+            GameLog.MessageLogged += Ignore;
+            try
+            {
+                foreach (var ability in GetCombatAbilities())
+                {
+                    int target = Math.Clamp(Level / JoinAbilityLevelDivisor, 1, ability.MaxLevel);
+                    while (ability.Level < target)
+                    {
+                        ability.LevelUp();
+                    }
+                }
+            }
+            finally
+            {
+                GameLog.MessageLogged -= Ignore;
+            }
+        }
+
         /// <summary>True if this item is one of this companion's signature items.</summary>
         public bool IsSignatureItem(Item item) =>
             item != null && System.Linq.Enumerable.Any(SignatureItemNames, name => string.Equals(name, item.Name, StringComparison.OrdinalIgnoreCase));

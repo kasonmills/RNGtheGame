@@ -68,6 +68,7 @@ RNGtheGame/
 │   │           ├── companion_felicity.cs    # Felicity, the Healer (reworked from the Healer)
 │   │           ├── companion_boon.cs        # Boon, the Sharpshooter (reworked from the Ranger)
 │   │           ├── companion_fluke.cs       # Fluke, the luck wizard (Lucky Aura, luck spells)
+│   │           ├── companion_recruitment.cs # The story's companion offers: order, who's required, met and declined
 │   │           └── party_manager.cs     # Party roster and size rules
 │   │
 │   ├── combat/
@@ -249,6 +250,7 @@ RNGtheGame/
 │   ├── ChanceFormTests.cs               # Chance's human form: the unlock, the 20% switch, cat gear doing nothing, saving
 │   ├── FieryTests.cs                    # Fiery: her spells, anger, wild magic, backfires, anger damage, auto choices
 │   ├── FlukeTests.cs                    # Fluke: the Lucky Aura, his luck spells, the fizzle-or-backfire gamble, attacking on auto
+│   ├── RecruitmentTests.cs              # Companion offers in story order, declines, recruiting later, Chance and Risk required, late-recruit ability levels, saving
 │   ├── NewAbilitiesTests.cs             # Gambler's Strike, Second Chance, Lifesteal, Riposte, Bulwark
 │   ├── GearXPTests.cs                   # Weapon and armor XP from hits, the flat cost, the blacksmith flag
 │   ├── AbilityXPTests.cs                # Ability XP: flat costs, active/passive XP, the companions' half share

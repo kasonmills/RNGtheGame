@@ -41,6 +41,9 @@ namespace GameLogic.Core
         /// <summary>The day/night clock (a new game starts at day; a load restores the save's).</summary>
         public DayNightCycle DayNight { get; set; } = new DayNightCycle();
         public List<Entities.NPCs.Companions.CompanionBase> Companions { get; set; } = new List<Entities.NPCs.Companions.CompanionBase>();
+        /// <summary>Companions the story has offered / those declined (null in older saves).</summary>
+        public List<string> CompanionsMet { get; set; }
+        public List<string> CompanionsDeclined { get; set; }
     }
 
     /// <summary>
@@ -206,7 +209,9 @@ namespace GameLogic.Core
                 Statistics = statistics,
                 GameCompleted = saveData.GameCompleted,
                 DayNight = new DayNightCycle(saveData.IsNight ? DayPhase.Night : DayPhase.Day, saveData.DayNightSecondsLeft),
-                Companions = companions
+                Companions = companions,
+                CompanionsMet = saveData.CompanionsMet,
+                CompanionsDeclined = saveData.CompanionsDeclined
             };
         }
 
