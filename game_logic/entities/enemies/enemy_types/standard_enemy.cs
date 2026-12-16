@@ -36,6 +36,14 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
         /// </summary>
         public Items.SpellComponentGroup? FavouredComponentGroup { get; init; }
 
+        /// <summary>
+        /// How many of it come in one fight, before the level and difficulty raise the top
+        /// (enemy_roster.md, built 2026-12-16 - World.EncounterSize). A range of exactly 1 never
+        /// grows (the Dragon, the Big Slime, the Kingdom B Archer, who joins soldier groups).
+        /// </summary>
+        public int GroupMin { get; init; } = 1;
+        public int GroupMax { get; init; } = 1;
+
         /// <summary>How likely it is to notice and charge the player in the overworld (0-100).</summary>
         public int Aggression { get; init; } = 50;
 

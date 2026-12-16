@@ -140,6 +140,7 @@ namespace GameLogic.Data
         // Player Info
         public string PlayerName { get; set; }
         public string PlayerClass { get; set; }  // Player's chosen class (Warrior, Rogue, etc.)
+        public string PlayerGender { get; set; } // Cosmetic, picked at creation (2026-12-16); null in older saves = Male
         public int Level { get; set; }
         public int Experience { get; set; }
         public int Health { get; set; }
@@ -198,6 +199,10 @@ namespace GameLogic.Data
         public bool IsNight { get; set; }
         public double? DayNightSecondsLeft { get; set; }
 
+        // Opened chests by ChestId, with what's still in them because the bag was full (2026-12-16).
+        // Null in older saves - no chest opened yet.
+        public Dictionary<string, List<SerializedItem>> OpenedChests { get; set; }
+
         // Timestamps
         public DateTime SaveDate { get; set; }
         public TimeSpan PlayTime { get; set; }
@@ -213,23 +218,27 @@ namespace GameLogic.Data
 
         // Game Settings
         public DifficultyLevel Difficulty { get; set; }            // Difficulty level (immutable after creation)
-        public bool ShowTurnOrderAtStartOfRound { get; set; }
-        public bool ShowDetailedCombatLog { get; set; }
-        public bool ShowDamageCalculations { get; set; }
-        public bool ShowEnemyStatBlock { get; set; }
         public bool AutoSaveEnabled { get; set; }
         public int AutoSaveIntervalMinutes { get; set; }
-        public bool ConfirmFleeAction { get; set; }
-        public bool ConfirmConsumeItem { get; set; }
         public string RngAlgorithm { get; set; }
         public bool RngStatisticsTracking { get; set; }
-        public bool ColoredText { get; set; }
-        public bool UseEmojis { get; set; }
-        public int TextSpeed { get; set; }
-        public bool SoundEffectsEnabled { get; set; }
-        public int SoundEffectsVolume { get; set; }
-        public bool MusicEnabled { get; set; }
-        public int MusicVolume { get; set; }
+
+        // The global settings (GlobalSettings - display, confirmations, text speed, audio) moved to
+        // their own file 2026-12-16 and are no longer written here. Read only from an older save:
+        // the first time one is loaded with no settings file yet, these become the global settings
+        // (SaveManager.ReadLegacyGlobalSettings). Null in newer saves. ColoredText and UseEmojis
+        // were removed (an older save's values are ignored).
+        public bool? ShowTurnOrderAtStartOfRound { get; set; }
+        public bool? ShowDetailedCombatLog { get; set; }
+        public bool? ShowDamageCalculations { get; set; }
+        public bool? ShowEnemyStatBlock { get; set; }
+        public bool? ConfirmFleeAction { get; set; }
+        public bool? ConfirmConsumeItem { get; set; }
+        public int? TextSpeed { get; set; }
+        public bool? SoundEffectsEnabled { get; set; }
+        public int? SoundEffectsVolume { get; set; }
+        public bool? MusicEnabled { get; set; }
+        public int? MusicVolume { get; set; }
 
         // Statistics
         public int TotalBattlesFought { get; set; }
@@ -311,23 +320,10 @@ namespace GameLogic.Data
 
             // Default settings (will be overridden by actual settings)
             Difficulty = DifficultyLevel.Hard;
-            ShowTurnOrderAtStartOfRound = true;
-            ShowDetailedCombatLog = true;
-            ShowDamageCalculations = false;
-            ShowEnemyStatBlock = true;
             AutoSaveEnabled = true;
             AutoSaveIntervalMinutes = 5;
-            ConfirmFleeAction = true;
-            ConfirmConsumeItem = false;
             RngAlgorithm = "system";
             RngStatisticsTracking = false;
-            ColoredText = true;
-            UseEmojis = true;
-            TextSpeed = 0;
-            SoundEffectsEnabled = true;
-            SoundEffectsVolume = 70;
-            MusicEnabled = true;
-            MusicVolume = 50;
         }
     }
 }

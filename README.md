@@ -20,6 +20,7 @@ RNGtheGame/
 │   │   ├── entity.cs                    # Base class shared by Player/Enemy/NPC
 │   │   ├── player/
 │   │   │   ├── player.cs                # Player (stats, gold, equipment, ability)
+│   │   │   ├── player_gender.cs         # Cosmetic gender picked at character creation (Male / Female)
 │   │   │   ├── player_class.cs          # Player classes (post-MVP, dormant)
 │   │   │   ├── player_inventory.cs      # Inventory (100 slots)
 │   │   │   └── component_pouch.cs       # Spell component pouch (no slots, 99 per component)
@@ -143,6 +144,7 @@ RNGtheGame/
 │   │   ├── map_node.cs                  # One map location
 │   │   ├── city.cs
 │   │   ├── boss_encounter.cs
+│   │   ├── encounter_size.cs            # How many enemies an overworld fight has (the touched enemy's group)
 │   │   └── overworld_enemy_spawn.cs     # Enemies that roam an area and start a fight on contact
 │   │
 │   ├── progression/
@@ -173,10 +175,12 @@ RNGtheGame/
 │   │   ├── day_night_cycle.cs           # Day/night: 10-minute phases, the after-pause roll, night enemies
 │   │   ├── game_events.cs               # The one stream of non-combat game events (statistics now, quests later)
 │   │   ├── game_log.cs                  # One channel for text messages (fed into the combat log during a fight)
-│   │   ├── game_settings.cs
+│   │   ├── game_settings.cs             # Per-save settings: difficulty and the hidden gameplay ones
+│   │   ├── global_settings.cs           # Settings shared by every save: display, confirmations, text speed, audio (SettingChanged)
 │   │   └── statistics_tracker.cs        # Listens to the fights and GameEvents (Connect)
 │   │
 │   └── data/
+│       ├── global_settings_store.cs     # The global settings file (settings.cfg, next to the saves)
 │       ├── save_data.cs                 # Save file structure (JSON)
 │       └── save_manager.cs              # Save/load
 │
@@ -231,7 +235,8 @@ RNGtheGame/
 │   ├── ArmyCampTests.cs                 # The army camp's waves, the pot, surrendering
 │   ├── FormationTests.cs                # Formation slots, rows, Reposition, the 2:1 targeting
 │   ├── ItemCatalogTests.cs              # The catalog trim: what's in play, signature and dormant items
-│   ├── GameSettingsTests.cs
+│   ├── GameSettingsTests.cs             # Per-save and global settings, SettingChanged, the settings file, older saves seeding it
+│   ├── PlayerGenderTests.cs             # Gender picked at character creation, saved, older saves load as Male
 │   ├── StatisticsTrackerTests.cs
 │   ├── StatisticsWiringTests.cs
 │   ├── BossStatsTests.cs
@@ -259,6 +264,8 @@ RNGtheGame/
 │   ├── RecruitmentTests.cs              # Companion offers in story order (everyone joins), join level, late-recruit ability levels, saving and older saves
 │   ├── TutorialPassTests.cs             # The tutorial pass: Skarn's Thick Hide, Chance's one revive, a lost tutorial replayed, the potion step
 │   ├── EconomyTests.cs                  # Guaranteed fight gold and its bonus tier, component favour, selling components, the upgrade choice
+│   ├── EncounterSizeTests.cs            # Group sizes: the roster ranges, level and difficulty growth, the cap of 8, night groups
+│   ├── ChestSaveTests.cs                # Opening a chest once, what a full bag leaves in it, taking it later, saving opened chests
 │   ├── QuestCoreTests.cs                # Main/Side, the Locked state and story-order unlocking, saved reward items
 │   ├── NpcUnlockQuestTests.cs           # Locked NPCs, the three unlock quests, their thank-yous, her shop, saving
 │   ├── EnchantingTests.cs               # Enchant tiers and strengths, the apprentice's steps, enchanting, effects in a fight, saving

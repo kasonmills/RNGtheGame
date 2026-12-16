@@ -11,6 +11,9 @@ namespace GameLogic.Entities.Player
         // Player-specific Attributes (Name, Level, Health, MaxHealth inherited from Entity)
         public int Experience { get; set; }
 
+        /// <summary>Picked at character creation - cosmetic only (sprite and text), saved (2026-12-16).</summary>
+        public PlayerGender Gender { get; set; } = PlayerGender.Male;
+
         /// <summary>
         /// The player's gold. Setting it directly raises nothing (loading a save, test setup);
         /// gold earned or spent in play goes through AddGold/SpendGold, which raise GoldChanged.

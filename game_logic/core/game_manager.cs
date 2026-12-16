@@ -125,6 +125,54 @@ namespace GameLogic.Core
         /// </summary>
         public GameSettings Settings => _gameSettings;
 
+        private GlobalSettings _globalSettings;
+
+        /// <summary>
+        /// The settings shared by every save and the title screen - audio, text speed, display
+        /// options, confirmations (split 2026-12-16). Read from the settings file the first time
+        /// it's asked for (the defaults if there's none); GlobalSettingsLoadError says if the file
+        /// couldn't be read. Change the values here, then SaveGlobalSettings.
+        /// </summary>
+        public GlobalSettings GlobalSettings
+        {
+            get
+            {
+                if (_globalSettings == null)
+                {
+                    _globalSettings = Data.GlobalSettingsStore.Load(out string error);
+                    GlobalSettingsLoadError = error;
+                }
+                return _globalSettings;
+            }
+        }
+
+        /// <summary>Why the settings file couldn't be read (the defaults are in use), or null.</summary>
+        public string GlobalSettingsLoadError { get; private set; }
+
+        /// <summary>
+        /// Write the global settings to their file. False with a message (for a pop-up) if it failed.
+        /// TODO-GODOT: call when the settings screen closes.
+        /// </summary>
+        public bool SaveGlobalSettings(out string error)
+        {
+            return Data.GlobalSettingsStore.Save(GlobalSettings, out error);
+        }
+
+        /// <summary>
+        /// An older save still carries the global settings: the first time one is loaded with no
+        /// settings file yet, its values become the global settings and the file is written
+        /// (decided 2026-11-24, built 2026-12-16). Does nothing once the file exists or for a
+        /// newer save (null). True if it seeded them.
+        /// </summary>
+        internal bool SeedGlobalSettingsFromOldSave(GlobalSettings fromOldSave)
+        {
+            if (fromOldSave == null || Data.GlobalSettingsStore.Exists()) return false;
+
+            GlobalSettings.CopyFrom(fromOldSave);
+            SaveGlobalSettings(out _); // Best effort - a failed write just tries again next load
+            return true;
+        }
+
         /// <summary>
         /// The numbers for this save's difficulty - enemy strength, XP and gold multipliers,
         /// danger ratings (e.g. for a "Deadly" tag on a boss). Always matches Settings.Difficulty;
@@ -394,15 +442,15 @@ namespace GameLogic.Core
 
         /// <summary>
         /// Start a brand new game. TODO-GODOT: call this from the character-creation scene
-        /// once it's collected name/difficulty/ability via UI (see Player.GetAvailableAbilities()
+        /// once it's collected name/difficulty/ability/gender via UI (see Player.GetAvailableAbilities()
         /// for the choices to present). The player always starts with the Woodcutter's Axe
         /// (GameStartup.StartingWeaponName - no weapon choice, decided 2026-12-14).
         /// </summary>
-        public void StartNewGame(string playerName, DifficultyLevel difficulty, Abilities.Ability ability)
+        public void StartNewGame(string playerName, DifficultyLevel difficulty, Abilities.Ability ability, PlayerGender gender = PlayerGender.Male)
         {
             ResetPlaythrough();
 
-            var result = _gameStartup.CreateNewGame(playerName, difficulty, ability, _rngManager, _mapManager, _gameSettings);
+            var result = _gameStartup.CreateNewGame(playerName, difficulty, ability, _rngManager, _mapManager, _gameSettings, gender);
 
             SetPlayer(result.Player);
             _bossManager = result.BossManager;
@@ -535,6 +583,21 @@ namespace GameLogic.Core
         }
 
         /// <summary>
+        /// Every save on disk, newest first, for the load screen (2026-12-16): name, level, date,
+        /// play time, difficulty, bosses beaten, the "Completed" marker (IsCompleted) and a
+        /// statistics summary (Stats). A save that can't be read is left out. Empty with none.
+        /// TODO-GODOT: the load screen lists these.
+        /// </summary>
+        public List<Data.SaveFileInfo> GetSaveSlots()
+        {
+            return Data.SaveManager.GetAllSaveFiles()
+                .Select(Data.SaveManager.GetSaveFileInfo)
+                .Where(info => info != null)
+                .OrderByDescending(info => info.SaveDate)
+                .ToList();
+        }
+
+        /// <summary>
         /// Load a saved game from the given slot. The previous playthrough is wiped first
         /// (ResetPlaythrough), then everything is filled in from the file. Returns false if
         /// there is no save there or it could not be read - then nothing is wiped and the game
@@ -555,6 +618,8 @@ namespace GameLogic.Core
                 SetPlayer(result.Player);
                 _gameSettings = result.GameSettings;
                 _combatManager.Difficulty = _gameSettings.Difficulty; // Harder difficulties lower the party's hit chance
+
+                SeedGlobalSettingsFromOldSave(result.LegacyGlobalSettings);
                 _player.SpellCosts.EnsureRolled(_gameSettings.Difficulty, _rngManager); // Only rolls for a save made before spells
                 SetStatistics(result.Statistics);
                 _bossManager = result.BossManager;
@@ -569,6 +634,8 @@ namespace GameLogic.Core
                 _partyManager.Recruitment.Restore(result.CompanionsMet, result.CompanionsDeclined, result.Companions);
                 _partyManager.FixFormation(_player); // Old saves have no slots - place everyone
                 SetDayNight(result.DayNight);
+                _openedChests.Clear();
+                foreach (var chest in result.OpenedChests) _openedChests[chest.Key] = chest.Value;
                 _currentSaveSlot = saveSlotName;
                 _gameEvents.Raise(GameEventType.GameLoaded);
 
@@ -627,6 +694,7 @@ namespace GameLogic.Core
             _gameCompleted = false;
             _tutorialCompleted = false;
             _preFinalBossSnapshot = null;
+            _openedChests.Clear(); // A new playthrough has every chest closed
             _currentSaveSlot = null;
             LastSaveError = null;
         }
@@ -931,8 +999,11 @@ namespace GameLogic.Core
             // Use the given enemy (e.g. from an overworld spawn) or spawn a fresh one
             enemy ??= SpawnEnemy();
 
+            // The touched enemy brings its group (World.EncounterSize - 2026-12-16)
+            var enemies = World.EncounterSize.BuildGroup(enemy, _player.Level, _gameSettings.Difficulty, _rngManager);
+
             // TODO-GODOT: enemy intro/description -> combat scene intro textbox
-            GameLog.Write($"A {enemy.Name} appears!\n");
+            GameLog.Write(enemies.Count == 1 ? $"A {enemy.Name} appears!\n" : $"{enemies.Count} {enemy.Name}s appear!\n");
             GameLog.Write(enemy.GetDescription());
 
             ChangeState(GameState.Combat); // Combat always enters from Playing and returns to Playing/GameOver
@@ -942,7 +1013,7 @@ namespace GameLogic.Core
             WatchFightEnd(result => ChangeState(result.Outcome == CombatOutcome.Lost ? GameState.GameOver : GameState.Playing));
 
             // CombatManager handles the actual combat (including XP and loot rewards)
-            _combatManager.StartCombat(_player, new List<Entities.Enemies.EnemyBase> { enemy }, _partyManager.RecruitedCompanions);
+            _combatManager.StartCombat(_player, enemies, _partyManager.RecruitedCompanions);
         }
 
         /// <summary>
@@ -977,6 +1048,64 @@ namespace GameLogic.Core
             }
 
             return loot;
+        }
+
+        // ----- Chests remembered in the save (2026-12-16) -----
+
+        // Opened chests by ChestId, with what's still in them because the bag was full
+        private readonly Dictionary<string, List<Items.Item>> _openedChests = new Dictionary<string, List<Items.Item>>();
+
+        /// <summary>True if this chest was opened in this playthrough (saved with the game).</summary>
+        public bool IsChestOpened(string chestId) => chestId != null && _openedChests.ContainsKey(chestId);
+
+        /// <summary>What's still in an opened chest (the bag was full), or empty.</summary>
+        public IReadOnlyList<Items.Item> GetChestLeftovers(string chestId) =>
+            chestId != null && _openedChests.TryGetValue(chestId, out var left) ? left : (IReadOnlyList<Items.Item>)Array.Empty<Items.Item>();
+
+        /// <summary>
+        /// Open a chest by its id: the loot is rolled and given like TriggerLootEvent, and the
+        /// chest is remembered as opened - with anything left behind - in the save. Null (with
+        /// LastRefusalReason) for a chest already opened or no id / no game.
+        /// TODO-GODOT: Chest.cs calls this (and TakeFromChest) instead of keeping its own
+        /// WorldSession memory, so opened chests survive saving and loading.
+        /// </summary>
+        public Progression.LootResult OpenChest(string chestId)
+        {
+            LastRefusalReason = null;
+            if (_player == null || string.IsNullOrEmpty(chestId))
+            {
+                LastRefusalReason = "There's nothing to open.";
+                return null;
+            }
+            if (IsChestOpened(chestId))
+            {
+                LastRefusalReason = "This chest is already open.";
+                return null;
+            }
+
+            var loot = TriggerLootEvent();
+            _openedChests[chestId] = new List<Items.Item>(loot.ItemsLeftBehind);
+            return loot;
+        }
+
+        /// <summary>
+        /// Take what's left in an opened chest: every item that fits goes to the bag, the rest
+        /// stays. Returns the items taken (empty if nothing fit or nothing was left).
+        /// </summary>
+        public List<Items.Item> TakeFromChest(string chestId)
+        {
+            var taken = new List<Items.Item>();
+            if (_player == null || chestId == null || !_openedChests.TryGetValue(chestId, out var left)) return taken;
+
+            foreach (var item in left.ToList())
+            {
+                if (_player.AddToInventory(item))
+                {
+                    left.Remove(item);
+                    taken.Add(item);
+                }
+            }
+            return taken;
         }
 
         // ------------------------------------------------------------------
@@ -2209,7 +2338,7 @@ namespace GameLogic.Core
             _statistics.UpdateCurrentLevel(_player.Level);
             _gameEvents.Raise(GameEventType.GameSaved);
 
-            bool saved = Data.SaveManager.SaveGame(_player, saveSlotName, out string error, _bossManager, _mapManager, _questManager, _gameSettings, _statistics, _gameCompleted, _partyManager, _dayNight);
+            bool saved = Data.SaveManager.SaveGame(_player, saveSlotName, out string error, _bossManager, _mapManager, _questManager, _gameSettings, _statistics, _gameCompleted, _partyManager, _dayNight, _openedChests);
             LastSaveError = error;
             if (saved)
                 _currentSaveSlot = saveSlotName;
@@ -2440,7 +2569,7 @@ namespace GameLogic.Core
             // Snapshot the game as it is right now, before the fight changes anything. A win
             // writes this to the save marked completed, so loading it puts the player back
             // here - free to keep playing or fight the final boss again (decided 2026-10-30).
-            _preFinalBossSnapshot = Data.SaveManager.CreateSaveData(_player, _bossManager, _mapManager, _questManager, _gameSettings, _statistics, gameCompleted: true, party: _partyManager, dayNight: _dayNight);
+            _preFinalBossSnapshot = Data.SaveManager.CreateSaveData(_player, _bossManager, _mapManager, _questManager, _gameSettings, _statistics, gameCompleted: true, party: _partyManager, dayNight: _dayNight, openedChests: _openedChests);
 
             ChangeState(GameState.Combat);
 

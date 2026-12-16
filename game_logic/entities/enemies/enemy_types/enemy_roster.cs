@@ -46,7 +46,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile Goblin = new EnemyProfile
         {
-            Name = "Goblin", Family = Goblins,
+            Name = "Goblin", Family = Goblins, GroupMin = 1, GroupMax = 4,
             Description = "A weak but numerous creature",
             Health = 0.7, Damage = 0.8, Defense = 0.5, SpeedBonus = 2,
             Accuracy = 75, CritChance = 5, XPWeight = 0.7, Aggression = 30,
@@ -56,7 +56,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile Bandit = new EnemyProfile
         {
-            Name = "Bandit", Family = Bandits,
+            Name = "Bandit", Family = Bandits, GroupMin = 1, GroupMax = 3,
             Description = "A cunning thief with deadly precision",
             Health = 1.0, Damage = 1.0, Defense = 1.0, SpeedBonus = 3,
             Accuracy = 80, CritChance = 25, XPWeight = 1.2, Aggression = 55, // High crit - sneak attacks
@@ -66,7 +66,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile Coyote = new EnemyProfile
         {
-            Name = "Coyote", Family = Coyotes,
+            Name = "Coyote", Family = Coyotes, GroupMin = 2, GroupMax = 5,
             Description = "A hungry pack hunter",
             Health = 0.8, Damage = 0.9, Defense = 0.5, SpeedBonus = 4,
             Accuracy = 80, CritChance = 10, XPWeight = 0.9, Aggression = 60,
@@ -77,7 +77,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile Slime = new EnemyProfile
         {
-            Name = "Slime", Family = Slimes,
+            Name = "Slime", Family = Slimes, GroupMin = 2, GroupMax = 5,
             Description = "A wobbling, sticky blob",
             Health = 1.4, Damage = 0.6, Defense = 0.5, SpeedBonus = -3,
             Accuracy = 70, CritChance = 0, XPWeight = 0.8, Aggression = 25,
@@ -89,7 +89,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile BigSlime = new EnemyProfile
         {
-            Name = "Big Slime", Family = Slimes,
+            Name = "Big Slime", Family = Slimes, GroupMin = 1, GroupMax = 1,
             Description = "A huge slime that splits apart when beaten",
             Health = 2.5, Damage = 0.9, Defense = 0.75, SpeedBonus = -4,
             Accuracy = 70, CritChance = 0, XPWeight = 1.8, Aggression = 30,
@@ -100,7 +100,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile Spider = new EnemyProfile
         {
-            Name = "Spider", Family = Bugs, FavouredComponentGroup = Items.SpellComponentGroup.Bugs,
+            Name = "Spider", Family = Bugs, FavouredComponentGroup = Items.SpellComponentGroup.Bugs, GroupMin = 2, GroupMax = 5,
             Description = "A venomous, skittering hunter",
             Health = 0.8, Damage = 0.9, Defense = 0.5, SpeedBonus = 2,
             Accuracy = 80, CritChance = 10, XPWeight = 1.0, Aggression = 45,
@@ -111,7 +111,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile GiantBeetle = new EnemyProfile
         {
-            Name = "Giant Beetle", Family = Bugs, FavouredComponentGroup = Items.SpellComponentGroup.Bugs,
+            Name = "Giant Beetle", Family = Bugs, FavouredComponentGroup = Items.SpellComponentGroup.Bugs, GroupMin = 1, GroupMax = 3,
             Description = "A heavily armored bug - piercing bolts and spells get through",
             Health = 1.8, Damage = 1.0, Defense = 2.5, SpeedBonus = -3,
             Accuracy = 70, CritChance = 5, XPWeight = 1.5, Aggression = 35,
@@ -121,7 +121,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile Fungusoar = new EnemyProfile
         {
-            Name = "Fungusoar", Family = Fungusoars, FavouredComponentGroup = Items.SpellComponentGroup.Mushrooms,
+            Name = "Fungusoar", Family = Fungusoars, FavouredComponentGroup = Items.SpellComponentGroup.Mushrooms, GroupMin = 1, GroupMax = 2,
             Description = "A mushroom dinosaur with a roar full of spores",
             Health = 2.5, Damage = 1.3, Defense = 1.0, SpeedBonus = -2,
             Accuracy = 70, CritChance = 5, XPWeight = 2.0, Aggression = 55,
@@ -132,7 +132,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile Imp = new EnemyProfile
         {
-            Name = "Imp", Family = Imps,
+            Name = "Imp", Family = Imps, GroupMin = 2, GroupMax = 5,
             Description = "A small, spiteful demon",
             Health = 0.6, Damage = 0.8, Defense = 0.5, SpeedBonus = 4,
             Accuracy = 80, CritChance = 10, XPWeight = 1.0, Aggression = 50,
@@ -157,7 +157,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile Deserter = new EnemyProfile
         {
-            Name = "Deserter", Family = OwnArmy,
+            Name = "Deserter", Family = OwnArmy, GroupMin = 1, GroupMax = 3,
             Description = "A soldier who ran from the war",
             Health = 1.1, Damage = 1.0, Defense = 1.5, SpeedBonus = 0,
             Accuracy = 80, CritChance = 10, XPWeight = 1.1, Aggression = 50,
@@ -167,7 +167,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile ArmySoldier = new EnemyProfile
         {
-            Name = "Army Soldier", Family = OwnArmy,
+            Name = "Army Soldier", Family = OwnArmy, GroupMin = 1, GroupMax = 3,
             Description = "A soldier of your army, sparring at the camp",
             Health = 1.1, Damage = 1.0, Defense = 1.5, SpeedBonus = 0,
             Accuracy = 80, CritChance = 10, XPWeight = 1.1, Aggression = 0, // Never a random encounter
@@ -177,7 +177,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile KingdomBSoldier = new EnemyProfile
         {
-            Name = "Kingdom B Soldier", Family = KingdomB,
+            Name = "Kingdom B Soldier", Family = KingdomB, GroupMin = 1, GroupMax = 3,
             Description = "A soldier of the enemy kingdom",
             Health = 1.3, Damage = 1.1, Defense = 2.0, SpeedBonus = 0,
             Accuracy = 80, CritChance = 10, XPWeight = 1.3, Aggression = 60,
@@ -187,7 +187,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile KingdomBArcher = new EnemyProfile
         {
-            Name = "Kingdom B Archer", Family = KingdomB,
+            Name = "Kingdom B Archer", Family = KingdomB, GroupMin = 1, GroupMax = 1,
             Description = "A sharp-eyed archer of the enemy kingdom",
             Health = 0.8, Damage = 1.1, Defense = 1.0, SpeedBonus = 1,
             Accuracy = 90, CritChance = 15, XPWeight = 1.2, Aggression = 50,
@@ -197,7 +197,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile CastleGuard = new EnemyProfile
         {
-            Name = "Castle Guard", Family = CastleGuards,
+            Name = "Castle Guard", Family = CastleGuards, GroupMin = 1, GroupMax = 3,
             Description = "A guard of the royal castle, armored and loyal",
             Health = 1.0, Damage = 1.0, Defense = 1.0, SpeedBonus = 0,
             Accuracy = 75, CritChance = 5, XPWeight = 1.0, Aggression = 50,
@@ -207,7 +207,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile Dragon = new EnemyProfile
         {
-            Name = "Dragon", Family = Dragons,
+            Name = "Dragon", Family = Dragons, GroupMin = 1, GroupMax = 1,
             Description = "A legendary beast of immense power",
             Type = EnemyType.Boss, // Boss loot table and x3 drops; not a boss fight (that needs a BossEnemy)
             Health = 4.0, Damage = 2.0, Defense = 3.0, SpeedBonus = -2,

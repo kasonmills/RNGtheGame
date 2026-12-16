@@ -56,12 +56,12 @@ namespace GameLogic.Data
         /// <param name="party">The companion roster to save (fighting and benched)</param>
         /// <param name="dayNight">The day/night clock to save (null = day, full countdown)</param>
         /// <returns>True if save was successful</returns>
-        public static bool SaveGame(Player player, string saveSlotName, out string errorMessage, Entities.Enemies.Bosses.BossManager bossManager = null, World.MapManager mapManager = null, QuestManager questManager = null, GameSettings gameSettings = null, StatisticsTracker statistics = null, bool gameCompleted = false, PartyManager party = null, DayNightCycle dayNight = null)
+        public static bool SaveGame(Player player, string saveSlotName, out string errorMessage, Entities.Enemies.Bosses.BossManager bossManager = null, World.MapManager mapManager = null, QuestManager questManager = null, GameSettings gameSettings = null, StatisticsTracker statistics = null, bool gameCompleted = false, PartyManager party = null, DayNightCycle dayNight = null, IReadOnlyDictionary<string, List<Item>> openedChests = null)
         {
             SaveData saveData;
             try
             {
-                saveData = CreateSaveData(player, bossManager, mapManager, questManager, gameSettings, statistics, gameCompleted, party, dayNight);
+                saveData = CreateSaveData(player, bossManager, mapManager, questManager, gameSettings, statistics, gameCompleted, party, dayNight, openedChests);
             }
             catch (Exception ex)
             {
@@ -84,7 +84,7 @@ namespace GameLogic.Data
         /// Build a SaveData of the current game in memory without writing it - e.g. the
         /// snapshot taken when the final boss fight starts, written later with WriteSaveData.
         /// </summary>
-        public static SaveData CreateSaveData(Player player, Entities.Enemies.Bosses.BossManager bossManager = null, World.MapManager mapManager = null, QuestManager questManager = null, GameSettings gameSettings = null, StatisticsTracker statistics = null, bool gameCompleted = false, PartyManager party = null, DayNightCycle dayNight = null)
+        public static SaveData CreateSaveData(Player player, Entities.Enemies.Bosses.BossManager bossManager = null, World.MapManager mapManager = null, QuestManager questManager = null, GameSettings gameSettings = null, StatisticsTracker statistics = null, bool gameCompleted = false, PartyManager party = null, DayNightCycle dayNight = null, IReadOnlyDictionary<string, List<Item>> openedChests = null)
         {
                 // Create SaveData from player
                 SaveData saveData = CreateSaveDataFromPlayer(player, mapManager);
@@ -95,6 +95,14 @@ namespace GameLogic.Data
                 {
                     saveData.IsNight = dayNight.IsNight;
                     saveData.DayNightSecondsLeft = dayNight.SecondsLeft;
+                }
+
+                // Opened chests by id, with what's still in them (2026-12-16)
+                if (openedChests != null)
+                {
+                    saveData.OpenedChests = openedChests.ToDictionary(
+                        pair => pair.Key,
+                        pair => pair.Value.Select(SerializeItem).Where(item => item != null).ToList());
                 }
 
                 // Save the companion roster
@@ -136,27 +144,14 @@ namespace GameLogic.Data
                     saveData.ActiveQuestId = questManager.ActiveQuestId;
                 }
 
-                // Save game settings
+                // Save the per-save settings (the global ones are in their own file since 2026-12-16)
                 if (gameSettings != null)
                 {
                     saveData.Difficulty = gameSettings.Difficulty;
-                    saveData.ShowTurnOrderAtStartOfRound = gameSettings.ShowTurnOrderAtStartOfRound;
-                    saveData.ShowDetailedCombatLog = gameSettings.ShowDetailedCombatLog;
-                    saveData.ShowDamageCalculations = gameSettings.ShowDamageCalculations;
-                    saveData.ShowEnemyStatBlock = gameSettings.ShowEnemyStatBlock;
                     saveData.AutoSaveEnabled = gameSettings.AutoSaveEnabled;
                     saveData.AutoSaveIntervalMinutes = gameSettings.AutoSaveIntervalMinutes;
-                    saveData.ConfirmFleeAction = gameSettings.ConfirmFleeAction;
-                    saveData.ConfirmConsumeItem = gameSettings.ConfirmConsumeItem;
                     saveData.RngAlgorithm = gameSettings.RngAlgorithm;
                     saveData.RngStatisticsTracking = gameSettings.RngStatisticsTracking;
-                    saveData.ColoredText = gameSettings.ColoredText;
-                    saveData.UseEmojis = gameSettings.UseEmojis;
-                    saveData.TextSpeed = gameSettings.TextSpeed;
-                    saveData.SoundEffectsEnabled = gameSettings.SoundEffectsEnabled;
-                    saveData.SoundEffectsVolume = gameSettings.SoundEffectsVolume;
-                    saveData.MusicEnabled = gameSettings.MusicEnabled;
-                    saveData.MusicVolume = gameSettings.MusicVolume;
                 }
 
                 // Save statistics
@@ -240,6 +235,7 @@ namespace GameLogic.Data
             {
                 PlayerName = player.Name,
                 PlayerClass = player.Class.ToString(),  // Save class as string
+                PlayerGender = player.Gender.ToString(),
                 Level = player.Level,
                 Experience = player.Experience,
                 Health = player.Health,
@@ -577,6 +573,7 @@ namespace GameLogic.Data
         public static void ApplySaveDataToPlayer(SaveData saveData, Player player)
         {
             player.Name = saveData.PlayerName;
+            player.Gender = Enum.TryParse(saveData.PlayerGender, out PlayerGender gender) ? gender : PlayerGender.Male; // Older saves: Male
 
             // Restore player class (parse string to enum)
             if (!string.IsNullOrEmpty(saveData.PlayerClass))
@@ -773,7 +770,20 @@ namespace GameLogic.Data
                     Level = saveData.Level,
                     SaveDate = saveData.SaveDate,
                     PlayTime = saveData.PlayTime,
-                    FilePath = filePath
+                    FilePath = filePath,
+                    IsCompleted = saveData.GameCompleted,
+                    Difficulty = saveData.Difficulty,
+                    BossesDefeated = saveData.DefeatedBossIds?.Count ?? saveData.BossesDefeated,
+                    Stats = new SaveStatsSummary
+                    {
+                        BattlesWon = saveData.BattlesWon,
+                        EnemiesKilled = saveData.EnemiesKilled,
+                        BossesDefeated = saveData.BossesDefeatedCount,
+                        GoldEarned = saveData.TotalGoldEarned,
+                        Deaths = saveData.TotalPlayerDeaths,
+                        HighestWeaponLevel = saveData.HighestWeaponLevel,
+                        PlayTime = saveData.PlayTime
+                    }
                 };
             }
             catch
@@ -851,25 +861,42 @@ namespace GameLogic.Data
             var settings = new GameSettings
             {
                 Difficulty = saveData.Difficulty,
-                ShowTurnOrderAtStartOfRound = saveData.ShowTurnOrderAtStartOfRound,
-                ShowDetailedCombatLog = saveData.ShowDetailedCombatLog,
-                ShowDamageCalculations = saveData.ShowDamageCalculations,
-                ShowEnemyStatBlock = saveData.ShowEnemyStatBlock,
                 AutoSaveEnabled = saveData.AutoSaveEnabled,
                 AutoSaveIntervalMinutes = saveData.AutoSaveIntervalMinutes,
-                ConfirmFleeAction = saveData.ConfirmFleeAction,
-                ConfirmConsumeItem = saveData.ConfirmConsumeItem,
                 RngAlgorithm = saveData.RngAlgorithm,
-                RngStatisticsTracking = saveData.RngStatisticsTracking,
-                ColoredText = saveData.ColoredText,
-                UseEmojis = saveData.UseEmojis,
-                TextSpeed = saveData.TextSpeed,
-                SoundEffectsEnabled = saveData.SoundEffectsEnabled,
-                SoundEffectsVolume = saveData.SoundEffectsVolume,
-                MusicEnabled = saveData.MusicEnabled,
-                MusicVolume = saveData.MusicVolume
+                RngStatisticsTracking = saveData.RngStatisticsTracking
             };
 
+            return settings;
+        }
+
+        /// <summary>
+        /// The global settings an older save carried (before they moved to their own file,
+        /// 2026-12-16), or null for a newer save that has none. Each one missing keeps its default.
+        /// Used once: when a save is loaded and there is no settings file yet.
+        /// </summary>
+        public static GlobalSettings ReadLegacyGlobalSettings(SaveData saveData)
+        {
+            if (saveData == null) return null;
+            bool any = saveData.ShowTurnOrderAtStartOfRound.HasValue || saveData.ShowDetailedCombatLog.HasValue
+                || saveData.ShowDamageCalculations.HasValue || saveData.ShowEnemyStatBlock.HasValue
+                || saveData.ConfirmFleeAction.HasValue || saveData.ConfirmConsumeItem.HasValue
+                || saveData.TextSpeed.HasValue || saveData.SoundEffectsEnabled.HasValue
+                || saveData.SoundEffectsVolume.HasValue || saveData.MusicEnabled.HasValue || saveData.MusicVolume.HasValue;
+            if (!any) return null;
+
+            var settings = new GlobalSettings();
+            if (saveData.ShowTurnOrderAtStartOfRound.HasValue) settings.ShowTurnOrderAtStartOfRound = saveData.ShowTurnOrderAtStartOfRound.Value;
+            if (saveData.ShowDetailedCombatLog.HasValue) settings.ShowDetailedCombatLog = saveData.ShowDetailedCombatLog.Value;
+            if (saveData.ShowDamageCalculations.HasValue) settings.ShowDamageCalculations = saveData.ShowDamageCalculations.Value;
+            if (saveData.ShowEnemyStatBlock.HasValue) settings.ShowEnemyStatBlock = saveData.ShowEnemyStatBlock.Value;
+            if (saveData.ConfirmFleeAction.HasValue) settings.ConfirmFleeAction = saveData.ConfirmFleeAction.Value;
+            if (saveData.ConfirmConsumeItem.HasValue) settings.ConfirmConsumeItem = saveData.ConfirmConsumeItem.Value;
+            if (saveData.TextSpeed.HasValue) settings.TextSpeed = saveData.TextSpeed.Value;
+            if (saveData.SoundEffectsEnabled.HasValue) settings.SoundEffectsEnabled = saveData.SoundEffectsEnabled.Value;
+            if (saveData.SoundEffectsVolume.HasValue) settings.SoundEffectsVolume = saveData.SoundEffectsVolume.Value;
+            if (saveData.MusicEnabled.HasValue) settings.MusicEnabled = saveData.MusicEnabled.Value;
+            if (saveData.MusicVolume.HasValue) settings.MusicVolume = saveData.MusicVolume.Value;
             return settings;
         }
 
@@ -1063,10 +1090,35 @@ namespace GameLogic.Data
         public TimeSpan PlayTime { get; set; }
         public string FilePath { get; set; }
 
+        /// <summary>
+        /// The final boss was beaten in this save (decided 2026-11-24, built 2026-12-16) - the load
+        /// screen shows a "Completed" marker and the Stats summary. Nothing else unlocks in the MVP.
+        /// TODO-GODOT: the marker and summary on the load screen.
+        /// </summary>
+        public bool IsCompleted { get; set; }
+        public DifficultyLevel Difficulty { get; set; }
+        public int BossesDefeated { get; set; }
+
+        /// <summary>A few headline statistics for the load screen (shown for a completed save).</summary>
+        public SaveStatsSummary Stats { get; set; } = new SaveStatsSummary();
+
         public override string ToString()
         {
-            return $"{SlotName}: {PlayerName} (Lv.{Level}) - {SaveDate:g} - Playtime: {PlayTime:hh\\:mm\\:ss}";
+            string completed = IsCompleted ? " [Completed]" : "";
+            return $"{SlotName}: {PlayerName} (Lv.{Level}){completed} - {SaveDate:g} - Playtime: {PlayTime:hh\\:mm\\:ss}";
         }
+    }
+
+    /// <summary>Headline statistics from a save, for the load screen (SaveFileInfo.Stats - 2026-12-16).</summary>
+    public class SaveStatsSummary
+    {
+        public int BattlesWon { get; set; }
+        public int EnemiesKilled { get; set; }
+        public int BossesDefeated { get; set; }
+        public long GoldEarned { get; set; }
+        public int Deaths { get; set; }
+        public int HighestWeaponLevel { get; set; }
+        public TimeSpan PlayTime { get; set; }
     }
 
     // === Quest Serialization Helper Methods ===

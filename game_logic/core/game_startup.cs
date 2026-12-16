@@ -36,6 +36,8 @@ namespace GameLogic.Core
         public QuestManager QuestManager { get; set; }
         public QuestGiver QuestGiver { get; set; }
         public GameSettings GameSettings { get; set; }
+        /// <summary>The global settings an older save carried (null for a newer save) - GameManager seeds the settings file from them once.</summary>
+        public GlobalSettings LegacyGlobalSettings { get; set; }
         public StatisticsTracker Statistics { get; set; }
         public bool GameCompleted { get; set; }
         /// <summary>The day/night clock (a new game starts at day; a load restores the save's).</summary>
@@ -44,6 +46,8 @@ namespace GameLogic.Core
         /// <summary>Companions who have joined; those declined in a 2026-12-15 save (null in older saves).</summary>
         public List<string> CompanionsMet { get; set; }
         public List<string> CompanionsDeclined { get; set; }
+        /// <summary>Opened chests by ChestId, with what's still in them (empty in older saves).</summary>
+        public Dictionary<string, List<Item>> OpenedChests { get; set; } = new Dictionary<string, List<Item>>();
     }
 
     /// <summary>
@@ -86,14 +90,15 @@ namespace GameLogic.Core
             Ability ability,
             RNGManager rngManager,
             MapManager mapManager,
-            GameSettings gameSettings)
+            GameSettings gameSettings,
+            PlayerGender gender = PlayerGender.Male)
         {
             if (string.IsNullOrWhiteSpace(playerName))
             {
                 playerName = "Hero";
             }
 
-            var player = new Player(playerName);
+            var player = new Player(playerName) { Gender = gender }; // Cosmetic (2026-12-16)
 
             gameSettings.Difficulty = difficulty;
             // The party's max health on this difficulty (Normal 120% ... Unfair 80%); companions
@@ -210,12 +215,16 @@ namespace GameLogic.Core
                 QuestManager = questManager,
                 QuestGiver = questGiver,
                 GameSettings = gameSettings,
+                LegacyGlobalSettings = SaveManager.ReadLegacyGlobalSettings(saveData),
                 Statistics = statistics,
                 GameCompleted = saveData.GameCompleted,
                 DayNight = new DayNightCycle(saveData.IsNight ? DayPhase.Night : DayPhase.Day, saveData.DayNightSecondsLeft),
                 Companions = companions,
                 CompanionsMet = saveData.CompanionsMet,
-                CompanionsDeclined = saveData.CompanionsDeclined
+                CompanionsDeclined = saveData.CompanionsDeclined,
+                OpenedChests = (saveData.OpenedChests ?? new Dictionary<string, List<SerializedItem>>()).ToDictionary(
+                    pair => pair.Key,
+                    pair => (pair.Value ?? new List<SerializedItem>()).Select(SaveManager.DeserializeItem).Where(item => item != null).ToList())
             };
         }
 

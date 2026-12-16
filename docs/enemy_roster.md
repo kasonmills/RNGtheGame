@@ -1,6 +1,6 @@
 # Enemy roster
 
-**Status: final, reviewed 2026-11-24** (drafted 2026-11-23). The stats, level bands, specials, AI patterns, day/night lean and name lists below are approved. All numbers are placeholders, to retune after playtesting. **Built 2026-11-24** (`EnemyRoster` / `StandardEnemy` in `game_logic/entities/enemies/enemy_types/` - see `to_do_list.md` section 3, "The regular enemies rebalanced"). The name lists are built too (2026-11-25, `EnemyNames`). Still open: a real name for "Kingdom B", the spawn lists and group sizes (with the map), and the leftovers in section 1 ("Enemy roster leftovers").
+**Status: final, reviewed 2026-11-24** (drafted 2026-11-23). The stats, level bands, specials, AI patterns, day/night lean and name lists below are approved. All numbers are placeholders, to retune after playtesting. **Built 2026-11-24** (`EnemyRoster` / `StandardEnemy` in `game_logic/entities/enemies/enemy_types/` - see `to_do_list.md` section 3, "The regular enemies rebalanced"). The name lists are built too (2026-11-25, `EnemyNames`). Still open: a real name for "Kingdom B", the spawn lists and the group mixing (with the map), and the leftovers in section 1 ("Enemy roster leftovers"). The group sizes are built (2026-12-16, `World.EncounterSize`).
 
 **Decided so far (2026-11-23)**
 - **Goblin, Bandit and Dragon stay.** The Dragon becomes a rare late-game enemy found only in one or two mountain areas, never a random 5% roll.

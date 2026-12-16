@@ -580,5 +580,54 @@ namespace GameLogic.Tests
         }
 
         #endregion
+
+        #region The load screen: completed marker and statistics (2026-12-16)
+
+        [Fact]
+        public void GetSaveFileInfo_ACompletedSave_HasTheMarkerAndItsStats()
+        {
+            var saveData = SaveManager.CreateSaveData(CreateTestPlayer("Winner"), gameCompleted: true);
+            saveData.BattlesWon = 12;
+            saveData.EnemiesKilled = 40;
+            saveData.TotalGoldEarned = 900;
+            Assert.True(SaveManager.WriteSaveData(saveData, "done_save", out string error), error);
+
+            var info = SaveManager.GetSaveFileInfo("done_save");
+
+            Assert.True(info.IsCompleted);
+            Assert.Contains("[Completed]", info.ToString());
+            Assert.Equal(12, info.Stats.BattlesWon);
+            Assert.Equal(40, info.Stats.EnemiesKilled);
+            Assert.Equal(900, info.Stats.GoldEarned);
+        }
+
+        [Fact]
+        public void GetSaveFileInfo_AnUnfinishedSave_HasNoMarker()
+        {
+            SaveManager.SaveGame(CreateTestPlayer(), "test_save");
+
+            var info = SaveManager.GetSaveFileInfo("test_save");
+
+            Assert.False(info.IsCompleted);
+            Assert.DoesNotContain("[Completed]", info.ToString());
+        }
+
+        [Fact]
+        public void GetSaveSlots_ListsEverySave_NewestFirst_AndNotTheSettingsFile()
+        {
+            var older = SaveManager.CreateSaveData(CreateTestPlayer("Older"));
+            older.SaveDate = new DateTime(2026, 1, 1);
+            var newer = SaveManager.CreateSaveData(CreateTestPlayer("Newer"));
+            newer.SaveDate = new DateTime(2026, 6, 1);
+            SaveManager.WriteSaveData(older, "slot_a", out _);
+            SaveManager.WriteSaveData(newer, "slot_b", out _);
+            GlobalSettingsStore.Save(new GameLogic.Systems.GlobalSettings(), out _);
+
+            var slots = new GameLogic.Core.GameManager().GetSaveSlots();
+
+            Assert.Equal(new[] { "slot_b", "slot_a" }, slots.ConvertAll(s => s.SlotName));
+        }
+
+        #endregion
     }
 }
