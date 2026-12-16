@@ -170,8 +170,9 @@ namespace GameLogic.Data
         // Every recruited companion, fighting or benched (in roster order)
         public List<SerializedCompanion> Companions { get; set; }
 
-        // Companions the story has offered (recruited or declined) and those turned down, by class
-        // name (Phase 7 step 7). Null in older saves - then the roster counts as met.
+        // Companions who have joined, by class name (Phase 7 step 7). Null in older saves - then the
+        // roster counts as met. CompanionsDeclined is only read, from saves made under the 2026-12-15
+        // decline rule (since removed): those companions are offered again.
         public List<string> CompanionsMet { get; set; }
         public List<string> CompanionsDeclined { get; set; }
 

@@ -105,9 +105,8 @@ namespace GameLogic.Data
                         saveData.Companions.Add(SerializeCompanion(companion));
                     }
 
-                    // Who the story has offered, and who was turned down (Phase 7 step 7)
+                    // Who has joined (Phase 7 step 7). CompanionsDeclined is no longer written - nobody can be turned down (2026-12-16)
                     saveData.CompanionsMet = party.Recruitment.Met.ToList();
-                    saveData.CompanionsDeclined = party.Recruitment.Declined.ToList();
                 }
 
                 // Save boss progression data

@@ -69,7 +69,7 @@ RNGtheGame/
 │   │           ├── companion_felicity.cs    # Felicity, the Healer (reworked from the Healer)
 │   │           ├── companion_boon.cs        # Boon, the Sharpshooter (reworked from the Ranger)
 │   │           ├── companion_fluke.cs       # Fluke, the luck wizard (Lucky Aura, luck spells)
-│   │           ├── companion_recruitment.cs # The story's companion offers: order, who's required, met and declined
+│   │           ├── companion_recruitment.cs # The story's companion offers: order and who has joined
 │   │           └── party_manager.cs     # Party roster and size rules
 │   │
 │   ├── combat/
@@ -256,7 +256,7 @@ RNGtheGame/
 │   ├── ChanceFormTests.cs               # Chance's human form: the unlock, the 20% switch, cat gear doing nothing, saving
 │   ├── FieryTests.cs                    # Fiery: her spells, anger, wild magic, backfires, anger damage, auto choices
 │   ├── FlukeTests.cs                    # Fluke: the Lucky Aura, his luck spells, the fizzle-or-backfire gamble, attacking on auto
-│   ├── RecruitmentTests.cs              # Companion offers in story order, declines, recruiting later, Chance and Risk required, late-recruit ability levels, saving
+│   ├── RecruitmentTests.cs              # Companion offers in story order (everyone joins), join level, late-recruit ability levels, saving and older saves
 │   ├── QuestCoreTests.cs                # Main/Side, the Locked state and story-order unlocking, saved reward items
 │   ├── NpcUnlockQuestTests.cs           # Locked NPCs, the three unlock quests, their thank-yous, her shop, saving
 │   ├── EnchantingTests.cs               # Enchant tiers and strengths, the apprentice's steps, enchanting, effects in a fight, saving
