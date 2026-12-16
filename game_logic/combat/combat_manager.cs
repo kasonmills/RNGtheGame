@@ -102,6 +102,7 @@ namespace GameLogic.Combat
         // This fight's special rules (FightRules.Normal unless StartCombat was given others)
         private FightRules _rules = FightRules.Normal;
         private bool _partySurrendered;
+        private bool _freeReviveUsed; // FightRules.PlayerGetsOneRevive - the tutorial's one revive is spent
 
         /// <summary>The current (or last) fight's rules.</summary>
         public FightRules Rules => _rules;
@@ -357,6 +358,7 @@ namespace GameLogic.Combat
         {
             _rules = rules ?? FightRules.Normal;
             _partySurrendered = false;
+            _freeReviveUsed = false;
             _player = player;
             // A copy, so enemies joining mid-fight don't change the caller's list.
             // (The empty fallback is only for a caller that passes none.)
@@ -1595,6 +1597,14 @@ namespace GameLogic.Combat
                 return true;
             }
 
+            // The tutorial: after the one free revive, the player going down again loses
+            // (decided 2026-11-23), even with a companion still standing
+            if (_rules.PlayerGetsOneRevive && _freeReviveUsed && !_player.IsAlive())
+            {
+                EndCombat(CombatOutcome.Lost);
+                return true;
+            }
+
             return false;
         }
 
@@ -2090,6 +2100,9 @@ namespace GameLogic.Combat
                     Log($"{target.Name}'s shield shatters!");
                 }
             }
+
+            // A boss whose hide changes each hit (Skarn's Thick Hide), after the shield
+            result.FinalDamage = ApplyDamageTakenMechanic(target, result.FinalDamage);
 
             Raise(new CombatEvent
             {
@@ -3002,6 +3015,9 @@ namespace GameLogic.Combat
                 }
             }
 
+            // A boss whose hide changes each hit (Skarn's Thick Hide)
+            result.FinalDamage = ApplyDamageTakenMechanic(target, result.FinalDamage);
+
             Raise(new CombatEvent
             {
                 Type = CombatEventType.AttackLanded,
@@ -3371,6 +3387,11 @@ namespace GameLogic.Combat
                     _defendingEntities.Remove(entity);
                     Log($"{entity.Name} is down!");
                     Raise(CombatEventType.Defeated, target: entity);
+
+                    if (entity == _player)
+                    {
+                        TryFreeReviveOfPlayer(); // The tutorial: Chance revives the player once
+                    }
                 }
             }
         }
@@ -3572,10 +3593,13 @@ namespace GameLogic.Combat
 
                 int xp = CalculateXPReward(enemy);
 
-                // Roll for loot (gold + items) from the unified loot table system
+                // Items from the unified loot table system. Gold is the enemy's own guaranteed
+                // GoldValue (built 2026-12-16 - the loot roll's gold is ignored, but still rolled
+                // so the random numbers after it stay the same); the fight's tier goes on top below.
                 var lootTable = Progression.LootTableTemplates.CreateForEnemyType(enemy.Type);
+                lootTable.FavouredComponentGroup = (enemy as StandardEnemy)?.Profile.FavouredComponentGroup; // Bugs from spiders and beetles, mushrooms from Fungusoars
                 var loot = lootGenerator.GenerateLoot(lootTable, _player.Level, areaLevel: enemy.Level);
-                int gold = loot.Gold;
+                int gold = Math.Max(0, enemy.GoldValue);
 
                 // Night enemies pay +20% (DayNightCycle.MakeNightEnemy)
                 if (enemy.RewardMultiplier != 1.0)
@@ -3627,20 +3651,22 @@ namespace GameLogic.Combat
                 }
             }
 
-            // One random tier for the fight's XP, for the whole party (decided 2026-11-19)
+            // One random tier for the fight's XP and gold, for the whole party (decided 2026-11-19;
+            // gold too since 2026-12-16 - the "random extra" on the guaranteed gold)
             var (xpTier, xpBonusPercent) = Progression.LevelingSystem.RollXPTier(_rngManager);
             result.ExperienceTier = xpTier;
             result.ExperienceBonusPercent = xpBonusPercent;
-            if (totalXP > 0 && xpBonusPercent > 0)
+            if ((totalXP > 0 || totalGold > 0) && xpBonusPercent > 0)
             {
                 totalXP = (int)Math.Round(totalXP * (1 + xpBonusPercent / 100.0));
+                totalGold = (int)Math.Round(totalGold * (1 + xpBonusPercent / 100.0));
                 string label = xpTier switch
                 {
                     Progression.XPRewardTier.Lucky => "Lucky! ",
                     Progression.XPRewardTier.GoodFight => "Good fight! ",
                     _ => ""
                 };
-                Log($"\n{label}+{xpBonusPercent}% XP");
+                Log($"\n{label}+{xpBonusPercent}% XP and gold");
             }
 
             // Harder difficulties pay more XP and gold (Normal pays less XP)
@@ -3728,6 +3754,44 @@ namespace GameLogic.Combat
 
             // Notify all shops that a combat encounter occurred (for restock tracking)
             Entities.NPCs.ShopKeeper.NotifyAllShopsOfCombat();
+        }
+
+        /// <summary>
+        /// A hit landing on a boss whose mechanic changes the damage it takes (Skarn's Thick
+        /// Hide - IDamageTakenMechanic). Anyone else, or a hit of 0, is left as it is.
+        /// </summary>
+        private int ApplyDamageTakenMechanic(Entity target, int damage)
+        {
+            if (damage <= 0 || !(target is BossEnemy boss) || !(boss.Mechanic is IDamageTakenMechanic mechanic))
+            {
+                return damage;
+            }
+
+            int changed = Math.Max(0, mechanic.ModifyHitDamage(boss, damage, _rngManager, out string message));
+            if (message != null)
+            {
+                Log(message);
+            }
+            return changed;
+        }
+
+        /// <summary>
+        /// The player just went down. With FightRules.PlayerGetsOneRevive (the tutorial - decided
+        /// 2026-11-23), the first time it happens a companion still standing revives them at
+        /// half health with a short line, and the fight goes on. True if they were revived.
+        /// </summary>
+        private bool TryFreeReviveOfPlayer()
+        {
+            if (!_rules.PlayerGetsOneRevive || _freeReviveUsed || _player.IsAlive()) return false;
+
+            var reviver = _party.FirstOrDefault(member => member != _player && member.IsAlive());
+            if (reviver == null) return false;
+
+            _freeReviveUsed = true;
+            _player.Health = Math.Max(1, _player.MaxHealth / 2);
+            Log($"{reviver.Name} won't let you fall here - you're pulled back to your feet!");
+            Raise(CombatEventType.Revived, actor: reviver, target: _player, amount: _player.Health);
+            return true;
         }
 
         /// <summary>

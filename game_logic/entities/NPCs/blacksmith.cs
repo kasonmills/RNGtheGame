@@ -298,9 +298,13 @@ namespace GameLogic.Entities.NPCs
         }
 
         /// <summary>
-        /// Upgrade a weapon (handles payment and upgrade)
+        /// Upgrade a weapon (handles payment and upgrade) on the path the player chose from
+        /// Weapon.GetUpgradeOptions (the three-way choice, wired 2026-12-16). Balanced (+1 min
+        /// and max) is only the default for callers that don't offer the choice.
+        /// TODO-GODOT: the blacksmith screen shows the three options and passes the pick.
         /// </summary>
-        public bool UpgradeWeapon(Player.Player player, Weapon weapon)
+        public bool UpgradeWeapon(Player.Player player, Weapon weapon,
+            WeaponUpgradePath path = WeaponUpgradePath.Balanced, Systems.RNGManager rng = null)
         {
             // Check if weapon can be upgraded
             if (!weapon.ReadyForUpgrade)
@@ -337,7 +341,7 @@ namespace GameLogic.Entities.NPCs
             GameLog.Write("*CLANG* *CLANG* *CLANG*");
             Speak("Let me work my magic...");
 
-            weapon.CompleteUpgrade();
+            weapon.CompleteUpgrade(path, rng ?? new Systems.RNGManager());
 
             Speak($"Done! Your {weapon.Name} is now +{weapon.Level}!");
             WeaponUpgraded?.Invoke(weapon);

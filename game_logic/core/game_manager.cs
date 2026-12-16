@@ -435,8 +435,18 @@ namespace GameLogic.Core
         /// </summary>
         public void RecruitStarterCompanion()
         {
+            // A replayed tutorial (IsReplayingTutorial) comes back through FinishIntro - he's already in
+            if (_partyManager.RecruitedCompanions.Any(c => c is Entities.NPCs.Companions.CompanionChance)) return;
             _partyManager.RecruitCompanion(_player, _tutorialManager.GetStarterCompanion());
         }
+
+        /// <summary>
+        /// True after the tutorial fight was lost (decided 2026-11-23: a loss replays it rather
+        /// than Game Over). The game is back in Cutscene with the party healed.
+        /// TODO-GODOT: show just the encounter text (TutorialManager.GetEncounterIntroText), not
+        /// the whole intro, then call FinishIntro() to fight again. Cleared when the fight starts.
+        /// </summary>
+        public bool IsReplayingTutorial { get; private set; }
 
         /// <summary>
         /// Begin the tutorial's first boss fight (Skarn, the Eagle Bear). The game goes into
@@ -452,8 +462,13 @@ namespace GameLogic.Core
             var eagleBear = _tutorialManager.CreateEagleBearEncounter(_bossManager);
 
             // A new player starts with no items, so give one for the tutorial's "use an item"
-            // step (core/ to-do 1, decided 2026-10-13)
-            _player.Inventory.AddItem(Items.ItemDatabase.GetConsumable("honey drop")); // Was a Minor Health Potion (sweets - 2026-12-02)
+            // step (core/ to-do 1, decided 2026-10-13) - unless a replay still has it
+            var honeyDrop = Items.ItemDatabase.GetConsumable("honey drop"); // Was a Minor Health Potion (sweets - 2026-12-02)
+            if (!_player.Inventory.GetConsumables().Any(c => c.Name == honeyDrop.Name && c.Quantity > 0))
+            {
+                _player.Inventory.AddItem(honeyDrop);
+            }
+            IsReplayingTutorial = false;
 
             ChangeState(GameState.Combat);
             PushState(GameState.Tutorial);
@@ -481,15 +496,21 @@ namespace GameLogic.Core
                 }
 
                 // Tutorial complete (or lost) - the tutorial refuses Flee, so only win/lose happen.
-                // Only a win finishes it; after a loss the player must play it again.
+                // Only a win finishes it; a loss replays it (decided 2026-11-23 - not Game Over):
+                // the party is healed and the game goes back to the Cutscene before the fight.
                 if (result.Outcome == CombatOutcome.Won)
                 {
                     _tutorialCompleted = true;
                     _questManager?.NotifyBossDefeated(eagleBear.BossId);
                     _questManager?.UpdateBossQuestVisibility(_bossManager); // The next boss's quest shows now
+                    ChangeState(GameState.Playing);
                 }
-
-                ChangeState(result.Outcome == CombatOutcome.Lost ? GameState.GameOver : GameState.Playing);
+                else
+                {
+                    HealPartyForTutorialReplay();
+                    IsReplayingTutorial = true;
+                    ChangeState(GameState.Cutscene);
+                }
             }
 
             _tutorialManager.ActionLessonsFinished += OnLessonsFinished;
@@ -499,7 +520,18 @@ namespace GameLogic.Core
             // Hard numbers on Difficult and Unfair. The party's max health stays the save's own.
             _combatManager.Difficulty = DifficultyScaler.GetTutorialDifficulty(_gameSettings.Difficulty);
 
-            _combatManager.StartCombat(_player, new List<Entities.Enemies.EnemyBase> { eagleBear }, _partyManager.RecruitedCompanions, _bossManager);
+            // Chance revives the player once; a second fall loses (FightRules.Tutorial)
+            _combatManager.StartCombat(_player, new List<Entities.Enemies.EnemyBase> { eagleBear }, _partyManager.RecruitedCompanions, _bossManager, FightRules.Tutorial);
+        }
+
+        /// <summary>Before a replayed tutorial fight: the player and companions back to full, no effects left over.</summary>
+        private void HealPartyForTutorialReplay()
+        {
+            foreach (var member in new List<Entities.Entity> { _player }.Concat(_partyManager.RecruitedCompanions))
+            {
+                member.ActiveEffects.Clear();
+                member.Health = member.MaxHealth;
+            }
         }
 
         /// <summary>

@@ -5670,15 +5670,34 @@ namespace GameLogic.Items
         /// rarity is used (then the nearest higher). No rarity = any component.
         /// soldBy limits the pick to the components that trader sells (a shop's stock).
         /// </summary>
-        public static SpellComponent GetRandomSpellComponent(Random rng, ItemRarity? rarity = null, ComponentTrader? soldBy = null)
+        public static SpellComponent GetRandomSpellComponent(Random rng, ItemRarity? rarity = null, ComponentTrader? soldBy = null,
+            SpellComponentGroup? favoured = null)
         {
             var pool = SpellComponent.GetAllTypes(soldBy);
             if (pool.Count == 0)
                 throw new ArgumentException("No spell components available to generate.");
 
             pool = NearestRarity(pool, SpellComponent.GetRarity, rarity);
+
+            // An enemy's own group counts twice (spiders and beetles: bugs; Fungusoars:
+            // mushrooms - built 2026-12-16). Only when that group is in this rarity's pool;
+            // otherwise the pick is exactly as before.
+            if (favoured != null && pool.Any(type => SpellComponent.GetGroup(type) == favoured))
+            {
+                int Weight(SpellComponentType type) => SpellComponent.GetGroup(type) == favoured ? FavouredComponentWeight : 1;
+                int roll = rng.Next(pool.Sum(Weight));
+                foreach (var type in pool)
+                {
+                    roll -= Weight(type);
+                    if (roll < 0) return new SpellComponent(type);
+                }
+            }
+
             return new SpellComponent(pool[rng.Next(pool.Count)]);
         }
+
+        /// <summary>How much more likely an enemy's favoured component group is to drop (decided 2026-11-24: 2x).</summary>
+        public const int FavouredComponentWeight = 2;
 
         /// <summary>
         /// The items of the wanted rarity; if there are none, the nearest lower rarity that has

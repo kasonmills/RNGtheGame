@@ -53,7 +53,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
             Speed = 14 + (Level / 3);
 
             XPValue = Level * 20;
-            GoldValue = Level * 4;
+            GoldValue = StandardEnemy.StandardGoldAtLevel(Level); // A regular enemy's gold (2026-12-16 - was level x 4, unused)
         }
 
         public override string GetDescription()

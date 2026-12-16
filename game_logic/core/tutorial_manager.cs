@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using GameLogic.Combat;
 using GameLogic.Entities;
 using GameLogic.Entities.NPCs.Companions;
@@ -29,6 +30,13 @@ namespace GameLogic.Core
         };
 
         private readonly HashSet<ActionType> _usedActionTypes = new HashSet<ActionType>();
+
+        /// <summary>
+        /// The potion step comes after Skarn's first hit on the player (decided 2026-11-23), so
+        /// using it has a visible effect. Latched the first time the player is below full health
+        /// at their turn (only Skarn hurts them here), so healing back to full doesn't re-block it.
+        /// </summary>
+        private bool _playerHasBeenHit;
 
         /// <summary>
         /// Fired for tutorial-specific narration (rejected repeats, "you're on your own now").
@@ -85,6 +93,7 @@ namespace GameLogic.Core
         public Entities.Enemies.Bosses.BossEnemy CreateEagleBearEncounter(Entities.Enemies.Bosses.BossManager bossManager)
         {
             _usedActionTypes.Clear();
+            _playerHasBeenHit = false;
             return bossManager.GetBoss("skarn_eagle_bear");
         }
 
@@ -107,7 +116,23 @@ namespace GameLogic.Core
 
             bool isPlayersAction = action.Actor is Entities.Player.Player;
 
-            if (isPlayersAction && IsTeachingActions && _usedActionTypes.Contains(action.Type))
+            if (isPlayersAction && action.Actor.Health < action.Actor.MaxHealth)
+            {
+                _playerHasBeenHit = true;
+            }
+
+            // The potion step waits for Skarn's first hit, so the heal shows
+            if (isPlayersAction && IsTeachingActions && action.Type == ActionType.UseItem && !_playerHasBeenHit)
+            {
+                TutorialMessage?.Invoke("Save your Honey Drop until you're hurt - then you'll see what it does.");
+                return false;
+            }
+
+            // Repeats wait until every action is tried - except while the potion is the only one
+            // left and still waiting for that first hit (otherwise there'd be nothing to do)
+            bool onlyWaitingForTheHit = !_playerHasBeenHit
+                && RequiredActionTypes.Where(type => !_usedActionTypes.Contains(type)).All(type => type == ActionType.UseItem);
+            if (isPlayersAction && IsTeachingActions && _usedActionTypes.Contains(action.Type) && !onlyWaitingForTheHit)
             {
                 TutorialMessage?.Invoke($"Try a different action first - you haven't tested everything yet!");
                 return false;

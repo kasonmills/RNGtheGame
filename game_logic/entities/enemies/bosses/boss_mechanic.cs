@@ -166,6 +166,18 @@ namespace GameLogic.Entities.Enemies.Bosses
     }
 
     /// <summary>
+    /// Optional, for a boss whose body changes the damage of each hit it takes (Skarn's Thick
+    /// Hide - decided 2026-12-01). A boss mechanic implements this next to IBossMechanic.
+    /// Called once per hit that lands on the boss - weapon attacks and damage spells - after
+    /// defense, Defend, multipliers and a shield, before the damage is dealt. Not called for
+    /// effect ticks (poison, burn). Return the new damage; `message`, if non-null, is logged.
+    /// </summary>
+    public interface IDamageTakenMechanic
+    {
+        int ModifyHitDamage(BossEnemy self, int damage, RNGManager rng, out string message);
+    }
+
+    /// <summary>
     /// What a boss can see and do outside its own DecideAction (IReactiveMechanic,
     /// IEndOfRoundTurnMechanic). Built by CombatManager.
     /// </summary>
@@ -227,8 +239,35 @@ namespace GameLogic.Entities.Enemies.Bosses
     ///   attack (telegraph, then a big hit).
     /// All percentages/numbers here are a first-pass balance choice - easy to retune.
     /// </summary>
-    public class EagleBearMechanic : IBossMechanic
+    public class EagleBearMechanic : IBossMechanic, IDamageTakenMechanic
     {
+        /// <summary>
+        /// Thick Hide (decided 2026-12-01): the part of one hit above this is halved, rounded
+        /// by chance - so Chance's big rolls are blunted (100 → 60) while the player's hits
+        /// (about 4-18 at level 1) pass untouched. Same on every difficulty.
+        /// </summary>
+        public const int ThickHideThreshold = 20;
+
+        /// <summary>
+        /// Thick Hide. Rolls only when the part above the threshold is odd (the half point is
+        /// rounded up or down by chance), so a hit of 20 or less uses no random number.
+        /// </summary>
+        public int ModifyHitDamage(BossEnemy self, int damage, RNGManager rng, out string message)
+        {
+            message = null;
+            if (damage <= ThickHideThreshold) return damage;
+
+            int excess = damage - ThickHideThreshold;
+            int kept = excess / 2;
+            if (excess % 2 == 1 && rng.Roll(1, 2) == 1)
+            {
+                kept++; // Rounded by chance
+            }
+
+            message = $"The blow glances off {self.Name}'s thick hide!";
+            return ThickHideThreshold + kept;
+        }
+
         private int _grappleTurnsRemaining;
         private Entity _grappledTarget;
         private bool _isCharging;

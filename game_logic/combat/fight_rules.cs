@@ -27,6 +27,13 @@ namespace GameLogic.Combat
         public bool ReviveOnWin { get; init; } = true;
 
         /// <summary>
+        /// The tutorial (decided 2026-11-23): the first time the player goes down, a companion
+        /// still standing revives them at half health and the fight goes on; the player going
+        /// down a second time loses the fight, even with a companion still standing.
+        /// </summary>
+        public bool PlayerGetsOneRevive { get; init; }
+
+        /// <summary>
         /// The companions passed to StartCombat are the fighters, as given (up to 3, the ones
         /// still standing), whether or not they are in the party; nobody sits out for half XP.
         /// For a lineup picked before the fight (the army camp).
@@ -48,6 +55,9 @@ namespace GameLogic.Combat
 
         /// <summary>A normal fight.</summary>
         public static FightRules Normal => new FightRules();
+
+        /// <summary>The tutorial's Skarn fight: normal, except the player gets one revive.</summary>
+        public static FightRules Tutorial => new FightRules { PlayerGetsOneRevive = true };
 
         /// <summary>
         /// One wave of the army camp challenge: no Flee (Surrender instead), no items, the

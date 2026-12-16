@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameLogic.Systems;
 
 namespace GameLogic.Items
@@ -28,6 +29,37 @@ namespace GameLogic.Items
         ShiftDamageRange,   // Shifts entire range up by 1 (both min and max increase)
         IncreaseMaxDamage,  // Increases maximum damage by 1-3 (widens damage range, higher ceiling)
         Balanced            // Balanced upgrade (used as default)
+    }
+
+    /// <summary>
+    /// One of the blacksmith's upgrade choices for a weapon (Weapon.GetUpgradeOptions). The
+    /// damage after the upgrade: min from MinLow to MinHigh and max from MaxLow to MaxHigh (the
+    /// same number when the path doesn't roll).
+    /// </summary>
+    public class WeaponUpgradeOption
+    {
+        public WeaponUpgradePath Path { get; }
+        public string Name { get; }
+        public string Description { get; }
+        public int MinLow { get; }
+        public int MinHigh { get; }
+        public int MaxLow { get; }
+        public int MaxHigh { get; }
+
+        /// <summary>"12-20" or "12~13-20" - the range after the upgrade, for the button.</summary>
+        public string ResultText =>
+            $"{(MinLow == MinHigh ? $"{MinLow}" : $"{MinLow}~{MinHigh}")}-{(MaxLow == MaxHigh ? $"{MaxLow}" : $"{MaxLow}~{MaxHigh}")}";
+
+        public WeaponUpgradeOption(WeaponUpgradePath path, string name, string description, int minLow, int minHigh, int maxLow, int maxHigh)
+        {
+            Path = path;
+            Name = name;
+            Description = description;
+            MinLow = minLow;
+            MinHigh = minHigh;
+            MaxLow = maxLow;
+            MaxHigh = maxHigh;
+        }
     }
 
     /// <summary>
@@ -323,6 +355,32 @@ namespace GameLogic.Items
                 var path = paths[rng.Next(paths.Length)];
                 ApplyPathStats(path, (min, max) => rng.Next(min, max + 1));
             }
+        }
+
+        /// <summary>
+        /// The blacksmith's three upgrade choices for this weapon, as data for the choice screen
+        /// (built 2026-12-16 - replaces the console menu, GetPlayerUpgradeChoice below): each
+        /// path with its name, what it does, and the damage range it gives. A path that rolls
+        /// shows its lowest and highest result. Pass the chosen Path to Blacksmith.UpgradeWeapon.
+        /// </summary>
+        public List<WeaponUpgradeOption> GetUpgradeOptions()
+        {
+            var minRange = MinDamageUpgradeRange;
+            var shift = DamageShiftRange;
+            var maxRange = MaxDamageUpgradeRange;
+
+            return new List<WeaponUpgradeOption>
+            {
+                new WeaponUpgradeOption(WeaponUpgradePath.IncreaseMinDamage, "Raise Minimum Damage",
+                    "More consistent damage - narrows the range.",
+                    MinDamage + minRange.min, MinDamage + minRange.max, MaxDamage, MaxDamage),
+                new WeaponUpgradeOption(WeaponUpgradePath.ShiftDamageRange, "Shift Damage Range",
+                    "A steady all-round upgrade - moves the whole range up.",
+                    MinDamage + shift.minShift, MinDamage + shift.minShift, MaxDamage + shift.maxShift, MaxDamage + shift.maxShift),
+                new WeaponUpgradeOption(WeaponUpgradePath.IncreaseMaxDamage, "Raise Maximum Damage",
+                    "A higher ceiling - widens the range.",
+                    MinDamage, MinDamage, MaxDamage + maxRange.min, MaxDamage + maxRange.max)
+            };
         }
 
         /// <summary>

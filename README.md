@@ -257,6 +257,8 @@ RNGtheGame/
 │   ├── FieryTests.cs                    # Fiery: her spells, anger, wild magic, backfires, anger damage, auto choices
 │   ├── FlukeTests.cs                    # Fluke: the Lucky Aura, his luck spells, the fizzle-or-backfire gamble, attacking on auto
 │   ├── RecruitmentTests.cs              # Companion offers in story order (everyone joins), join level, late-recruit ability levels, saving and older saves
+│   ├── TutorialPassTests.cs             # The tutorial pass: Skarn's Thick Hide, Chance's one revive, a lost tutorial replayed, the potion step
+│   ├── EconomyTests.cs                  # Guaranteed fight gold and its bonus tier, component favour, selling components, the upgrade choice
 │   ├── QuestCoreTests.cs                # Main/Side, the Locked state and story-order unlocking, saved reward items
 │   ├── NpcUnlockQuestTests.cs           # Locked NPCs, the three unlock quests, their thank-yous, her shop, saving
 │   ├── EnchantingTests.cs               # Enchant tiers and strengths, the apprentice's steps, enchanting, effects in a fight, saving

@@ -137,9 +137,11 @@ namespace GameLogic.Entities.Enemies.Bosses
             MaxDamage = _baseMaxDamage;
             Defense = _baseDefense;
 
-            // Boss rewards - not used by fight rewards yet (fight XP is rolled from the level and
-            // gold comes from the loot table). Left for the XP rework.
-            GoldValue = 100 + (level * 25);
+            // Boss gold - what the fight always pays (built 2026-12-16): today's boss-loot average
+            // (100-300 + level), so boss gold stays where it was. The fight's bonus tier goes on
+            // top. Placeholder to retune. XPValue isn't what a fight pays - fight XP is
+            // LevelingSystem.EnemyBaseXP (a boss pays 6x - built 2026-12-04).
+            GoldValue = 200 + (3 * level) / 4;
             XPValue = 200 + (level * 50);
         }
 

@@ -30,6 +30,12 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
         /// <summary>Multiplier on the standard XP (and gold) for its level.</summary>
         public double XPWeight { get; init; } = 1.0;
 
+        /// <summary>
+        /// The component group it drops at 2x weight (decided 2026-11-24: spiders and beetles
+        /// bugs, Fungusoars mushrooms; built 2026-12-16). Null = no favour.
+        /// </summary>
+        public Items.SpellComponentGroup? FavouredComponentGroup { get; init; }
+
         /// <summary>How likely it is to notice and charge the player in the overworld (0-100).</summary>
         public int Aggression { get; init; } = 50;
 
@@ -74,11 +80,21 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
         public const int StandardCritChance = 5;
 
         /// <summary>
-        /// Base XP and gold per level for a weight-1 enemy - placeholders until the XP rework
-        /// (to-do section 1) sets the real base reward.
+        /// XPValue per level for a weight-1 enemy. Not what a fight pays - fight XP is
+        /// LevelingSystem.EnemyBaseXP (10 x level, built 2026-12-04). Kept for display.
         /// </summary>
         public const int StandardXPPerLevel = 50;
-        public const int StandardGoldPerLevel = 12;
+
+        /// <summary>
+        /// The gold a weight-1 enemy always pays (built 2026-12-16): StandardGoldBase + level / 2,
+        /// times its XP weight - today's average from the old loot roll (5-15 + level, with a 30%
+        /// chance of nothing), so the economy stays where it was. The fight's bonus tier goes on
+        /// top. Placeholders to retune.
+        /// </summary>
+        public const int StandardGoldBase = 7;
+
+        /// <summary>A weight-1 enemy's gold at this level, before its weight.</summary>
+        public static int StandardGoldAtLevel(int level) => StandardGoldBase + Math.Max(0, level) / 2;
 
         public EnemyProfile Profile { get; }
 
@@ -126,7 +142,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
             AggressionLevel = Profile.Aggression;
 
             XPValue = Math.Max(1, Scale(StandardXPPerLevel * Level, Profile.XPWeight));
-            GoldValue = Math.Max(0, Scale(StandardGoldPerLevel * Level, Profile.XPWeight));
+            GoldValue = Math.Max(0, Scale(StandardGoldAtLevel(Level), Profile.XPWeight));
         }
 
         /// <summary>A standard number times a multiplier, rounded to the nearest whole number.</summary>

@@ -11,8 +11,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
     /// multipliers (StandardEnemy). All numbers are placeholders, to retune after playtesting.
     ///
     /// Not here yet (their own to-do items): level bands and group sizes (the spawn lists and the
-    /// encounter-size roll, with the fixed map), the day/night lean, component
-    /// drop weights (spiders, beetles and Fungusoars favour their own group), and back-row
+    /// encounter-size roll, with the fixed map), the day/night lean, and back-row
     /// combat (IsBackRow is set, rows aren't built).
     /// </summary>
     public static class EnemyRoster
@@ -101,7 +100,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile Spider = new EnemyProfile
         {
-            Name = "Spider", Family = Bugs,
+            Name = "Spider", Family = Bugs, FavouredComponentGroup = Items.SpellComponentGroup.Bugs,
             Description = "A venomous, skittering hunter",
             Health = 0.8, Damage = 0.9, Defense = 0.5, SpeedBonus = 2,
             Accuracy = 80, CritChance = 10, XPWeight = 1.0, Aggression = 45,
@@ -112,7 +111,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile GiantBeetle = new EnemyProfile
         {
-            Name = "Giant Beetle", Family = Bugs,
+            Name = "Giant Beetle", Family = Bugs, FavouredComponentGroup = Items.SpellComponentGroup.Bugs,
             Description = "A heavily armored bug - piercing bolts and spells get through",
             Health = 1.8, Damage = 1.0, Defense = 2.5, SpeedBonus = -3,
             Accuracy = 70, CritChance = 5, XPWeight = 1.5, Aggression = 35,
@@ -122,7 +121,7 @@ namespace GameLogic.Entities.Enemies.EnemyTypes
 
         public static readonly EnemyProfile Fungusoar = new EnemyProfile
         {
-            Name = "Fungusoar", Family = Fungusoars,
+            Name = "Fungusoar", Family = Fungusoars, FavouredComponentGroup = Items.SpellComponentGroup.Mushrooms,
             Description = "A mushroom dinosaur with a roar full of spores",
             Health = 2.5, Damage = 1.3, Defense = 1.0, SpeedBonus = -2,
             Accuracy = 70, CritChance = 5, XPWeight = 2.0, Aggression = 55,

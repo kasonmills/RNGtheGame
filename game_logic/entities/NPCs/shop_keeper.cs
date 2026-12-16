@@ -438,6 +438,39 @@ namespace GameLogic.Entities.NPCs
         }
 
         /// <summary>
+        /// Sell components from the player's pouch (built 2026-12-16 - the pouch is separate from
+        /// the bag, so SellItem can't reach them). Pays the normal sell price for each one (one
+        /// small haggle roll for the lot). They don't go into the shop's stock - a shop only
+        /// stocks the components it sells. False with a message for a bad amount or not enough.
+        /// TODO-GODOT: a "Sell components" list on the shop screen (Pouch.Stacks, an amount picker).
+        /// </summary>
+        public bool SellComponent(Player.Player player, SpellComponentType type, int amount, out string message)
+        {
+            if (amount <= 0)
+            {
+                message = "Sell how many?";
+                return false;
+            }
+            if (!player.Inventory.Pouch.Has(type, amount))
+            {
+                message = $"You don't have {amount} {SpellComponent.GetName(type)}.";
+                return false;
+            }
+
+            var sold = new SpellComponent(type, amount);
+            int pricePerOne = CalculateSellPrice(sold, _rng);
+            int total = pricePerOne * amount;
+
+            player.Inventory.Pouch.Remove(type, amount);
+            player.AddGold(total);
+
+            message = $"Sold {amount} {sold.Name} for {total} gold.";
+            GameLog.Write($"{message} Gold: {player.Gold}");
+            ItemSold?.Invoke(sold, total);
+            return true;
+        }
+
+        /// <summary>
         /// Calculate purchase price (what player pays to buy)
         /// Uses 3-layer price variability system:
         /// Layer 1: Shop personality (permanent)

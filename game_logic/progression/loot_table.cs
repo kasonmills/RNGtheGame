@@ -80,6 +80,12 @@ namespace GameLogic.Progression
         public int MaxDrops { get; set; } = 1;
         public float NothingDropChance { get; set; } = 0.0f; // Chance to drop nothing
 
+        /// <summary>
+        /// A component group this source drops at FavouredComponentWeight (2x) - set from the
+        /// enemy for a fight (EnemyProfile.FavouredComponentGroup, 2026-12-16). Null = none.
+        /// </summary>
+        public SpellComponentGroup? FavouredComponentGroup { get; set; }
+
         public LootTable(string name, LootSourceType sourceType)
         {
             Name = name;
@@ -221,7 +227,8 @@ namespace GameLogic.Progression
                     // Components keep their fixed rarity - the roll picks which one drops.
                     // A shop (the Shop Keeper) only stocks the components he sells.
                     item = ItemDatabase.GetRandomSpellComponent(_rng, rarity,
-                        soldBy: table.SourceType == LootSourceType.Shop ? ComponentTrader.ShopKeeper : (ComponentTrader?)null);
+                        soldBy: table.SourceType == LootSourceType.Shop ? ComponentTrader.ShopKeeper : (ComponentTrader?)null,
+                        favoured: table.FavouredComponentGroup);
                 }
                 else if (selectedEntry.Category == ItemCategory.Ammunition)
                 {
