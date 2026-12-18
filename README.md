@@ -241,6 +241,9 @@ RNGtheGame/
 │   ├── StatisticsWiringTests.cs
 │   ├── BossStatsTests.cs
 │   ├── BossVisibilityTests.cs
+│   ├── BossProgressionTests.cs          # Bosses open in order, counting wins, restore/reset, challenge refusals, boss gold, a boss fight won and lost
+│   ├── ShopTests.cs                     # Shop tiers and price layers, buying and selling with refusals and events, restock counters and the flee penalty
+│   ├── UpgradeTests.cs                  # Gear XP, upgrade costs and the blacksmith's discount, refusals, payment, free upgrades, the level cap, each weapon path
 │   ├── CyclopsBrothersTests.cs
 │   ├── DemonPrinceTests.cs
 │   ├── FinalBossTests.cs

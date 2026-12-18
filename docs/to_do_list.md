@@ -158,7 +158,24 @@ _The per-boss level target is decided (2026-11-19 - table in `done.md`): party l
 ### Unit tests
 _The backend tests were reworked against the current code on 2026-11-04, and they pass. Since then each built feature lists its own tests in section 3. Latest (2026-12-12): 4 overworld enemy tests in `GameManagerTests` ("Hand-placed overworld enemies"), and the `SpellEffectTests` fight helper now puts companions in the party first ("The spell effects")._
 - [ ] `QuestManagerTests` - **rewritten 2026-12-15 (Phase 8 step 6) and switched back on** in `GameLogicTests.csproj`, needs a test run. It now covers the MVP quest manager: registering, accepting and tracking, completing and claiming with their events, unlocking, boss quest progress, the final quest needing acceptance, only the next boss's quest showing, reset, the save setters, objectives and rewards. The pre-MVP job-board quest types aren't tested (switched off). `QuestCoreTests`' private test quest was renamed `TestStoryQuest` (it clashed in name with the real `StoryQuest`).
-- [ ] New tests: bosses, shop, weapon/armor upgrades (including the blacksmith's new `GetWeaponUpgradeCost`/`GetArmorUpgradeCost`, added 2026-12-09 for the blacksmith screen).
+- [ ] New tests: bosses, shop, weapon/armor upgrades - **written 2026-12-18, need a test run.** No game code changed.
+  - `BossProgressionTests`:
+    - the boss list: only the next boss open, a first win counts and a repeat only adds to `TimesDefeated`, restoring from a save, reset;
+    - the challenge refusals (locked, beaten, none) and boss gold (200 + ¾ of its level);
+    - only Skarn has a fixed level, and only the Cyclops brings a partner;
+    - `GameManager.ChallengeBoss` won (the boss is marked beaten, its quest objective done, the next boss opens, its gold is paid) and lost (Game Over, the boss stays unbeaten).
+  - `ShopTests`:
+    - tier buy/sell percents and the 1-5 clamp, the personality and market ranges;
+    - exact buy and sell prices, the ±2% sale roll, the 1-gold minimum, generous vs greedy, stocked items within ±3%;
+    - buying (gold, bag, stock, `ItemBought`) and its refusals (too poor, full bag);
+    - selling (gold, `ItemSold`, unequipping first) and the quest-item refusal;
+    - restock counters: fights, the first flee counting, a second flee in a row pushing the restock back, a fight resetting the flee streak, restocking.
+  - `UpgradeTests`:
+    - gear XP (ready at a level's worth, no XP while ready, leftover XP kept, a loaded weapon made ready again) and the level cap;
+    - the cost by rarity and level, the blacksmith's 5% per skill level (`GetWeaponUpgradeCost`/`GetArmorUpgradeCost`), 0 while an upgrade is owed;
+    - weapon and armor upgrades paid, refused (not ready, too poor), legendary gear needing skill 7, the free upgrade used once;
+    - each weapon path's result, min never above max;
+    - what the blacksmith lists.
 - [ ] Frontend (Godot) tests.
 - [ ] A CI pipeline to run the tests.
 
